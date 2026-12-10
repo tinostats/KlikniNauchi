@@ -504,32 +504,34 @@ document.addEventListener("change", e => {
   send({cmd: "subject_audience", level, grade: grade ? +grade : null});
 });
 function stdIndex() {    // id → {text, area, content} од прочитаната програма
-  const P = S && S.program, out = {};
-  if (P && P.areas) for (const a of P.areas) for (const c of a.contents) for (const t of c.standards) out[t.id] = {text: t.text, area: a.title, content: c.title};
+  const out = {};
+  for (const P of [S && S.program, S && S.programSchool]) if (P && P.areas) for (const a of P.areas) for (const c of a.contents) for (const t of c.standards) out[t.id] = {text: t.text, area: a.title, content: c.title};
   return out;
 }
-const stdIds = v => String(v || "").match(/\d+\.\d+\.\d+/g) || [];
+const stdIds = v => String(v || "").match(/Ш?\d+\.\d+\.\d+/g) || [];
 function stdLine(st) {   // „📜 По програмата (БРО): …“ на чекорот
   const ids = stdIds(st.standard); if (!ids.length) return "";
   const I = stdIndex(), fac = lvlOf(S.subject) === "faculty";
   return `<div class="callout" style="margin:10px 0 0;padding:9px 14px;border-color:var(--accent)"><b style="font-size:12px;letter-spacing:.4px">📜 ${fac ? "ПО ПРОГРАМАТА НА ПРЕДМЕТОТ" : "ПО НАСТАВНАТА ПРОГРАМА (БРО)"}</b>
     ${ids.map(id => `<div style="font-size:13.5px;margin-top:3px"><span class="faint" style="font-family:var(--mono)">${id}</span> ${esc((I[id] || {}).text || "")}${I[id] ? ` <span class="faint">· ${esc(I[id].content)}</span>` : ""}</div>`).join("")}</div>`;
 }
-function programHtml() {   // „Паѓа“ почнува со ова: што бара програмата, со ✓ за изученото и провереното
-  const P = S.program, fac = lvlOf(S.subject) === "faculty";
-  if (!P) return fac ? "" : `<div class="card" style="margin-bottom:16px;border:2px dashed var(--accent);display:flex;gap:14px;align-items:center"><span style="font-size:26px">📜</span>
+function programHtml(P, kind) {   // kind: official | school | faculty — „Паѓа“: што бара програмата, со ✓ за изученото и провереното
+  P = P === undefined ? S.program : P; kind = kind || (lvlOf(S.subject) === "faculty" ? "faculty" : "official");
+  const fac = kind === "faculty";
+  if (!P) return fac || kind === "school" ? "" : `<div class="card" style="margin-bottom:16px;border:2px dashed var(--accent);display:flex;gap:14px;align-items:center"><span style="font-size:26px">📜</span>
     <div style="flex:1"><b>Наставната програма од БРО уште ја нема</b><div class="faint" style="font-size:12.5px">Со неа тука стои што бара државата за ова одделение — по стандарди, со ✓ за изученото и провереното.</div></div><button class="btn primary" data-go="lit">Додај ја во Литература</button></div>`;
   if (!P.areas) return `<div class="card" style="margin-bottom:16px;display:flex;gap:14px;align-items:center;border-color:var(--accent)"><span style="font-size:26px">📜</span><div style="flex:1"><b>Програмата е додадена, но уште не е прочитана.</b></div><button class="btn primary" data-cmd="program" ${S.job ? "disabled" : ""}>✨ Прочитај ја</button></div>`;
   const pct = P.total ? Math.round(100 * P.mastered / P.total) : 0, cpct = P.total ? Math.round(100 * P.covered / P.total) : 0;
   const icon = t => t.tested === false ? `<span title="На тестот уште не го покажа" style="color:var(--danger)">✗</span>` : t.done || t.tested ? `<span title="${t.tested ? "Проверено на тест" : "Совладано во лекциите"}" style="color:var(--practice)">✓</span>` : t.steps ? `<span title="Има го во лекциите" style="color:var(--accent2)">●</span>` : `<span class="faint" title="Уште не е изучено">○</span>`;
-  return `<div class="card" style="margin-bottom:16px;border:2px solid var(--accent)">
-    <div class="row" style="gap:12px"><span style="font-size:28px">📜</span><div style="flex:1;min-width:0"><div style="font-size:11.5px;font-weight:800;letter-spacing:.5px;color:var(--accent2)">${fac ? "ШТО БАРА ПРОГРАМАТА НА ПРЕДМЕТОТ" : "ШТО БАРА НАСТАВНАТА ПРОГРАМА · ОФИЦИЈАЛНА · БРО"}</div>
+  const head = fac ? "ПРОГРАМА НА ПРЕДМЕТОТ · ИНФОРМАТИВНА" : kind === "school" ? "ШКОЛСКА ПРОГРАМА · ДОПОЛНИТЕЛНА" : "ШТО БАРА НАСТАВНАТА ПРОГРАМА · ОФИЦИЈАЛНА · БРО";
+  return `<div class="card" style="margin-bottom:16px;border:${kind === "official" ? "2px solid" : "1px dashed"} var(--accent)">
+    <div class="row" style="gap:12px"><span style="font-size:28px">📜</span><div style="flex:1;min-width:0"><div style="font-size:11.5px;font-weight:800;letter-spacing:.5px;color:var(--accent2)">${head}</div>
       <b>${esc(P.title)}</b><div class="faint" style="font-size:12.5px">${P.issuer ? esc(P.issuer) + (P.year ? " " + P.year : "") + " · " : ""}${P.hours ? P.hours + " часа · " : ""}${P.total} стандарди за оценување</div></div>
       <div style="text-align:right"><b style="font:700 22px var(--mono)">${P.mastered}/${P.total}</b><div class="faint" style="font-size:12px">совладани · ${P.covered} во лекциите</div></div></div>
     <div class="progressline" style="margin-top:10px"><i style="width:${cpct}%;opacity:.35"></i></div><div class="progressline" style="margin-top:-6px"><i style="width:${pct}%"></i></div>
     <div class="faint" style="font-size:12px;margin:6px 0 4px">✓ совладано или проверено · ● во лекциите · ○ уште не · ✗ на тест уште не е покажано</div>
     ${P.areas.map(a => { const n = a.contents.reduce((x, c) => x + c.standards.length, 0), m = a.contents.reduce((x, c) => x + c.standards.filter(t => t.done || t.tested).length, 0);
-      return `<details style="margin-top:10px" ${a.contents.some(c => c.standards.some(t => t.steps)) ? "open" : ""}><summary style="cursor:pointer;font-weight:700">${esc(a.title)} <span class="faint" style="font-weight:500;font-size:12.5px">· ${a.hours ? a.hours + " часа · " : ""}${m}/${n}</span></summary>
+      return `<details style="margin-top:10px" ${!fac && a.contents.some(c => c.standards.some(t => t.steps)) ? "open" : ""}><summary style="cursor:pointer;font-weight:700">${esc(a.title)} <span class="faint" style="font-weight:500;font-size:12.5px">· ${a.hours ? a.hours + " часа · " : ""}${m}/${n}</span></summary>
         ${a.contents.map(c => `<div style="margin:8px 0 0 6px"><div class="muted" style="font-size:13px;font-weight:600">${esc(c.title)}${c.page ? ` <button class="pill" data-open='${esc(JSON.stringify({file: P.file, page: c.page}))}'>стр. ${c.page}</button>` : ""}</div>
           ${c.standards.map(t => `<div class="row" style="gap:8px;padding:4px 0 4px 8px;flex-wrap:nowrap;align-items:flex-start"><span style="width:16px;text-align:center">${icon(t)}</span><span class="faint" style="font-family:var(--mono);font-size:12px;padding-top:1px">${t.id}</span>
             <span style="flex:1;font-size:13.5px">${esc(t.text)}</span>${t.goto != null ? `<button class="btn ghost" data-goto="${t.goto}" style="padding:2px 9px">Учи →</button>` : ""}</div>`).join("")}</div>`).join("")}</details>`; }).join("")}
@@ -634,10 +636,32 @@ function historyHtml() {
 // ── contents, with a selection of parts ─────────────────────────────────────
 let tocSel = new Set(), tocKey = "";
 /** Rows with their page range and whether a selected chapter above already covers them. */
+function progToc() {    // содржината по програмата: подрачја (0) → содржини (1), официјалната па школската; [наслов, ниво, страница, pid]
+  const out = [];
+  for (const P of [S.program, S.programSchool]) if (P && P.areas) for (const a of P.areas) {
+    out.push([a.title + (a.hours ? ` · ${a.hours} часа` : ""), 0, a.contents[0] && a.contents[0].page || 1, a.id]);
+    for (const c of a.contents) out.push([c.title, 1, c.page || 1, c.id]);
+  }
+  return out;
+}
+function tocMode() {      // училиште со прочитана програма: стандардно по програмата; факултет: секогаш по литературата
+  if (lvlOf(S.subject) === "faculty" || !(S.program && S.program.areas)) return "lit";
+  return (S.subject || {}).toc_mode || "program";
+}
+function tocSeg() {       // избор во Содржина и во Литература (само основно/средно)
+  if (lvlOf(S.subject) === "faculty" || !(S.programs || []).length) return "";
+  const read = S.program && S.program.areas, prog = tocMode() === "program";
+  return `<div class="seg" style="margin:0"><button class="${prog ? "on" : ""}" data-tocmode="program" title="${read ? "Како на часовите: по редоследот на наставната програма" : "Програмата уште не е прочитана — клик ја чита, па содржината се менува сама"}">📜 По програмата${read ? "" : S.job && S.job.kind === "program" ? " (се чита…)" : " (прочитај ја)"}</button><button class="${prog ? "" : "on"}" data-tocmode="lit" title="По редоследот на книгата со ★ — за посебни лекции">★ По литературата</button></div>`;
+}
 function tocRows() {
-  const toc = S.toc || [];
-  const key = (S.file || "") + "|" + toc.length;
+  const prog = tocMode() === "program", toc = prog ? progToc() : (S.toc || []);
+  const key = (prog ? "P" : S.file || "") + "|" + toc.length;
   if (key !== tocKey) { tocKey = key; tocSel = new Set(); }
+  if (prog) {
+    const rows = toc.map(([t, lvl, p, pid], i) => ({i, t, lvl, p, to: null, pid, covered: false}));
+    for (const r of rows) { if (!tocSel.has(r.i)) continue; for (let j = r.i + 1; j < rows.length && rows[j].lvl > r.lvl; j++) rows[j].covered = true; }
+    return rows;
+  }
   const rows = toc.map(([t, lvl, p], i) => {
     let to = null; for (let j = i + 1; j < toc.length; j++) if (toc[j][1] <= lvl) { to = Math.max(p, toc[j][2] - 1); break; }
     return {i, t, lvl, p, to, covered: false};
@@ -649,23 +673,27 @@ function tocRows() {
   return rows;
 }
 /** The selected parts, without those a selected chapter already holds. */
-function tocScopes() { return tocRows().filter(r => tocSel.has(r.i) && !r.covered).map(r => ({title: r.t, from: r.p, to: r.to})); }
+function tocScopes() { return tocRows().filter(r => tocSel.has(r.i) && !r.covered).map(r => r.pid ? {title: r.t.replace(/ · \d+ часа$/, ""), pid: r.pid} : {title: r.t, from: r.p, to: r.to}); }
 function tocList(compact) {
   const rows = tocRows();
   return rows.map(r => `<div class="it l${Math.min(r.lvl, 2)}" style="${r.covered ? "opacity:.5" : ""}">
     <span class="box ${tocSel.has(r.i) || r.covered ? "on" : ""}" data-tocsel="${r.i}" title="${r.covered ? "веќе е во избраното поглавје" : "избери"}" style="cursor:pointer"></span>
-    <span class="t" ${compact ? `data-tocsel="${r.i}"` : `data-page="${r.p}"`}>${esc(r.t)}</span>
-    ${compact ? "" : `<button class="pill mk" data-scope='${esc(JSON.stringify({title: r.t, from: r.p, to: r.to}))}' ${S.job ? "disabled" : ""}>✨ Само ова</button>`}
-    <span class="pg">${r.p}</span></div>`).join("");
+    <span class="t" ${compact ? `data-tocsel="${r.i}"` : r.pid ? `data-open='${esc(JSON.stringify({file: (r.pid.startsWith("Ш") ? S.programSchool : S.program).file, page: r.p}))}'` : `data-page="${r.p}"`}>${r.pid ? `<span class="faint" style="font-family:var(--mono);font-size:12px;margin-right:6px">${r.pid}</span>` : ""}${esc(r.t)}</span>
+    ${compact ? "" : `<button class="pill mk" data-scope='${esc(JSON.stringify(r.pid ? {title: r.t.replace(/ · \d+ часа$/, ""), pid: r.pid} : {title: r.t, from: r.p, to: r.to}))}' ${S.job ? "disabled" : ""}>✨ Само ова</button>`}
+    <span class="pg">${r.pid ? "прог. " : ""}${r.p}</span></div>`).join("");
 }
 function vToc(force) {
-  const toc = S.toc || [];
+  const mode = tocMode(), prog = mode === "program", toc = prog ? progToc() : (S.toc || []);
+  const canProg = lvlOf(S.subject) !== "faculty" && S.program && S.program.areas;
   const n = tocScopes().length;
+  const seg = tocSeg() ? `<div style="margin:0 0 14px">${tocSeg()}</div>` : "";
   const bar = `<div class="card" style="position:sticky;top:-22px;z-index:5;margin-bottom:12px;padding:12px 16px;display:flex;align-items:center;gap:10px">
     <b>${n ? `Избрани: ${n}` : "Штиклирај ги деловите што ти се битни"}</b><span class="faint" style="font-size:12.5px">${n ? "" : "— поглавје ги опфаќа сите свои потделови"}</span><span class="grow"></span>
     ${n ? `<button class="btn ghost" data-tocclear="1">Исчисти</button><button class="btn" data-tocexam="1">✎ Тематски тест</button>` : ""}
     <button class="btn primary" data-toclesson="1" ${!n || S.job ? "disabled" : ""}>✨ Една лекција за избраните</button></div>`;
-  mount("toc|" + toc.length + S.file + !!S.job + [...tocSel].join(","), `<h1>Содржина</h1><p class="sub">Од <b>${esc(S.file || "—")}</b> (<a href="#" data-go="lit">смени во Литература</a>) — штиклирај неколку дела и направи една лекција само за нив; клик на наслов ја отвора страната.</p>
+  mount("toc|" + mode + JSON.stringify(S.programs || []) + toc.length + S.file + !!S.job + [...tocSel].join(","), `<h1>Содржина</h1>${seg}<p class="sub">${prog
+      ? `По <b>наставната програма</b> — истиот редослед како на часовите. Штиклирај содржини и направи лекција: Claude го бара материјалот во учебникот, листовите и видеата.`
+      : `Од <b>${esc(S.file || "—")}</b> (<a href="#" data-go="lit">смени во Литература</a>)${canProg ? " — по редоследот на книгата, за посебни лекции" : ""} — штиклирај неколку дела и направи една лекција само за нив; клик на наслов ја отвора страната.`}</p>
     ${toc.length ? bar : ""}<div class="card toc">${toc.length ? tocList(false) : `<div class="empty"><div><div class="big">§</div><p>Документот нема содржина (bookmarks).</p><button class="btn primary" data-cmd="toc" ${S.job ? "disabled" : ""}>✨ Направи содржина со Claude</button></div></div>`}</div>`, null, force);
 }
 
@@ -673,14 +701,15 @@ function vExams(force) {
   const steps = flatSteps().filter(s => s.st.exam && s.st.exam.count > 0).sort((a, b) => b.st.exam.count - a.st.exam.count);
   const done = new Set(S.done || []);
   const summary = (S.script && S.script.exam_summary) || [];
-  mount("exams|" + raw.length + (S.done || []).join(",") + JSON.stringify(S.program && [S.program.total, S.program.covered, S.program.mastered, !!S.program.areas]), `<h1>Паѓа</h1><p class="sub">${S.program && S.program.areas ? "Прво што бара програмата, па што паѓало" : "Што паѓало"} досега на ${T("exams")}, според старите во папката на предметот — подредено по зачестеност.</p>
-    ${programHtml()}${S.program && S.program.areas ? `<h2 style="margin:20px 0 10px">🎯 Што паѓало на ${T("exams")}</h2>` : ""}
+  mount("exams|" + raw.length + (S.done || []).join(",") + JSON.stringify([S.program, S.programSchool].map(P => P && [P.total, P.covered, P.mastered, !!P.areas])), `<h1>Паѓа</h1><p class="sub">${lvlOf(S.subject) !== "faculty" && S.program && S.program.areas ? "Прво што бара програмата, па што паѓало" : "Што паѓало"} досега на ${T("exams")}, според старите во папката на предметот — подредено по зачестеност.</p>
+    ${lvlOf(S.subject) === "faculty" ? "" : programHtml(S.program, "official") + programHtml(S.programSchool, "school")}${lvlOf(S.subject) !== "faculty" && S.program && S.program.areas ? `<h2 style="margin:20px 0 10px">🎯 Што паѓало на ${T("exams")}</h2>` : ""}
     ${summary.length ? `<div class="card" style="margin-bottom:16px"><div class="prose">${md(summary.map(x => "- " + x).join("\n"))}</div></div>` : ""}
     <div class="card">${steps.length ? steps.map(s => `<div class="ex"><div class="n">${s.st.exam.count}×<small>паѓа</small></div>
       <div><div class="row" style="margin-bottom:4px">${chipK(s.st.kind)}<b>${esc(s.st.title)}</b>${done.has(s.i) ? `<span class="chip" style="color:var(--practice)">✓ совладано</span>` : ""}</div>
       <div class="prose muted" style="font-size:14px">${md(s.st.exam.note || "")}</div>
       <div class="row">${(s.st.exam.refs || []).map(l => `<button class="pill" data-open='${esc(JSON.stringify({file: l.file || S.filePath, page: l.page}))}'>📄 ${esc(l.label)}</button>`).join("")}</div></div>
-      <button class="btn" data-goto="${s.i}">Учи →</button></div>`).join("") : `<div class="empty"><div><div class="big">🎯</div><p>Уште нема анализа. Новите лекции ги означуваат темите што паѓаат на ${T("exam")}.</p></div></div>`}</div>`, null, force);
+      <button class="btn" data-goto="${s.i}">Учи →</button></div>`).join("") : `<div class="empty"><div><div class="big">🎯</div><p>Уште нема анализа. Новите лекции ги означуваат темите што паѓаат на ${T("exam")}.</p></div></div>`}</div>
+    ${lvlOf(S.subject) === "faculty" && S.program && S.program.areas ? `<div style="margin-top:20px">${programHtml(S.program, "faculty")}</div>` : ""}`, null, force);
 }
 
 // ── repetition ──────────────────────────────────────────────────────────────
@@ -1318,19 +1347,40 @@ function litZones() {   // истите четири дела како кај �
       <input type="file" data-litinput="${z.kind}" multiple style="display:none" accept="${z.accept}" ${litBusy ? "disabled" : ""}>
       <div style="font-size:20px">${z.icon}</div><b style="color:var(--text)">+ ${n}</b><div class="faint" style="font-size:11.5px;margin-top:2px">${h}</div></label>`; }).join("")}</div>`;
 }
-function programCard() {   // закачена најгоре: официјалната програма е рамката на предметот
-  const fac = lvlOf(S.subject) === "faculty", P = S.program, it = items0().find(x => x.kind === "program");
-  const label = fac ? "ПРОГРАМА НА ПРЕДМЕТОТ" : "НАСТАВНА ПРОГРАМА · ОФИЦИЈАЛНА · БРО";
-  if (!it) return fac ? "" : `<div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;border:2px dashed var(--accent)"><span style="font-size:26px">📜</span>
-    <div style="flex:1"><b>Додај ја наставната програма од Бирото за развој на образованието</b><div class="faint" style="font-size:12.5px">Таа е рамката: лекциите, тестовите и „Паѓа“ се по нејзините стандарди за оценување. Полето „📜 Наставна програма“ горе.</div></div></div>`;
-  const read = P && P.areas;
-  return `<div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;border:2px solid var(--accent)"><span style="font-size:30px">📜</span>
-    <div style="flex:1;min-width:0"><div style="font-size:11.5px;font-weight:800;letter-spacing:.5px;color:var(--accent2)">${label}</div><b>${esc(read ? P.title : it.title)}</b>
-      <div class="faint" style="font-size:12.5px">${read ? `${P.areas.length} подрачја · ${P.total} стандарди · опфатени во лекциите ${P.covered} · совладани ${P.mastered}${P.issuer ? " · " + esc(P.issuer) : ""}${P.year ? " " + P.year : ""}` : "уште не е прочитана — без неа лекциите не знаат кои стандарди да ги покријат"}</div></div>
-    <button class="btn" data-litopen="${esc(it.path)}">Отвори</button>
-    ${read ? `<button class="btn primary" data-go="exams">📜 Што бара програмата</button><button class="btn ghost" data-cmd="program" ${S.job ? "disabled" : ""} title="Прочитај ја одново">↻</button>`
-      : `<button class="btn primary" data-cmd="program" ${S.job ? "disabled" : ""}>✨ Прочитај ја</button>`}</div>`;
+function programCard() {   // закачена најгоре: програмите на предметот (официјална + школска), прва е рамката
+  const fac = lvlOf(S.subject) === "faculty", L = S.programs || [];
+  if (!L.length) return fac ? "" : `<div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;border:2px dashed var(--accent)"><span style="font-size:26px">📜</span>
+    <div style="flex:1"><b>Додај ја наставната програма од Бирото за развој на образованието</b><div class="faint" style="font-size:12.5px">Таа е рамката: содржината, лекциите, тестовите и „Паѓа“ одат по нејзините содржини и стандарди. Полето „📜 Наставна програма“ горе; школската (дополнителна) може да се додаде исто таму.</div></div></div>`;
+  return L.map(m => {
+    const off = m.role === "official", P = off ? S.program : S.programSchool, read = m.read && P && P.areas;
+    const label = fac ? (off ? "ПРОГРАМА НА ПРЕДМЕТОТ · ИНФОРМАТИВНА" : "ДОПОЛНИТЕЛНА ПРОГРАМА") : off ? "НАСТАВНА ПРОГРАМА · ОФИЦИЈАЛНА · БРО" : "ШКОЛСКА ПРОГРАМА · ДОПОЛНИТЕЛНА";
+    const note = fac ? "се консултира, но содржината е по литературата" : off ? "по неа се редат содржината, лекциите и тестовите" : "ја дополнува официјалната (стандарди Ш…)";
+    const levelHint = fac && off ? `<div style="font-size:12.5px;margin-top:4px;color:var(--exam)">Предметот е означен како <b>факултет</b>, па програмата е само информативна. Ако е за основно или средно, смени го во Лекции → „Лекциите се за“ — тогаш содржината може да биде по програмата.</div>` : "";
+    return `<div class="card" style="margin-bottom:12px;display:flex;align-items:center;gap:14px;border:${off ? "2px solid var(--accent)" : "1px dashed var(--accent)"}"><span style="font-size:${off ? 30 : 24}px">📜</span>
+    <div style="flex:1;min-width:0"><div style="font-size:11.5px;font-weight:800;letter-spacing:.5px;color:var(--accent2)">${label}</div><b>${esc(read ? P.title : m.title)}</b>
+      <div class="faint" style="font-size:12.5px">${read ? `${P.areas.length} подрачја · ${P.total} стандарди · совладани ${P.mastered} · ` : "уште не е прочитана · "}${note}</div>${levelHint}</div>
+    ${!fac && off && read ? (tocMode() === "program" ? `<span class="chip" style="color:var(--accent2);border-color:var(--accent)">★ содржина</span>` : `<button class="btn" data-tocmode="program" title="Содржината по редоследот на програмата">★ За содржина</button>`) : ""}
+    <button class="btn" data-litopen="${esc(m.path)}">Отвори</button>
+    <button class="btn ghost" data-litdel="${esc(m.path)}" title="Избриши ја програмата од предметот" ${S.job ? "disabled" : ""}>🗑</button>
+    ${L.length > 1 ? `<button class="btn ghost" data-progrole="${esc(m.path)}" data-role="${off ? "school" : "official"}" title="${off ? "Направи ја школска (дополнителна)" : "Направи ја официјална (рамката)"}">${off ? "↓ школска" : "↑ официјална"}</button>` : ""}
+    ${read ? `<button class="btn ${off ? "primary" : ""}" data-go="exams">📜 Што бара</button><button class="btn ghost" data-progread="${esc(m.path)}" ${S.job ? "disabled" : ""} title="Прочитај ја одново">↻</button>`
+      : `<button class="btn primary" data-progread="${esc(m.path)}" ${S.job ? "disabled" : ""}>✨ Прочитај ја</button>`}</div>`;
+  }).join("") + `<div style="margin-bottom:16px"></div>`;
 }
+document.addEventListener("click", e => {
+  const m = e.target.closest("[data-tocmode]"); if (!m) return;
+  const mode = m.dataset.tocmode, unread = (S.programs || []).filter(x => !x.read);
+  send({cmd: "toc_mode", mode}).then(() => { if (view === "lit") loadLit(); });
+  if (mode === "program" && unread.length) {     // уште не е прочитана: читај ја (официјалната прва, па школската), содржината се менува сама
+    if (S.job) { toast("Чекам да заврши тековната задача, па ја читам програмата…"); unread.forEach(x => queueCmd({cmd: "program", path: x.path})); }
+    else { send({cmd: "program", path: unread[0].path}); unread.slice(1).forEach(x => queueCmd({cmd: "program", path: x.path})); toast("Ја читам програмата (неколку минути). Содржината ќе се смени сама кога ќе заврши."); }
+  }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-progread],[data-progrole]"); if (!b) return;
+  if (b.dataset.progread) return send({cmd: "program", path: b.dataset.progread});
+  send({cmd: "program_role", path: b.dataset.progrole, role: b.dataset.role}).then(loadLit);
+});
 async function loadLit() {
   litStamp = `${S.file}|${(S.toc || []).length}|${!!S.job}`;
   try { const r = await fetch("/api/materials", {headers: {"X-Token": TOKEN}, cache: "no-store"}); litData = r.ok ? await r.json() : null; } catch (e) { litData = null; }
@@ -1346,7 +1396,7 @@ function vLit(force) {
       <span style="font-size:20px;width:26px;text-align:center">${x.ext === "pdf" ? "📄" : /^(jpe?g|png)$/.test(x.ext) ? "🖼" : /^pptx?$/.test(x.ext) ? "📊" : "📎"}</span>
       <div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.path)}">${esc(x.title)}</div>
         <div class="row" style="gap:6px;margin-top:3px;flex-wrap:wrap"><span class="faint" style="font-size:12px">${esc([x.folder, x.ext.toUpperCase(), litSize(x.size)].filter(Boolean).join(" · "))}</span>
-          ${x.main ? `<span class="chip" style="color:var(--accent2);border-color:var(--accent)">★ содржина</span>` : ""}
+          ${x.main ? `<span class="chip" style="color:var(--accent2);border-color:var(--accent)">★ ${tocMode() === "program" ? "книга за посебни лекции" : "содржина"}</span>` : ""}
           ${x.toc && !x.main ? `<span class="chip">содржина ✓</span>` : ""}
           ${x.steps ? `<span class="chip">${x.steps} чекори во лекциите</span>` : ""}
           ${x.own ? `<span class="chip" title="Додадено од тебе — во папката на апликацијата, оригиналите не се менуваат">＋ додадено</span>` : ""}
@@ -1354,27 +1404,30 @@ function vLit(force) {
       <div class="row" style="gap:6px;flex:none">
         <button class="btn" data-litopen="${esc(x.path)}">Отвори</button>
         ${x.own || litData.owner ? `<button class="btn ghost" data-litren="${esc(x.path)}" title="Преименувај го фајлот (лекциите и содржината остануваат поврзани)" ${S.job ? "disabled" : ""}>✎</button>` : ""}
+        ${x.main && tocMode() === "program" ? `<button class="btn ghost" data-tocmode="lit" title="Содржината по редоследот на оваа книга">★ За содржина</button>` : ""}
         ${!x.main && x.ext === "pdf" && x.kind !== "test" && x.kind !== "program" ? `<button class="btn ghost" data-litmain="${esc(x.path)}" title="Содржината и новите лекции се прават од оваа литература" ${S.job ? "disabled" : ""}>★ За содржина</button>` : ""}
+        <button class="btn ghost" data-litdel="${esc(x.path)}" title="Избриши од предметот" ${S.job ? "disabled" : ""}>🗑</button>
         ${litData.owner && x.kind !== "program" ? `<button class="btn ghost" data-litpub="${esc(x.path)}" data-v1="${x.public ? 0 : 1}" title="${x.public ? "Скриј ја (нема да се споделува)" : "Направи ја јавна (ќе се споделува со предметот)"}">${x.public ? "🔒 Скриј" : "🌐 Јавна"}</button>` : ""}</div></div>`;
   const groups = LIT_GROUPS.map(([k, name, sub]) => {
     if (k === "test") [name, sub] = [T("testMat"), lvlOf(S.subject) === "faculty" ? "за симулациите „како минатите“" : "за тестовите „како минатите“ и „Паѓа“"];
     const L = items.filter(x => x.kind === k && (!q || (x.title + " " + x.path).toLowerCase().includes(q)));
     return L.length ? `<div class="card" style="margin-bottom:16px"><div class="row" style="margin-bottom:4px"><h2 style="margin:0;flex:1">${name} <span class="faint" style="font-size:13px;font-weight:500">· ${L.length} · ${sub}</span></h2></div>${L.map(row).join("")}</div>` : "";
   }).join("");
-  const html = `<div class="row" style="gap:10px"><div style="flex:1"><h1>Литература</h1><p class="sub">Сите материјали за ${esc(litData.subject)}. Содржината и новите лекции се прават од литературата со ★.</p></div>
+  const html = `<div class="row" style="gap:10px"><div style="flex:1"><h1>Литература</h1><p class="sub">Сите материјали за ${esc(litData.subject)}. ${lvlOf(S.subject) !== "faculty" && S.program && S.program.areas ? "Содржината е по наставната програма; литературата со ★ е за лекции по редоследот на книгата." : "Содржината и новите лекции се прават од литературата со ★."}</p></div>
       ${items.length > 10 ? `<input class="search" id="litq" placeholder="Барај…" value="${esc(litQ)}" style="width:220px">` : ""}
       ${litBusy ? `<span class="job"><span class="spin"></span> ${esc(litBusy)}</span>` : ""}</div>
     ${litData.owner || true ? litZones() : ""}
     <div id="litdrop" class="faint" style="display:none;border:2px dashed var(--accent);border-radius:14px;padding:22px;text-align:center;margin-bottom:16px">Пушти ги во едно од четирите полиња горе — или тука, па видот се погодува од името</div>
     ${programCard()}
     <div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;border-color:var(--accent)">
-      <span style="font-size:26px">★</span><div style="flex:1;min-width:0"><div class="faint" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Содржината е од</div>
-        <b>${main ? esc(main.title) : "— не е избрана литература —"}</b>${main ? `<div class="faint" style="font-size:12.5px">${main.toc ? `${main.toc} наслови во содржината` : "содржината уште не е направена"}</div>` : ""}</div>
-      ${main ? `<button class="btn" data-go="toc">§ Содржина</button><button class="btn ${main.toc ? "" : "primary"}" data-cmd="toc" ${S.job ? "disabled" : ""}>✨ ${main.toc ? "Направи ја одново" : "Направи содржина"}</button>` : ""}</div>
+      <span style="font-size:26px">${tocMode() === "program" ? "📜" : "★"}</span><div style="flex:1;min-width:0"><div class="row" style="gap:10px"><div class="faint" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Содржината е од</div>${tocSeg()}</div>
+        <b>${tocMode() === "program" ? `📜 ${esc(S.program.title)}` : main ? esc(main.title) : "— не е избрана литература —"}</b>${tocMode() === "program" ? `<div class="faint" style="font-size:12.5px">по редоследот на часовите · ★ ${main ? esc(main.title) : "литературата"} е за посебни лекции</div>` : ""}${main && tocMode() !== "program" ? `<div class="faint" style="font-size:12.5px">${main.toc ? `${main.toc} наслови во содржината` : "содржината уште не е направена"}</div>` : ""}</div>
+      ${tocMode() === "program" ? `<button class="btn primary" data-go="toc">§ Содржина</button>`
+        : main ? `<button class="btn" data-go="toc">§ Содржина</button><button class="btn ${main.toc ? "" : "primary"}" data-cmd="toc" ${S.job ? "disabled" : ""}>✨ ${main.toc ? "Направи ја одново" : "Направи содржина"}</button>` : ""}</div>
     ${groups || `<div class="card empty"><div><div class="big">📚</div><p>Нема литература${q ? " за ова барање" : ""}.</p></div></div>`}
     <div class="row" style="gap:10px;margin-top:4px">${recs ? `<button class="pill" data-go="lectures">▶ Снимките се во Предавања: ${recs}</button>` : ""}</div>
     <p class="faint" style="font-size:12.5px;margin-top:14px">🔒 / 🌐 — кога предметот ќе се објави во Store, се споделува само јавната литература; за скриената лекциите покажуваат само „книга, стр. N“.</p>`;
-  mount("lit|" + JSON.stringify(litData).length + "|" + JSON.stringify(items.map(x => [x.main, x.public, x.toc])) + litQ + !!S.job + litBusy + JSON.stringify(S.program && [S.program.total, S.program.covered, S.program.mastered, !!S.program.areas]), html, () => {
+  mount("lit|" + tocMode() + JSON.stringify(S.programs || []) + JSON.stringify(litData).length + "|" + JSON.stringify(items.map(x => [x.main, x.public, x.toc])) + litQ + !!S.job + litBusy + JSON.stringify(S.program && [S.program.total, S.program.covered, S.program.mastered, !!S.program.areas]), html, () => {
     const i = $("#litq"); if (i) { i.oninput = () => { litQ = i.value; vLit(true); const j = $("#litq"); if (j) { j.focus(); j.setSelectionRange(j.value.length, j.value.length); } }; }
     for (const z of NS_ZONES) {
       const inp = document.querySelector(`[data-litinput="${z.kind}"]`), drop = document.querySelector(`[data-litzone="${z.kind}"]`);
@@ -1408,10 +1461,18 @@ document.addEventListener("dragover", e => { if (view !== "lit" || !e.dataTransf
 document.addEventListener("dragleave", e => { if (view === "lit" && !e.relatedTarget) { const d = $("#litdrop"); if (d) d.style.display = "none"; } });
 document.addEventListener("drop", e => { if (view !== "lit" || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); const d = $("#litdrop"); if (d) d.style.display = "none"; litUpload(e.dataTransfer.files); });
 document.addEventListener("click", e => {
-  const el = e.target.closest("[data-litopen],[data-litmain],[data-litpub],[data-litren]");
+  const el = e.target.closest("[data-litopen],[data-litmain],[data-litpub],[data-litren],[data-litdel]");
   if (!el) return;
   const d = el.dataset;
   if (d.litopen) return openFile(d.litopen, 1);
+  if (d.litdel) {
+    const x = items0().find(y => y.path === d.litdel) || {title: d.litdel.split("/").pop()};
+    const why = [x.inapp ? "Фајлот оди во корпата (data/trash) — не се брише засекогаш." : "Оригиналниот фајл во папката не се допира, само се трга од предметот.",
+      x.main ? "Ова е изворот на содржината: содржината од него се брише." : "", x.kind === "program" ? "Стандардите од програмата исчезнуваат од „Паѓа“ и од содржината." : "",
+      x.steps ? `${x.steps} чекори во лекциите покажуваат на него: остануваат, но без линк до страницата.` : ""].filter(Boolean).join("\n");
+    if (confirm(`Да го избришам „${x.title}“ од предметот?\n\n${why}`)) send({cmd: "material_delete", path: d.litdel}).then(loadLit);
+    return;
+  }
   if (d.litren) {
     const x = (litData.items || []).find(y => y.path === d.litren) || {};
     const name = prompt("Ново име на фајлот (без екстензија):", x.title || "");
@@ -1421,7 +1482,7 @@ document.addEventListener("click", e => {
   if (d.litmain) {
     const x = (litData.items || []).find(y => y.path === d.litmain) || {};
     if (!confirm(`Содржината и новите лекции да се прават од „${x.title}“?`)) return;
-    send({cmd: "main_file", path: d.litmain}).then(() => {
+    send({cmd: "main_file", path: d.litmain}).then(() => tocMode() === "program" ? send({cmd: "toc_mode", mode: "lit"}) : null).then(() => {
       if (!x.toc && confirm("Оваа литература уште нема содржина. Да ја направам сега?")) send({cmd: "toc"});
       loadLit();
     });

@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS subjects (
     main_file     TEXT,                              -- главен извор, релативно на folder
     style_rules   TEXT,                              -- notes.md: правила, мапа на извори, испити
     program       TEXT,                              -- JSON: прочитаната наставна програма (БРО) или силабус: подрачја → содржини → стандарди
+    toc_mode      TEXT,                              -- содржината: program (по програмата) | lit (по литературата); празно = по нивото
     created_at    INTEGER NOT NULL
 );
 
@@ -42,6 +43,8 @@ CREATE TABLE IF NOT EXISTS materials (
     title         TEXT NOT NULL,
     public        INTEGER NOT NULL DEFAULT 0,        -- 1 = смее линк до документот
     citation      TEXT,                              -- „книга X“, за скриени извори
+    role          TEXT,                              -- за програма: official (БРО / силабус) | school (школска, дополнителна)
+    data          TEXT,                              -- JSON: прочитаната програма
     UNIQUE (subject_id, path)
 );
 

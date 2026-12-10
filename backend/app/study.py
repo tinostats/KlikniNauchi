@@ -89,7 +89,7 @@ def audience(conn, u, subj):
     """За кого се лекциите: ниво и одделение на предметот + јазикот што го избрал ученикот за тој предмет."""
     level = subj.get("level") if subj.get("level") in LEVELS else (u.get("level") if u.get("level") in LEVELS else "faculty")
     return {"level": level, "grade": clean_grade(level, subj.get("grade")), "register": register_of(conn, u["id"], subj["id"]),
-            "program": bool(subj.get("program"))}
+            "program": bool(subj.get("program")), "program_school": bool(school_program(conn, subj))}
 
 
 def set_audience(conn, user_id, subj, cmd):
@@ -247,8 +247,12 @@ def snapshot(conn, user_id, job=None):
         "web": True,
         "root": subj["slug"],
         "rootName": subj["title"],
-        "subject": dict({"slug": subj["slug"], "title": subj["title"], "source": subj["source"]}, **audience(conn, u, subj)),
+        "subject": dict({"slug": subj["slug"], "title": subj["title"], "source": subj["source"], "toc_mode": subj.get("toc_mode")},
+                        **audience(conn, u, subj)),
         "program": program_view(conn, user_id, subj),
+        "programSchool": program_view(conn, user_id, subj, school_program(conn, subj) or {}, None) or None,
+        "programs": [{"path": m["path"], "role": m["role"], "read": bool(m["data"]), "title": Path(m["path"]).stem}
+                     for m in programs(conn, subj)],
         "file": os.path.basename(file) if file else "",
         "filePath": file or main,
         "mainFile": main,
@@ -607,12 +611,59 @@ def create_subject(conn, user_id, title, level=None, grade=None):
 
 # ─────────────────────────────────────────────────────────────── наставна програма (БРО) / силабус
 
-STD_ID = re.compile(r"\d+\.\d+\.\d+")
+STD_ID = re.compile(r"Ш?\d+\.\d+\.\d+")      # „1.4.2“ од официјалната, „Ш1.4.2“ од школската програма
+
+
+def programs(conn, subj):
+    """Програмите на предметот: [{path, role, data}], официјалната прва. Првата додадена е официјална ако ниедна не е означена."""
+    ms = rows(conn.execute("SELECT id, path, role, data FROM materials WHERE subject_id = ? AND kind = 'program' ORDER BY id", (subj["id"],)))
+    if ms and not any(m["role"] == "official" for m in ms):
+        ms[0]["role"] = "official"
+        conn.execute("UPDATE materials SET role = 'official' WHERE id = ?", (ms[0]["id"],))
+    for m in ms:
+        m["role"] = m["role"] or "school"
+        if m["role"] == "official" and not m["data"] and subj.get("program"):     # прочитана пред да имаше повеќе програми
+            m["data"] = subj["program"]
+    return sorted(ms, key=lambda m: m["role"] != "official")
 
 
 def program_file(conn, sid):
-    r = conn.execute("SELECT path FROM materials WHERE subject_id = ? AND kind = 'program' ORDER BY id DESC LIMIT 1", (sid,)).fetchone()
+    r = conn.execute("SELECT path FROM materials WHERE subject_id = ? AND kind = 'program' ORDER BY role != 'official', id LIMIT 1", (sid,)).fetchone()
     return r[0] if r else None
+
+
+def school_program(conn, subj):
+    """Школската (дополнителна) програма, прочитана, со id-а „Ш1.2.3“; последната ако се повеќе."""
+    for m in reversed(programs(conn, subj)):
+        if m["role"] == "school" and m["data"]:
+            return with_prefix(m["data"], "Ш")
+    return None
+
+
+def with_prefix(prog, pre):
+    out = json.loads(json.dumps(prog))
+    for a in out.get("areas") or []:
+        a["id"] = pre + a["id"]
+        for c in a.get("contents") or []:
+            c["id"] = pre + c["id"]
+            for st in c.get("standards") or []:
+                st["id"] = pre + st["id"]
+    return out
+
+
+def set_program_role(conn, subj, path, role):
+    """Литература → програмата е официјална или школска; официјалната е само една и нејзината содржина е во subjects.program."""
+    ms = programs(conn, subj)
+    if role not in ("official", "school") or not any(m["path"] == path for m in ms):
+        return
+    for m in ms:
+        if m["role"] == "official" and m["data"] and not conn.execute("SELECT data FROM materials WHERE id = ?", (m["id"],)).fetchone()[0]:
+            conn.execute("UPDATE materials SET data = ? WHERE id = ?", (dumps(m["data"]), m["id"]))
+        new = role if m["path"] == path else ("school" if role == "official" else m["role"])
+        conn.execute("UPDATE materials SET role = ? WHERE id = ?", (new, m["id"]))
+    off = conn.execute("SELECT data FROM materials WHERE subject_id = ? AND kind = 'program' AND role = 'official' ORDER BY id LIMIT 1",
+                       (subj["id"],)).fetchone()
+    conn.execute("UPDATE subjects SET program = ? WHERE id = ?", (off[0] if off else None, subj["id"]))
 
 
 def _int(v):
@@ -645,9 +696,10 @@ def normalize_program(data, file):
             "year": _int(data.get("year")), "hours": _int(data.get("hours")), "file": file, "areas": areas}
 
 
-def program_view(conn, user_id, subj):
+def program_view(conn, user_id, subj, prog=None, pfile=None):
     """Програмата за прозорецот: секој стандард со тоа колку е опфатен во лекциите, совладан и проверен на тест."""
-    prog, pfile = subj.get("program"), program_file(conn, subj["id"])
+    if prog is None:
+        prog, pfile = subj.get("program"), program_file(conn, subj["id"])
     if not prog:
         return {"file": pfile, "areas": None} if pfile else None
     active = active_lesson(conn, subj["id"])
@@ -743,6 +795,9 @@ def add_material(conn, slug, name, write, kind=None):
     rel = ("" if own else OWN) + f"{sub}/{target.name}"
     conn.execute("INSERT OR IGNORE INTO materials (subject_id, kind, path, title, public) VALUES (?, ?, ?, ?, 1)",
                  (s["id"], kind, rel, Path(rel).stem))
+    if kind == "program":
+        first = not conn.execute("SELECT 1 FROM materials WHERE subject_id = ? AND kind = 'program' AND path != ?", (s["id"], rel)).fetchone()
+        conn.execute("UPDATE materials SET role = ? WHERE subject_id = ? AND path = ?", ("official" if first else "school", s["id"], rel))
     if kind == "literature" and ext == ".pdf" and not s["main_file"]:
         conn.execute("UPDATE subjects SET main_file = ? WHERE id = ?", (rel, s["id"]))
     if kind == "recording":          # во „Предавања“, по ред на прикачување
@@ -771,6 +826,7 @@ def materials_list(conn, user_id):
     if not subj:
         return None
     tocs = dict(conn.execute("SELECT file, COUNT(*) FROM topics WHERE subject_id = ? GROUP BY file", (subj["id"],)).fetchall())
+    app_folder = is_own_folder(subj)
     used = dict(conn.execute("SELECT s.file, COUNT(*) FROM steps s JOIN lessons l ON l.id = s.lesson_id WHERE l.subject_id = ?"
                              " AND s.file IS NOT NULL GROUP BY s.file", (subj["id"],)).fetchall())
     out = []
@@ -784,7 +840,7 @@ def materials_list(conn, user_id):
             size = None
         out.append({"path": m["path"], "title": m["title"] or Path(m["path"]).stem, "kind": m["kind"], "public": bool(m["public"]),
                     "main": m["path"] == subj.get("main_file"), "toc": tocs.get(m["path"], 0), "steps": used.get(m["path"], 0),
-                    "size": size, "own": m["path"].startswith(OWN),
+                    "size": size, "own": m["path"].startswith(OWN), "inapp": m["path"].startswith(OWN) or app_folder,
                     "folder": str(Path(m["path"].removeprefix(OWN)).parent) if "/" in m["path"].removeprefix(OWN) else "",
                     "ext": Path(m["path"]).suffix.lower().lstrip(".")})
     return {"subject": subj["title"], "slug": subj["slug"], "main": subj.get("main_file"), "owner": subj.get("source") == "user",
@@ -826,11 +882,49 @@ def rename_material(conn, user_id, rel, new_name):
         conn.execute("UPDATE srs_items SET key = ? || substr(key, ?) WHERE subject_id = ? AND substr(key, 1, ?) = ?",
                      (new_rel + "|", len(rel) + 2, sid, len(rel) + 1, rel + "|"))
         conn.execute("UPDATE tests SET source = ? WHERE subject_id = ? AND source = ?", (new_rel, sid, rel))
+        for a, b in {(json.dumps(rel, ensure_ascii=False), json.dumps(new_rel, ensure_ascii=False)), (json.dumps(rel), json.dumps(new_rel))}:
+            conn.execute("UPDATE subjects SET program = replace(program, ?, ?) WHERE id = ?", (a, b, sid))
+            conn.execute("UPDATE materials SET data = replace(data, ?, ?) WHERE subject_id = ? AND kind = 'program'", (a, b, sid))
         conn.execute("UPDATE lectures SET file = ? WHERE subject_id = ? AND file = ?", (new_rel, sid, rel))
     except Exception:
         dst.rename(src)
         raise
     return new_rel
+
+
+def delete_material(conn, user_id, rel):
+    """Литература → 🗑: материјалот се трга од предметот. Фајлот што го додала апликацијата оди во data/trash/<предмет>/
+    (не се брише засекогаш); фајловите во оригиналните папки не се допираат. → патеката во корпата, "" ако фајлот остана, или None."""
+    subj = current_subject(conn, user(conn, user_id))
+    rel = str(rel or "")
+    m = row(conn.execute("SELECT id, kind, role FROM materials WHERE subject_id = ? AND path = ?", (subj["id"], rel)).fetchone()) if subj else None
+    if not m:
+        return None
+    moved = ""
+    src = safe_abs(subj, rel) if (rel.startswith(OWN) or is_own_folder(subj)) else None
+    if src:
+        tdir = config.DATA_DIR / "trash" / subj["slug"] / Path(rel[len(OWN):] if rel.startswith(OWN) else rel).parent
+        tdir.mkdir(parents=True, exist_ok=True)
+        dst, i = tdir / src.name, 2
+        while dst.exists():
+            dst, i = tdir / f"{src.stem} ({i}){src.suffix}", i + 1
+        shutil.move(str(src), str(dst))
+        moved = str(dst)
+    sid = subj["id"]
+    for table in ("steps", "mistakes", "srs_items"):
+        conn.execute(f"UPDATE {table} SET topic_id = NULL WHERE topic_id IN (SELECT id FROM topics WHERE subject_id = ? AND file = ?)", (sid, rel))
+    conn.execute("DELETE FROM topics WHERE subject_id = ? AND file = ?", (sid, rel))
+    conn.execute("DELETE FROM materials WHERE id = ?", (m["id"],))
+    if subj.get("main_file") == rel:           # содржината оди на следната PDF литература, ако ја има
+        nxt = conn.execute("SELECT path FROM materials WHERE subject_id = ? AND kind = 'literature' AND lower(path) LIKE '%.pdf' ORDER BY id LIMIT 1",
+                           (sid,)).fetchone()
+        conn.execute("UPDATE subjects SET main_file = ? WHERE id = ?", (nxt[0] if nxt else None, sid))
+    if m["kind"] == "program" and (m["role"] or "official") == "official":   # следната програма станува официјална
+        conn.execute("UPDATE subjects SET program = NULL WHERE id = ?", (sid,))
+        rest = programs(conn, dict(subj, program=None))
+        if rest:
+            set_program_role(conn, dict(subj, program=None), rest[0]["path"], "official")
+    return moved
 
 
 def lecture_path(conn, user_id, num):
@@ -1146,6 +1240,15 @@ def command(conn, user_id, cmd, jobs=None):
             conn.execute("UPDATE subjects SET main_file = ? WHERE id = ?", (cmd["path"], ctx.subj["id"]))
     elif name == "subject_audience":                      # ново: за кого се лекциите (ниво, одделение, јазик)
         set_audience(conn, user_id, ctx.subj, cmd)
+    elif name == "toc_mode":                              # ново: содржината по програмата или по литературата
+        conn.execute("UPDATE subjects SET toc_mode = ? WHERE id = ?", (cmd.get("mode") if cmd.get("mode") in ("program", "lit") else None, ctx.subj["id"]))
+    elif name == "material_delete":                       # ново: Литература → 🗑 (фајлот во корпа, оригиналите не се допираат)
+        gone = delete_material(conn, user_id, cmd.get("path"))
+        set_status(user_id, "Не можам да го избришам овој материјал." if gone is None else
+                   "Избришано од предметот. Фајлот е во data/trash, ако ти треба пак." if gone else
+                   "Избришано од предметот (оригиналниот фајл во папката не е допрен).")
+    elif name == "program_role":                          # ново: Литература → програмата е официјална / школска
+        set_program_role(conn, ctx.subj, cmd.get("path") or "", cmd.get("role"))
     elif name == "material_rename":                       # ново: Литература → ✎ преименувај
         new = rename_material(conn, user_id, cmd.get("path"), cmd.get("name"))
         set_status(user_id, f"Преименувано во „{Path(new).name}“." if new else "Не може да се преименува (името веќе постои или фајлот е во оригиналната папка).")

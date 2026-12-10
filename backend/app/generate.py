@@ -82,12 +82,23 @@ def program_name(a):
 
 
 def program_rules(a, work, what):
-    """Кога предметот има прочитана програма, таа е задолжителната рамка. what: lesson | exam | review."""
-    if not (a or {}).get("program"):
+    """Програмата во промптовите. Училиште: задолжителна рамка (официјалната од БРО, плус школската ако ја има).
+    Факултет: само информативна — се консултира, а структурата останува според литературата. what: lesson | exam | review."""
+    a = a or {}
+    if not a.get("program") and not a.get("program_school"):
         return ""
-    head = (f"\n\n{program_name(a)} Е ЗАДОЛЖИТЕЛНАТА РАМКА: `{work}/program.json` (подрачја, содржини и стандарди за оценување, "
-            "секој стандард со `id` како „1.4.2“). Програмата одлучува ШТО се учи и што ученикот треба да покаже; учебникот, "
-            "наставните листови и снимките се изворите од кои објаснуваш.\n")
+    if not school(a):
+        return (f"\n\nПРОГРАМАТА НА ПРЕДМЕТОТ (силабус) е ИНФОРМАТИВНА: `{work}/program.json` (теми и исходи од учење, id како „1.2.1“). "
+                "Консултирај ја за тоа што е важно и какви исходи се бараат, но структурата и редоследот ги одредуваат избраната литература "
+                "и минатите испити, како досега. Ако чекор или задача одговара на исход од програмата, запиши `standard` = id; ако не, изостави го.")
+    head = ""
+    if a.get("program"):
+        head = (f"\n\n{program_name(a)} Е ЗАДОЛЖИТЕЛНАТА РАМКА: `{work}/program.json` (подрачја, содржини и стандарди за оценување, "
+                "секој стандард со `id` како „1.4.2“). Програмата одлучува ШТО се учи и што ученикот треба да покаже; учебникот, "
+                "наставните листови и снимките се изворите од кои објаснуваш.\n")
+    if a.get("program_school"):
+        head += (("" if head else "\n\n") + f"ШКОЛСКАТА ПРОГРАМА (дополнителна, од училиштето): `{work}/program-school.json` (id како „Ш1.2.1“). "
+                 "Таа ја дополнува официјалната: опфати ги и нејзините содржини каде што се надоврзуваат; `standard` може да содржи и такви id.\n")
     return head + {
         "lesson": "- Секој чекор мора да има `standard` = id на стандардот што го покрива (повеќе: „1.4.2, 1.4.3“); `standard`: null само за чекор што е неопходна подготовка.\n"
                   "- Опфати ги стандардите од избраниот дел; ако во изворите има нешто надвор од програмата, кажи дека е дополнително.\n"
@@ -158,7 +169,14 @@ def work_dir(subj):
     return d
 
 
+PID = re.compile(r"^Ш?\d+(?:\.\d+)?$")
+
+
 def scope_line(s):
+    if s.get("pid"):           # содржина по програмата: подрачје „1“ или содржина „1.2“ (школска: „Ш1.2“)
+        which = "школската програма" if s["pid"].startswith("Ш") else "наставната програма"
+        what = "подрачјето" if "." not in s["pid"] else "содржината"
+        return f"{what} {s['pid']} „{s.get('title', '')}“ од {which} (сите нејзини стандарди: {s['pid']}.*)"
     to, frm = s.get("to"), s.get("from") or 1
     return f"„{s.get('title', '')}“ (стр. {frm}–{to})" if to and to > frm else f"„{s.get('title', '')}“ (стр. {frm})"
 
@@ -169,6 +187,8 @@ def scopes_of(v):
         if isinstance(s, dict):
             out.append({"title": str(s.get("title") or ""), "from": int(s.get("from") or 1),
                         "to": int(s["to"]) if isinstance(s.get("to"), (int, float)) else None})
+            if PID.match(str(s.get("pid") or "")):
+                out[-1]["pid"] = str(s["pid"])
     return out
 
 
@@ -211,6 +231,9 @@ def export_common(conn, user_id, subj, work):
     (work / "modules").mkdir(exist_ok=True)
     if subj.get("program"):
         (work / "program.json").write_text(json.dumps(subj["program"], ensure_ascii=False, indent=1), encoding="utf-8")
+    sp = study.school_program(conn, subj)
+    if sp:
+        (work / "program-school.json").write_text(json.dumps(sp, ensure_ascii=False, indent=1), encoding="utf-8")
     return subj.get("style_rules") or ""
 
 
@@ -248,7 +271,11 @@ def export_exam(conn, user_id, subj, t, work, answers=False):
 # ─────────────────────────────────────────────────────────────── упатства (од study_ui.rs)
 
 def lesson_prompt(folder, work, current_file, scopes, aud):
-    if not scopes:
+    if scopes and all(s.get("pid") for s in scopes):       # по редоследот на програмата (училиште)
+        what = ("Направи ИНТЕРАКТИВНА ЛЕКЦИЈА по наставната програма за " + "; ".join(scope_line(s) for s in scopes) + ". "
+                "Редоследот и тоа што се учи ги дава програмата; материјалот најди го во учебникот, наставните листови и снимките "
+                "(сите подпапки), а `file` и `page` на секој чекор нека покажуваат каде во нив. Опфати ги сите стандарди од избраното.")
+    elif not scopes:
         what = "Напиши ја СЛЕДНАТА скрипта за учење: продолжи таму каде што застанав."
     elif len(scopes) == 1:
         what = f"Направи ИНТЕРАКТИВНА ЛЕКЦИЈА САМО за делот {scope_line(scopes[0])} од \"{current_file}\"."
@@ -461,7 +488,7 @@ def start(ctx, cmd):
     if name == "toc":
         return start_toc(ctx)
     if name == "program":
-        return start_program(ctx)
+        return start_program(ctx, cmd.get("path"))
     if name == "exam_mock":
         return start_exam(ctx, cmd)
     if name in ("exam_review", "exam_submit"):
@@ -525,8 +552,10 @@ def program_kind(aud):
     return "наставна програма од Бирото за развој на образованието" if school(aud) else "предметна програма (силабус)"
 
 
-def program_prompt(work, file, aud):
-    return (f"Ова е ОФИЦИЈАЛНАТА ПРОГРАМА на предметот ({program_kind(aud)}): \"{file}\". "
+def program_prompt(work, file, aud, role="official"):
+    head = (f"Ова е ОФИЦИЈАЛНАТА ПРОГРАМА на предметот ({program_kind(aud)})" if role == "official"
+            else "Ова е ШКОЛСКАТА ПРОГРАМА на предметот (дополнителна на официјалната, од училиштето)")
+    return (f"{head}: \"{file}\". "
             f"Папката на предметот е САМО ЗА ЧИТАЊЕ; пишуваш во {work}.\n"
             "Прочитај ја ЦЕЛАТА (Read по страници, или PdfCraft MCP `text_extract`) и запиши "
             f"`{work}/program.json` — само валиден JSON, на македонски, ТОЧНО како што пишува во програмата: не прераскажувај и не додавај свои стандарди.\n"
@@ -534,14 +563,17 @@ def program_prompt(work, file, aud):
             "Не менувај ништо во папката на предметот. Одговори со една реченица: колку подрачја и стандарди има.")
 
 
-def start_program(ctx):
-    file = study.program_file(ctx.conn, ctx.subj["id"])
-    if not file:
-        study.set_status(ctx.uid, "Прво додај ја наставната програма во Литература → 📜 Програма.")
+def start_program(ctx, path=None):
+    ms = study.programs(ctx.conn, ctx.subj)
+    m = next((x for x in ms if x["path"] == path), None) or next((x for x in ms if not x["data"]), None) or (ms[0] if ms else None)
+    if not m:
+        study.set_status(ctx.uid, "Прво додај ја наставната програма во Литература → 📜 Наставна програма.")
         return False
     work = work_dir(ctx.subj)
-    data = {"work": str(work), "current": file, "prompt": program_prompt(work, prompt_file(ctx.subj, file), ctx.aud())}
-    return _launch(ctx, "program", run_program, data=data, status="Се чита наставната програма…")
+    data = {"work": str(work), "current": m["path"], "role": m["role"],
+            "prompt": program_prompt(work, prompt_file(ctx.subj, m["path"]), ctx.aud(), m["role"])}
+    return _launch(ctx, "program", run_program, data=data,
+                   status="Се чита " + ("наставната програма…" if m["role"] == "official" else "школската програма…"))
 
 
 def run_program(job):
@@ -569,12 +601,16 @@ def run_program(job):
         return _finish(job, f"Не успеав да ја прочитам програмата: {reply}")
     conn = connect()
     try:
-        conn.execute("UPDATE subjects SET program = ? WHERE id = ?", (study.dumps(prog), job.subject_id))
+        conn.execute("UPDATE materials SET data = ? WHERE subject_id = ? AND path = ?", (study.dumps(prog), job.subject_id, d["current"]))
+        if d.get("role", "official") == "official":
+            conn.execute("UPDATE subjects SET program = ? WHERE id = ?", (study.dumps(prog), job.subject_id))
         conn.commit()
     finally:
         conn.close()
     n = sum(len(c["standards"]) for a in prog["areas"] for c in a["contents"])
-    _finish(job, f"Програмата е прочитана: {len(prog['areas'])} подрачја, {n} стандарди. Од сега лекциите и тестовите се по неа.")
+    _finish(job, (f"Програмата е прочитана: {len(prog['areas'])} подрачја, {n} стандарди. Од сега лекциите и тестовите се по неа."
+                  if d.get("role", "official") == "official" else
+                  f"Школската програма е прочитана: {len(prog['areas'])} подрачја, {n} стандарди (Ш…), како дополнување на официјалната."))
 
 
 def start_exam(ctx, cmd):
