@@ -24,18 +24,20 @@ CREATE TABLE IF NOT EXISTS subjects (
     slug          TEXT NOT NULL UNIQUE,
     title         TEXT NOT NULL,
     level         TEXT NOT NULL DEFAULT 'faculty',
+    grade         INTEGER,                           -- одделение (основно 1–9) или година (средно 1–4)
     source        TEXT NOT NULL DEFAULT 'user',      -- store | user
     owner_id      INTEGER REFERENCES users(id),
     folder        TEXT,                              -- оригиналната папка (само за читање)
     main_file     TEXT,                              -- главен извор, релативно на folder
     style_rules   TEXT,                              -- notes.md: правила, мапа на извори, испити
+    program       TEXT,                              -- JSON: прочитаната наставна програма (БРО) или силабус: подрачја → содржини → стандарди
     created_at    INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS materials (
     id            INTEGER PRIMARY KEY,
     subject_id    INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
-    kind          TEXT NOT NULL,                     -- literature | recording | test | slides | other
+    kind          TEXT NOT NULL,                     -- literature | recording | test | slides | program | other
     path          TEXT NOT NULL,                     -- релативно на subjects.folder
     title         TEXT NOT NULL,
     public        INTEGER NOT NULL DEFAULT 0,        -- 1 = смее линк до документот
@@ -86,6 +88,7 @@ CREATE TABLE IF NOT EXISTS steps (
     module        TEXT,                              -- име на интерактивен модул
     video         TEXT,                              -- JSON [{lecture, start, end, label}]
     exam          TEXT,                              -- JSON {count, note, refs}
+    standard      TEXT,                              -- стандарди од програмата што ги покрива: „1.4.2, 1.4.3“
     topic_id      INTEGER REFERENCES topics(id),
     UNIQUE (lesson_id, idx)
 );
@@ -211,6 +214,7 @@ CREATE TABLE IF NOT EXISTS subject_state (
     user_id       INTEGER NOT NULL REFERENCES users(id),
     subject_id    INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
     chat_session  TEXT,                              -- Claude сесија за продолжување на разговорот
+    register      INTEGER NOT NULL DEFAULT 0,        -- јазик на објаснувањата: −1 поедноставно, 0 за возраста, +1 постручно
     PRIMARY KEY (user_id, subject_id)
 );
 

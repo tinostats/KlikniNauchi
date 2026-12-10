@@ -150,6 +150,38 @@ class HfWhisper:
             text = text[len(prompt.strip()):].strip()
         return text
 
+    def segments(self, audio, prompt=None):
+        """Еден прозорец (≤ 30 с) → [(почеток, крај, текст)] со времиња од Whisper (секунди од почетокот на прозорецот)."""
+        import torch
+        if not self.checked:
+            self._check_fp16(audio)
+        f = self.proc(audio, sampling_rate=SR, return_tensors="pt", return_attention_mask=True)
+        kw = {"language": "mk", "task": "transcribe", "return_timestamps": True}
+        if prompt:
+            kw["prompt_ids"] = self.proc.get_prompt_ids(prompt, return_tensors="pt").to(self.dev)
+        with torch.inference_mode():
+            ids = self.model.generate(f.input_features.to(self.dev, self.dtype), attention_mask=f.attention_mask.to(self.dev), **kw)
+        seq = ids[0].tolist() if hasattr(ids, "tolist") else list(ids[0])
+        tok = self.proc.tokenizer
+        out = []
+        try:
+            dec = tok.decode(seq, output_offsets=True, skip_special_tokens=False)
+            for o in (dec.get("offsets") or []) if isinstance(dec, dict) else []:
+                t = (o.get("text") or "").strip()
+                a, b = (o.get("timestamp") or (0.0, None))[:2]
+                if t:
+                    out.append((float(a or 0.0), float(b) if b is not None else None, t))
+        except Exception:
+            log("output_offsets не работи, цел прозорец како еден ред:\n" + traceback.format_exc())
+        if not out:
+            t = self.proc.batch_decode(ids, skip_special_tokens=True)[0].strip()
+            if t:
+                out = [(0.0, len(audio) / SR, t)]
+        if prompt:
+            p0 = prompt.strip()
+            out = [(a, b, t[len(p0):].strip() if t.startswith(p0) else t) for a, b, t in out]
+        return [x for x in out if x[2]]
+
     def __call__(self, audio, prompt=None):
         if loudness(audio) < SILENCE_DB:
             return ""                          # тишина: Whisper би измислил текст
@@ -177,11 +209,57 @@ class FasterWhisper:
         self.model = WhisperModel(name, device="cuda" if cuda else "cpu", compute_type="float16" if cuda else "int8")
         self.engine = f"faster-whisper {name} · {'GPU' if cuda else 'CPU'}"
 
+    def segments(self, audio, prompt=None):
+        segs, _ = self.model.transcribe(audio, language="mk", vad_filter=True, beam_size=1, initial_prompt=prompt or None)
+        return [(s.start, s.end, s.text.strip()) for s in segs if s.text.strip()]
+
     def __call__(self, audio, prompt=None):
         if loudness(audio) < SILENCE_DB:
             return ""
         segs, _ = self.model.transcribe(audio, language="mk", vad_filter=True, beam_size=5, initial_prompt=prompt or None)
         return " ".join(s.text.strip() for s in segs).strip()
+
+
+def cut_points(audio, win=30.0, look=6.0):
+    """Каде да се сече долга снимка: на најтивкиот дел во последните `look` секунди од секој прозорец."""
+    import numpy as np
+    n, step, frame = len(audio), int(win * SR), int(0.1 * SR)
+    cuts, start = [0], 0
+    while n - start > step:
+        lo, hi = start + int((win - look) * SR), start + step
+        seg = audio[lo:hi]
+        k = len(seg) // frame
+        if k:
+            e = (seg[:k * frame].reshape(k, frame) ** 2).mean(axis=1)
+            cut = lo + int(np.argmin(e)) * frame
+        else:
+            cut = hi
+        cuts.append(cut)
+        start = cut
+    cuts.append(n)
+    return cuts
+
+
+_LONG = {}   # снимката што се транскрибира: декодирана еднаш, па прозорец по прозорец
+
+
+def transcribe_window(model, req):
+    """Еден прозорец од долга снимка → сегменти со време од почетокот на снимката.
+    Серверот бара прозорец по прозорец, па меѓу нив може да помине и препознавање на усен одговор."""
+    path = req["path"]
+    if _LONG.get("path") != path:
+        _LONG.clear()
+        audio = decode(path)
+        _LONG.update(path=path, audio=audio, cuts=cut_points(audio) if hasattr(model, "proc") else [0, len(audio)])
+    audio, cuts = _LONG["audio"], _LONG["cuts"]
+    i, n = int(req.get("i") or 0), len(cuts) - 1
+    out = []
+    if i < n:
+        a, b = cuts[i], cuts[i + 1]
+        chunk = audio[a:b]
+        if len(chunk) > SR // 2 and loudness(chunk) >= SILENCE_DB:
+            out = [[round(a / SR + s0, 2), text] for s0, _s1, text in model.segments(chunk, req.get("prompt") or None)]
+    return {"segments": out, "i": i, "n": n, "end": round(cuts[min(i + 1, n)] / SR, 1), "total": round(len(audio) / SR, 1)}
 
 
 def make_asr():
@@ -272,6 +350,11 @@ def main():
             t0 = time.time()
             if op == "warm":
                 send(id=rid, engine=model.engine)
+            elif op == "tw":
+                send(id=rid, engine=model.engine, **transcribe_window(model, req))
+            elif op == "tw_free":
+                _LONG.clear()
+                send(id=rid, ok=True)
             elif op == "asr":
                 text = model(decode(req["path"]), (req.get("prompt") or "")[:240] or None)
                 send(id=rid, text=text, engine=model.engine, sec=round(time.time() - t0, 2))

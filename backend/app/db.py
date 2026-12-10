@@ -18,6 +18,10 @@ ADDED_COLUMNS = [
     ("users", "activity", "TEXT"),
     ("lessons", "complete", "INTEGER NOT NULL DEFAULT 0"),
     ("events", "tz", "INTEGER NOT NULL DEFAULT 3600"),
+    ("subjects", "grade", "INTEGER"),                        # одделение / година (основно 1–9, средно 1–4)
+    ("subject_state", "register", "INTEGER NOT NULL DEFAULT 0"),   # јазик: −1 поедноставно, 0 за возраста, +1 постручно
+    ("subjects", "program", "TEXT"),                         # наставната програма (БРО) / силабус, прочитана: JSON со подрачја и стандарди
+    ("steps", "standard", "TEXT"),                           # кои стандарди од програмата ги покрива чекорот: „1.4.2, 1.4.3“
 ]
 
 
@@ -57,7 +61,7 @@ def session(path: Path = None):
 
 JSON_COLUMNS = {
     "background", "exam_summary", "parts", "cursor", "links", "video", "exam", "tasks", "answer_key",
-    "answers", "answer_images", "review", "reviews", "data", "settings", "activity",
+    "answers", "answer_images", "review", "reviews", "data", "settings", "activity", "program",
 }
 
 

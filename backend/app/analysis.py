@@ -47,7 +47,7 @@ def _topic_stats(conn, user_id, sid, t):
     return stats
 
 
-def _priority(s, t):
+def _priority(s, t, faculty=True):
     """Колку е итно да се повтори темата. Повеќе: паѓа на испит, грешки, слаби картички, одамна, малку совладано."""
     if not (s["steps"] or s["mistakes"] or s["exam"] or s["cards"]):
         return 0.0, []
@@ -57,9 +57,9 @@ def _priority(s, t):
     score = (1 + math.log2(1 + s["exam"])) * (1 + 1.5 * s["mistakes"] + 0.5 * s["weak"]) * stale * (1.25 - 0.75 * mastery)
     why = []
     if s["mistakes"]:
-        why.append(f"{s['mistakes']} {'грешка' if s['mistakes'] == 1 else 'грешки'} на колоквиум")
+        why.append(f"{s['mistakes']} {'грешка' if s['mistakes'] == 1 else 'грешки'} на {'колоквиум' if faculty else 'тест'}")
     if s["exam"]:
-        why.append(f"паѓа на испит ×{s['exam']}")
+        why.append(f"паѓа ×{s['exam']}")
     if s["weak"]:
         why.append(f"{s['weak']} {'слаба картичка' if s['weak'] == 1 else 'слаби картички'}")
     if s["steps"]:
@@ -139,7 +139,7 @@ def analyze(conn, user_id):
     stats = _topic_stats(conn, user_id, sid, t)
     ranked = []
     for s in stats.values():
-        score, why = _priority(s, t)
+        score, why = _priority(s, t, (subj.get("level") or "faculty") == "faculty")
         if score > 0:
             ranked.append(dict(s, score=score, why=why, mastery=round(100 * s["done"] / s["steps"]) if s["steps"] else 0,
                                scope={"title": s["title"], "from": s["page"], "to": s["page_end"]}

@@ -244,7 +244,7 @@ def exam(ext_id: str, conn=Depends(get_conn)):
 
 @app.post("/api/subjects/new")
 def subject_new(body: dict = Body(...), conn=Depends(get_conn)):
-    slug = study.create_subject(conn, U, body.get("title"))
+    slug = study.create_subject(conn, U, body.get("title"), body.get("level"), body.get("grade"))
     if not slug:
         raise HTTPException(400, "внеси име на предметот")
     return {"slug": slug}
@@ -276,7 +276,7 @@ async def subject_upload(slug: str, request: Request, name: str = "", kind: str 
         if os.path.exists(tmp):
             os.unlink(tmp)
     if not got:
-        raise HTTPException(400, "овој вид фајл не оди тука (литература: PDF/слики/презентации, тестови: PDF/слики, снимки: видео/аудио)")
+        raise HTTPException(400, "овој вид фајл не оди тука (програма: PDF/docx, литература: PDF/слики/презентации, тестови: PDF/слики, снимки: видео/аудио)")
     return {"path": got[0], "kind": got[1], "bytes": size}
 
 
@@ -286,6 +286,26 @@ def materials_page(conn=Depends(get_conn)):
     if d is None:
         raise HTTPException(404, "нема отворен предмет")
     return JSONResponse(d, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/youtube/list")
+async def youtube_list(body: dict = Body(...)):
+    from . import youtube
+    data, err = await run_in_threadpool(youtube.listing, str(body.get("url") or ""))
+    if err:
+        raise HTTPException(400, err)
+    return data
+
+
+@app.post("/api/youtube/import")
+def youtube_import(body: dict = Body(...), conn=Depends(get_conn)):
+    from . import youtube
+    subj = study.current_subject(conn, study.user(conn, U))
+    if not subj:
+        raise HTTPException(404, "нема отворен предмет")
+    n = youtube.import_entries(conn, subj, body.get("entries") or [])
+    conn.commit()
+    return {"added": n}
 
 
 @app.get("/api/analysis")

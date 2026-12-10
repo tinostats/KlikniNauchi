@@ -243,8 +243,9 @@ class Worker:
             except Exception:
                 p.kill()
 
-    def call(self, op, timeout=300, **kw):
-        """→ (одговор, грешка)."""
+    def call(self, op, timeout=300, on_progress=None, **kw):
+        """→ (одговор, грешка). on_progress(msg) за долги задачи; ако врати False, задачата се прекинува
+        (процесот со моделот се гаси — следниот пат се пали одново)."""
         with self.lock:
             if not self.running() and not self._spawn():
                 return None, self.error
@@ -265,6 +266,13 @@ class Worker:
                         self.proc = None
                         self.engine = ""
                         return None, f"Процесот за говор падна (види data/speech-{self.role}.log)."
+                    if msg.get("id") == rid and msg.get("progress"):
+                        if on_progress and on_progress(msg) is False:
+                            self.stop()
+                            self.engine = ""
+                            return None, "Запрено."
+                        deadline = max(deadline, time.time() + 600)    # додека има напредок, не е заглавено
+                        continue
                     if msg.get("id") == rid:
                         break
             except OSError:
