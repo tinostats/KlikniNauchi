@@ -1,20 +1,33 @@
-"""Кликни Научи: API сервер.
+"""Кликни Научи: сервер.
 
-    cd backend && uvicorn app.main:app --reload --port 8000
-    http://localhost:8000/docs   ← автоматска документација на сите патеки
+    bash backend/run.sh   →   http://localhost:8000      (апликацијата)
+                              http://localhost:8000/docs (REST API, docs/API.md)
 
-Договорот за фронтендот е во docs/API.md.
+`/` е придружната апликација од PdfCraft Study (web/companion.html), со истите патеки што ги имаше
+`companion.rs`: /api/state, /api/cmd, /api/exam, /api/upload, /m, /v, /t, /x, /p. Логиката е во study.py.
 """
-from typing import Optional
+from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import Body, Depends, FastAPI, HTTPException
+from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
-from . import config, repo
-from .db import connect
+from . import config, repo, study
+from .db import connect, migrate
+from .providers import JOBS
 
-app = FastAPI(title="Кликни Научи API", version="0.2")
+WEB = Path(__file__).resolve().parent.parent / "web"
+
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    migrate()                      # нови табели/колони во постоечка база, без бришење
+    yield
+
+
+app = FastAPI(title="Кликни Научи API", version="0.3", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -193,3 +206,102 @@ def event(ev: dict = Body(...), conn=Depends(get_conn)):
         return repo.add_event(conn, U, ev)
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+
+# ─────────────────────────────────────────────────────────────── придружната апликација (Study)
+
+def _page(name):
+    return HTMLResponse((WEB / name).read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/", response_class=HTMLResponse)
+def companion_page():
+    return _page("companion.html")
+
+
+@app.get("/api/state")
+def state(conn=Depends(get_conn)):
+    data = study.snapshot(conn, U, JOBS.get(U))
+    return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/cmd", status_code=204)
+def cmd(body: dict = Body(...), conn=Depends(get_conn)):
+    study.command(conn, U, body, JOBS)
+    return Response(status_code=204)
+
+
+@app.get("/api/exam/{ext_id}")
+def exam(ext_id: str, conn=Depends(get_conn)):
+    d = study.exam_detail(conn, U, ext_id)
+    if not d:
+        raise HTTPException(404, "нема таков колоквиум")
+    return d
+
+
+@app.post("/api/upload")
+async def upload(request: Request, exam: str = "", name: str = ""):
+    body = await request.body()
+    conn = connect()
+    try:
+        saved = study.save_upload(conn, U, exam, name, body)
+    finally:
+        conn.close()
+    if not saved:
+        raise HTTPException(400, "лошо прикачување")
+    return {"name": saved}
+
+
+@app.get("/p/{ext_id}", response_class=HTMLResponse)
+def print_page(ext_id: str):
+    return _page("print.html")
+
+
+@app.get("/pdf/{ext_id}")
+def print_pdf(ext_id: str):
+    # Нема headless прелистувач: страницата сама отвора дијалог за печатење (Save as PDF).
+    raise HTTPException(404, "no headless browser")
+
+
+@app.get("/m/{name:path}", response_class=HTMLResponse)
+def module_page(name: str, conn=Depends(get_conn)):
+    html = study.module_html(conn, U, name)
+    if html is None:
+        raise HTTPException(404, "нема таков модул")
+    return HTMLResponse(html)
+
+
+@app.get("/v/{num}")
+def video(num: str, conn=Depends(get_conn)):
+    p = study.lecture_path(conn, U, num)
+    if not p:
+        raise HTTPException(404, "нема видео")
+    return FileResponse(p)
+
+
+@app.get("/t/{num}")
+def transcript(num: str, conn=Depends(get_conn)):
+    t = study.transcript(conn, U, num)
+    if not t:
+        raise HTTPException(404, "нема транскрипт")
+    return t
+
+
+@app.get("/x/{ext_id}/{name}")
+def answer(ext_id: str, name: str, conn=Depends(get_conn)):
+    subj = study.current_subject(conn, study.user(conn, U))
+    p = study.answer_file(subj, ext_id, name) if subj else None
+    if not p:
+        raise HTTPException(404, "нема")
+    return FileResponse(p)
+
+
+@app.get("/f")
+def material_by_path(path: str, conn=Depends(get_conn)):
+    """PDF од материјалите (копчињата „📄 … стр. N“): се отвора во нов таб, на страницата од #page=N."""
+    p = study.material_path(conn, U, path)
+    if not p:
+        return HTMLResponse(
+            "<meta charset=utf-8><body style='font:15px system-ui;padding:40px;background:#0e1014;color:#e8eaf0'>"
+            "Овој извор не е достапен како датотека (не е во материјалите или не е јавен).</body>", status_code=404)
+    return FileResponse(p, filename=p.name, content_disposition_type="inline")

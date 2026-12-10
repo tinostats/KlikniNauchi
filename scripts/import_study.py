@@ -144,6 +144,7 @@ class SubjectImport:
         self.import_tests()
         self.import_srs()
         self.import_events()
+        self.import_chat()
         self.update_topic_exam_counts()
         return self.counts
 
@@ -246,7 +247,7 @@ class SubjectImport:
             data = load_json(lf) if lf.exists() else None
             if data:
                 found.append((f"archive/{d.name}/lesson.json",
-                              {"status": "archived", "ts": title_ts(d.name),
+                              {"status": "archived", "ts": title_ts(d.name), "archive": d.name,
                                "progress": load_json(d / "progress.json") if (d / "progress.json").exists() else None},
                               data))
         for f in sorted(self.study.glob("archive/vraten-*.json")):
@@ -322,17 +323,24 @@ class SubjectImport:
     def import_lesson(self, origin, meta, data):
         parts, steps = [], []
         main = self.lesson_main_file(data)
+        if not hasattr(self, "history_complete"):
+            self.history_complete = {h.get("archive"): bool(h.get("complete"))
+                                     for h in load_jsonl(self.study / "history.jsonl") if h.get("archive")}
         for p in data.get("lessons", []):
             parts.append({"title": p.get("title", ""), "background": p.get("background") or []})
             for s in p.get("steps", []):
                 steps.append((len(parts) - 1, s))
         prog = meta.get("progress") or {}
+        done_n = len([i for i in prog.get("done") or [] if isinstance(i, int) and 0 <= i < len(steps)])
+        complete = 0
+        if meta["status"] == "archived":
+            complete = int(self.history_complete.get(meta.get("archive"), bool(steps) and done_n >= len(steps)))
         cur = self.db.execute(
             "INSERT INTO lessons (subject_id, title, status, origin, background, exam_summary, parts, total_steps,"
-            " cursor, created_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " complete, cursor, created_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (self.sid, data.get("title") or "(без наслов)", meta["status"], origin,
              dumps(data.get("background") or []), dumps(data.get("exam_summary") or []), dumps(parts),
-             len(steps), dumps(prog.get("cursor")), meta.get("ts"),
+             len(steps), complete, dumps(prog.get("cursor")), meta.get("ts"),
              meta.get("ts") if meta["status"] == "archived" else None))
         lid = cur.lastrowid
         for idx, (part, s) in enumerate(steps):
@@ -400,7 +408,7 @@ class SubjectImport:
                 self.counts["тестови со клуч"] += 1
 
             images = sorted(os.path.relpath(p, self.folder) for p in glob.glob(str(d / "answers" / "*")))
-            if exam.get("submitted") or review:
+            if exam.get("started") or exam.get("submitted") or review:
                 cur = self.db.execute(
                     "INSERT INTO attempts (test_id, user_id, started_at, finished_at, spent_min, answer_images,"
                     " score, max_points, grade, review) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -451,8 +459,10 @@ class SubjectImport:
                 continue
             label = e.get("lesson") or None
             self.db.execute(
-                "INSERT INTO events (user_id, subject_id, kind, start_at, end_at, lesson_id, label) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (self.user_id, self.sid, e.get("kind") or "study", e["start"], e.get("end"), titles.get(label), label))
+                "INSERT INTO events (user_id, subject_id, kind, start_at, end_at, tz, lesson_id, label, data)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (self.user_id, self.sid, e.get("kind") or "study", e["start"], e.get("end"), int(e.get("tz") or 3600),
+                 titles.get(label), label, dumps({"review": e["review"]}) if e.get("review") else None))
             self.counts["настани (учење/вежбање)"] += 1
         for h in load_jsonl(self.study / "history.jsonl"):
             if not h.get("finished"):
@@ -462,6 +472,21 @@ class SubjectImport:
                 (self.user_id, self.sid, h["finished"], h.get("title"),
                  dumps({"done": h.get("done"), "total": h.get("total"), "complete": h.get("complete")})))
             self.counts["настани (архивирани лекции)"] += 1
+
+    def import_chat(self):
+        data = load_json(self.study / "chat.json") if (self.study / "chat.json").exists() else None
+        if not (isinstance(data, list) and len(data) == 2 and isinstance(data[1], list)):
+            return
+        session, msgs = data
+        ts = int((self.study / "chat.json").stat().st_mtime)
+        for m in msgs:
+            if isinstance(m, list) and len(m) == 2 and isinstance(m[1], str):
+                self.db.execute("INSERT INTO chats (user_id, subject_id, me, text, ts) VALUES (?, ?, ?, ?, ?)",
+                                (self.user_id, self.sid, 1 if m[0] else 0, m[1], ts))
+                self.counts["пораки во разговорот"] += 1
+        if isinstance(session, str) and session:
+            self.db.execute("INSERT OR REPLACE INTO subject_state (user_id, subject_id, chat_session) VALUES (?, ?, ?)",
+                            (self.user_id, self.sid, session))
 
     def update_topic_exam_counts(self):
         rows = self.db.execute(
@@ -511,6 +536,10 @@ def main():
         for k in sorted(counts):
             print(f"   {k:32} {counts[k]:>6}")
         total.update(counts)
+    last = db.execute("SELECT subject_id FROM events WHERE user_id = ? ORDER BY COALESCE(end_at, start_at) DESC LIMIT 1",
+                      (uid,)).fetchone()
+    if last:
+        db.execute("UPDATE users SET current_subject_id = ? WHERE id = ?", (last[0], uid))
     db.commit()
     db.close()
 

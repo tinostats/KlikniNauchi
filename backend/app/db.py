@@ -6,15 +6,43 @@ from pathlib import Path
 
 from . import config
 
+SCHEMA = config.REPO / "db" / "schema.sql"
+
+# Колони додадени по првата верзија на шемата: стара база добива ги добива при стартување.
+ADDED_COLUMNS = [
+    ("users", "current_subject_id", "INTEGER"),
+    ("users", "study_active", "INTEGER NOT NULL DEFAULT 1"),
+    ("users", "terms_accepted", "INTEGER NOT NULL DEFAULT 0"),
+    ("users", "weekly_goal_min", "INTEGER NOT NULL DEFAULT 0"),
+    ("users", "settings", "TEXT"),
+    ("users", "activity", "TEXT"),
+    ("lessons", "complete", "INTEGER NOT NULL DEFAULT 0"),
+    ("events", "tz", "INTEGER NOT NULL DEFAULT 3600"),
+]
+
 
 def connect(path: Path = None) -> sqlite3.Connection:
     p = Path(path or config.DB_PATH)
     if not p.exists():
         raise FileNotFoundError(f"Ја нема базата {p}. Прво: python3 scripts/import_study.py")
-    conn = sqlite3.connect(p, check_same_thread=False)
+    conn = sqlite3.connect(p, check_same_thread=False, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+def migrate(path: Path = None) -> None:
+    """Ги додава новите табели и колони во постоечка база, без да брише ништо."""
+    conn = connect(path)
+    try:
+        for table, column, ddl in ADDED_COLUMNS:
+            cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+            if cols and column not in cols:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+        conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+        conn.commit()
+    finally:
+        conn.close()
 
 
 @contextmanager
@@ -29,7 +57,7 @@ def session(path: Path = None):
 
 JSON_COLUMNS = {
     "background", "exam_summary", "parts", "cursor", "links", "video", "exam", "tasks", "answer_key",
-    "answers", "answer_images", "review", "reviews", "data",
+    "answers", "answer_images", "review", "reviews", "data", "settings", "activity",
 }
 
 

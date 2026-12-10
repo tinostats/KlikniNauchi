@@ -10,7 +10,13 @@ CREATE TABLE IF NOT EXISTS users (
     level         TEXT NOT NULL DEFAULT 'faculty',   -- faculty | high | primary
     consent_analytics INTEGER NOT NULL DEFAULT 0,
     provider      TEXT NOT NULL DEFAULT 'vezilka',   -- vezilka | claude
-    created_at    INTEGER NOT NULL
+    created_at    INTEGER NOT NULL,
+    current_subject_id INTEGER,                      -- предметот отворен во апликацијата
+    study_active  INTEGER NOT NULL DEFAULT 1,        -- „study mode“ од PdfCraft
+    terms_accepted INTEGER NOT NULL DEFAULT 0,
+    weekly_goal_min INTEGER NOT NULL DEFAULT 0,
+    settings      TEXT,                              -- JSON: lesson_model, chat_model, review_model, calendar_all
+    activity      TEXT                               -- JSON: тајмерот што тече {kind, start, tz, subject_id, exam}
 );
 
 CREATE TABLE IF NOT EXISTS subjects (
@@ -59,6 +65,7 @@ CREATE TABLE IF NOT EXISTS lessons (
     exam_summary  TEXT,                              -- JSON листа
     parts         TEXT NOT NULL,                     -- JSON: [{title, background}] по под-лекција
     total_steps   INTEGER NOT NULL,
+    complete      INTEGER NOT NULL DEFAULT 0,        -- 1 = завршена до крај, 0 = оставена настрана
     cursor        TEXT,                              -- JSON {lesson, step}
     created_at    INTEGER,
     finished_at   INTEGER
@@ -184,12 +191,30 @@ CREATE TABLE IF NOT EXISTS events (
     kind          TEXT NOT NULL,                     -- study | practice | lesson_open | step | test_start | answer | lesson_archived
     start_at      INTEGER NOT NULL,
     end_at        INTEGER,
+    tz            INTEGER NOT NULL DEFAULT 3600,     -- поместување од UTC во секунди, кога е запишано
     lesson_id     INTEGER REFERENCES lessons(id),
     step_idx      INTEGER,
     label         TEXT,
     data          TEXT                               -- JSON
 );
 
+CREATE TABLE IF NOT EXISTS chats (
+    id            INTEGER PRIMARY KEY,
+    user_id       INTEGER NOT NULL REFERENCES users(id),
+    subject_id    INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+    me            INTEGER NOT NULL,                  -- 1 = ученикот, 0 = моделот
+    text          TEXT NOT NULL,
+    ts            INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS subject_state (
+    user_id       INTEGER NOT NULL REFERENCES users(id),
+    subject_id    INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+    chat_session  TEXT,                              -- Claude сесија за продолжување на разговорот
+    PRIMARY KEY (user_id, subject_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_chats_subject ON chats(user_id, subject_id, id);
 CREATE INDEX IF NOT EXISTS idx_steps_lesson   ON steps(lesson_id, idx);
 CREATE INDEX IF NOT EXISTS idx_events_user    ON events(user_id, start_at);
 CREATE INDEX IF NOT EXISTS idx_mistakes_topic ON mistakes(subject_id, topic_id);

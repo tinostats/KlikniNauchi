@@ -30,13 +30,19 @@ pip install -r backend/requirements.txt
 
 Пуштање: `bash backend/run.sh`, па `http://localhost:8000/docs`. Договорот за фронтендот е во [docs/API.md](docs/API.md).
 
+## Апликацијата
+
+`bash backend/run.sh`, па **http://localhost:8000**. Тоа е придружната апликација од PdfCraft Study (`backend/web/companion.html`), со истиот изглед и часовник, плус Library, Store и Profile. Податоците доаѓаат од базата преку `/api/state` и `/api/cmd` (`backend/app/study.py`); оригиналните папки `.study` не се менуваат.
+
+Разговорот користи Claude (локален `claude -p`) или VEZILKA (`.env`: `VEZILKA_BASE_URL`, `VEZILKA_API_KEY`, `VEZILKA_MODEL`), според изборот во Profile.
+
 ## Структура
 
 ```
 db/schema.sql            шема на базата
 scripts/import_study.py  увоз од PdfCraft Study
-backend/                 FastAPI (дел 2)
-frontend/                React + Vite (дел 3)
+backend/app/             FastAPI: study.py (апликацијата), providers.py (модели), repo.py (REST)
+backend/web/             companion.html и print.html од PdfCraft Study
 ```
 
 Забелешка: SSD-то е exFAT, па `venv` и `node_modules` стојат на лаптопот (`~/.local/share/klikni-nauchi/`).

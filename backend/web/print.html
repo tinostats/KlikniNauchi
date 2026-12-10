@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<title>Тест</title>
+<script>
+// KaTeX from PdfCraft (works offline once fetched), else from the CDN.
+(function () {
+  const CDN = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/";
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/katex/katex.min.css";
+  css.onerror = () => { css.onerror = null; css.href = CDN + "katex.min.css"; };
+  document.head.append(css);
+  const load = (file, then) => { const s = document.createElement("script"); s.src = "/katex/" + file; s.onload = then;
+    s.onerror = () => { const c = document.createElement("script"); c.src = CDN + file; c.onload = then; c.onerror = then; document.head.append(c); };
+    document.head.append(s); };
+  load("katex.min.js", () => load("contrib/auto-render.min.js", () => { window.mathReady = true; }));
+})();
+</script>
+<style>
+@page{size:A4;margin:17mm 16mm}
+*{box-sizing:border-box}
+html{background:#e9eaee}
+body{margin:0;font:12pt/1.55 "Noto Serif","DejaVu Serif","Liberation Serif",Georgia,serif;color:#111}
+.bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:10px 16px;background:#1d1f27;color:#fff;font:14px system-ui,sans-serif}
+.bar button{font:600 14px system-ui,sans-serif;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:#4f86f7;color:#fff}
+.bar .hint{opacity:.7;font-size:12.5px}.bar .grow{flex:1}
+.sheet{background:#fff;width:210mm;min-height:297mm;margin:18px auto;padding:17mm 16mm;box-shadow:0 4px 30px rgba(0,0,0,.15)}
+.sheet + .sheet{break-before:page}
+header{border-bottom:1.5pt solid #111;padding-bottom:8pt;margin-bottom:14pt}
+header .kind{font:700 9pt system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#555}
+header h1{font-size:17pt;line-height:1.25;margin:2pt 0 4pt}
+header .meta{font-size:10.5pt;color:#333}
+.who{display:flex;gap:18pt;margin:10pt 0 0;font-size:10.5pt}
+.who span{flex:1;border-bottom:.75pt solid #555;padding-bottom:1pt;white-space:nowrap}
+.who span.s{flex:0 0 32%}
+.task{margin:0 0 14pt;break-inside:avoid}
+.task h2{font-size:12pt;margin:0 0 3pt;display:flex;gap:8pt;align-items:baseline}
+.task h2 small{font:400 10pt system-ui,sans-serif;color:#444}
+.task h2 .pts{margin-left:auto;font:600 10pt system-ui,sans-serif;border:.75pt solid #111;border-radius:3pt;padding:0 5pt;white-space:nowrap}
+.task p{margin:0 0 6pt}.task ul,.task ol{margin:0 0 6pt;padding-left:1.4em}
+.task pre{font:10pt monospace;background:#f3f3f3;padding:6pt 8pt;white-space:pre-wrap}
+.task code{font:10.5pt monospace}
+.lab{font:700 8.5pt system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#555;margin:8pt 0 2pt}
+.ans{border:.75pt solid #111;border-radius:3pt;padding:4pt 8pt;margin:0 0 4pt;background:#f6f6f6}
+.ans p:last-child,.sol p:last-child{margin-bottom:0}
+.stmt{color:#333;border-left:2pt solid #bbb;padding-left:8pt;margin-bottom:4pt}
+.note{font:10pt system-ui,sans-serif;color:#555}
+.katex-display{margin:.5em 0;overflow:hidden}
+footer{margin-top:16pt;border-top:.75pt solid #999;padding-top:5pt;font:9pt system-ui,sans-serif;color:#666;display:flex}
+footer span:last-child{margin-left:auto}
+@media print{html{background:#fff}.bar{display:none}.sheet{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="bar"><b id="bt">Тест</b><span class="grow"></span><span class="hint">За PDF: во дијалогот избери „Save as PDF“ (Зачувај како PDF).</span><button onclick="window.print()">🖨 Печати</button></div>
+<div id="out"><div class="sheet"><p class="note">Се вчитува…</p></div></div>
+<script>
+const Q = new URLSearchParams(location.search), TOKEN = Q.get("t") || "", WHAT = Q.get("what") || "test";
+const ID = decodeURIComponent(location.pathname.split("/").pop());
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function md(src) {
+  src = String(src || "");
+  const math = [];
+  const keep = s => { math.push(s); return `\u0000${math.length - 1}\u0000`; };
+  src = src.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\s)[^$\n]+?\$/g, keep);
+  const codes = [];
+  src = src.replace(/```[\w-]*\n?([\s\S]*?)```/g, (_, c) => { codes.push(c); return `\u0001${codes.length - 1}\u0001`; });
+  const inline = s => esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+  const out = []; let list = null, para = [];
+  const flushP = () => { if (para.length) { out.push(`<p>${inline(para.join(" "))}</p>`); para = []; } };
+  const flushL = () => { if (list) { out.push(`<${list.t}>${list.items.map(i => `<li>${inline(i)}</li>`).join("")}</${list.t}>`); list = null; } };
+  for (const line of src.split("\n")) {
+    let m;
+    if (/^\s*$/.test(line)) { flushP(); flushL(); continue; }
+    if ((m = line.match(/^(#{1,4})\s+(.*)/))) { flushP(); flushL(); out.push(`<p><strong>${inline(m[2])}</strong></p>`); continue; }
+    if ((m = line.match(/^\s*[-*•]\s+(.*)/))) { flushP(); if (!list || list.t !== "ul") { flushL(); list = {t:"ul", items:[]}; } list.items.push(m[1]); continue; }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)/))) { flushP(); if (!list || list.t !== "ol") { flushL(); list = {t:"ol", items:[]}; } list.items.push(m[1]); continue; }
+    if (/^\u0001\d+\u0001$/.test(line.trim())) { flushP(); flushL(); out.push(line.trim()); continue; }
+    flushL(); para.push(line.trim());
+  }
+  flushP(); flushL();
+  return out.join("")
+    .replace(/\u0001(\d+)\u0001/g, (_, i) => `<pre><code>${esc(codes[i])}</code></pre>`)
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => esc(math[i]));
+}
+const pts = p => p ? `<span class="pts">${p} поени</span>` : "";
+function head(e, kind) {
+  const meta = [e.duration_min ? `Време: ${e.duration_min} минути` : "", e.max_points ? `Вкупно: ${e.max_points} поени` : "", e.source ? `Извор: ${e.source}` : ""].filter(Boolean).join(" · ");
+  return `<header><div class="kind">${kind}</div><h1>${esc(e.title || "Колоквиум")}</h1><div class="meta">${esc(meta)}</div>
+    ${kind === "Тест" ? `<div class="who"><span>Име и презиме:</span><span class="s">Индекс:</span><span class="s">Датум:</span></div>` : ""}</header>`;
+}
+const foot = (e, kind) => `<footer><span>${esc(e.title || "")} — ${kind.toLowerCase()}</span><span>Study · PdfCraft</span></footer>`;
+function testSheet(e) {
+  const tasks = (e.tasks || []).map(t => `<div class="task"><h2>Задача ${esc(t.n)}${pts(t.points)}</h2>${md(t.text)}</div>`).join("");
+  return `<div class="sheet">${head(e, "Тест")}${tasks || `<p class="note">${e.source ? `Тестот е минат испит: ${esc(e.source)}. Отвори го и испечати го од PdfCraft.` : "Тестот уште нема задачи."}</p>`}${foot(e, "Тест")}</div>`;
+}
+function keySheet(e, key) {
+  const by = {}; (e.tasks || []).forEach(t => by[String(t.n)] = t);
+  const tasks = ((key && key.tasks) || []).map(k => {
+    const t = by[String(k.n)] || {}, text = t.text || k.text, points = t.points || k.points, like = t.like || k.like;
+    return `<div class="task" style="break-inside:auto"><h2>Задача ${esc(k.n)}${like ? `<small>${esc(like)}</small>` : ""}${pts(points)}</h2>
+      ${text ? `<div class="stmt">${md(text)}</div>` : ""}
+      ${k.answer ? `<div class="lab">Одговор</div><div class="ans">${md(k.answer)}</div>` : ""}
+      ${k.solution ? `<div class="lab">Решение</div><div class="sol">${md(k.solution)}</div>` : ""}
+      ${k.scoring ? `<div class="lab">Бодување</div><div class="sol">${md(k.scoring)}</div>` : ""}</div>`;
+  }).join("");
+  return `<div class="sheet">${head(e, "Клуч со решенија")}${tasks || `<p class="note">Овој тест уште нема клуч. Во Study → Колоквиум кликни „Направи клуч“.</p>`}${foot(e, "Клуч")}</div>`;
+}
+function typeset(el, then) {
+  if (window.renderMathInElement) {
+    try { renderMathInElement(el, {delimiters:[{left:"$$",right:"$$",display:true},{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false},{left:"$",right:"$",display:false}], throwOnError:false}); } catch (e) {}
+    then();
+  } else if (window.mathReady) { then(); } else { setTimeout(() => typeset(el, then), 150); }
+}
+(async () => {
+  const out = document.getElementById("out");
+  let d = null;
+  try { const r = await fetch(`/api/exam/${encodeURIComponent(ID)}`, {headers: {"X-Token": TOKEN}}); d = r.ok ? await r.json() : null; } catch (e) {}
+  if (!d || !d.exam || !d.exam.id) { out.innerHTML = `<div class="sheet"><p class="note">Тестот не е најден. Дали PdfCraft е отворен?</p></div>`; document.title = "ready"; return; }
+  const e = d.exam, name = WHAT === "key" ? "Клуч" : WHAT === "both" ? "Тест и клуч" : "Тест";
+  out.innerHTML = (WHAT !== "key" ? testSheet(e) : "") + (WHAT !== "test" ? keySheet(e, d.key) : "");
+  document.getElementById("bt").textContent = `${name} · ${e.title || ""}`;
+  typeset(out, async () => {
+    try { await document.fonts.ready; } catch (err) {}
+    document.title = `${e.title || "Kolokvium"} - ${name}`;
+    document.body.dataset.ready = "1";
+    if (Q.get("auto")) setTimeout(() => window.print(), 250);
+  });
+})();
+</script>
+</body>
+</html>
