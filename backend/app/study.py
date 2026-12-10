@@ -7,6 +7,8 @@
 import json
 import os
 import re
+import subprocess
+import shutil
 import time
 from pathlib import Path
 
@@ -523,30 +525,62 @@ def material_name(name):
     return base or f"fajl-{int(time.time())}"
 
 
-def add_material(conn, slug, name, write):
+UPLOAD_KINDS = {   # вид → (подпапка, дозволени екстензии) — како посебните папки во PdfCraft
+    "literature": ("Литература", {".pdf", ".djvu", ".epub", ".docx", ".txt", ".pptx", ".ppt", ".jpg", ".jpeg", ".png"}),
+    "test": ("Тестови", {".pdf", ".jpg", ".jpeg", ".png", ".docx", ".txt"}),
+    "recording": ("Предавања", {".webm", ".mp4", ".mkv", ".mp3", ".m4a", ".wav", ".ogg"}),
+}
+
+
+def media_duration(path):
+    exe = shutil.which("ffprobe")
+    if not exe:
+        return None
+    try:
+        out = subprocess.run([exe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                             capture_output=True, text=True, timeout=60).stdout.strip()
+        return int(float(out)) if out else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def add_material(conn, slug, name, write, kind=None):
     """Фајл во папката на предметот (само за предмети направени во апликацијата). write(path) го запишува.
+    kind: literature | test | recording → оди во своја подпапка; без kind се погодува од името.
     → (релативна патека, вид) или None."""
     s = row(conn.execute("SELECT * FROM subjects WHERE slug = ?", (slug,)).fetchone())
     if not s or s["source"] != "user" or not s["folder"]:
         return None
     name = material_name(name)
     ext = Path(name).suffix.lower()
-    kind = MATERIAL_EXT.get(ext)
-    if not kind:
-        return None
-    if any(w in name.lower() for w in TEST_WORDS) and kind in ("literature", "other"):
-        kind = "test"
-    folder = Path(s["folder"])
+    if kind in UPLOAD_KINDS:
+        sub, allowed = UPLOAD_KINDS[kind]
+        if ext not in allowed:
+            return None
+        if kind == "literature" and ext in (".pptx", ".ppt"):
+            kind = "slides"
+    else:
+        kind = MATERIAL_EXT.get(ext)
+        if not kind:
+            return None
+        if any(w in name.lower() for w in TEST_WORDS) and kind in ("literature", "other"):
+            kind = "test"
+        sub = {"test": "Тестови", "recording": "Предавања"}.get(kind, "Литература")
+    folder = Path(s["folder"]) / sub
     folder.mkdir(parents=True, exist_ok=True)
     target, i = folder / name, 2
     while target.exists():
         target, i = folder / f"{Path(name).stem} ({i}){ext}", i + 1
     write(target)
-    rel = target.name
+    rel = f"{sub}/{target.name}"
     conn.execute("INSERT OR IGNORE INTO materials (subject_id, kind, path, title, public) VALUES (?, ?, ?, ?, 1)",
                  (s["id"], kind, rel, Path(rel).stem))
     if kind == "literature" and ext == ".pdf" and not s["main_file"]:
         conn.execute("UPDATE subjects SET main_file = ? WHERE id = ?", (rel, s["id"]))
+    if kind == "recording":          # во „Предавања“, по ред на прикачување
+        n = conn.execute("SELECT COUNT(*) FROM lectures WHERE subject_id = ?", (s["id"],)).fetchone()[0] + 1
+        conn.execute("INSERT OR IGNORE INTO lectures (subject_id, num, title, file, duration) VALUES (?, ?, ?, ?, ?)",
+                     (s["id"], f"{n:02d}", Path(name).stem.replace("_", " "), rel, media_duration(target)))
     return rel, kind
 
 
@@ -565,6 +599,30 @@ def material_path(conn, user_id, rel):
     if base not in p.parents or not p.is_file():
         return None
     return p
+
+
+def materials_list(conn, user_id):
+    """Литература на отворениот предмет: сите материјали со вид, дали е јавна, дали е избрана за содржина."""
+    subj = current_subject(conn, user(conn, user_id))
+    if not subj:
+        return None
+    base = Path(subj["folder"] or ".")
+    tocs = dict(conn.execute("SELECT file, COUNT(*) FROM topics WHERE subject_id = ? GROUP BY file", (subj["id"],)).fetchall())
+    used = dict(conn.execute("SELECT s.file, COUNT(*) FROM steps s JOIN lessons l ON l.id = s.lesson_id WHERE l.subject_id = ?"
+                             " AND s.file IS NOT NULL GROUP BY s.file", (subj["id"],)).fetchall())
+    out = []
+    for m in rows(conn.execute("SELECT id, kind, path, title, public FROM materials WHERE subject_id = ? ORDER BY kind, path",
+                               (subj["id"],))):
+        f = base / m["path"]
+        try:
+            size = f.stat().st_size if f.is_file() else None
+        except OSError:
+            size = None
+        out.append({"path": m["path"], "title": m["title"] or Path(m["path"]).stem, "kind": m["kind"], "public": bool(m["public"]),
+                    "main": m["path"] == subj.get("main_file"), "toc": tocs.get(m["path"], 0), "steps": used.get(m["path"], 0),
+                    "size": size, "folder": str(Path(m["path"]).parent) if "/" in m["path"] else "",
+                    "ext": Path(m["path"]).suffix.lower().lstrip(".")})
+    return {"subject": subj["title"], "main": subj.get("main_file"), "owner": subj.get("source") == "user", "items": out}
 
 
 def lecture_path(conn, user_id, num):
@@ -872,6 +930,14 @@ def command(conn, user_id, cmd, jobs=None):
                 set_status(user_id, "Предадено.")
     elif name == "exam_oral_answer":
         save_oral_answer(conn, user_id, cmd.get("id"), cmd.get("n") or "", transcript=cmd.get("transcript") or "")
+    elif name == "main_file":                             # ново: Литература → „Содржина од оваа“
+        m = conn.execute("SELECT 1 FROM materials WHERE subject_id = ? AND path = ? AND kind IN ('literature', 'slides', 'other')",
+                         (ctx.subj["id"], cmd.get("path") or "")).fetchone()
+        if m:
+            conn.execute("UPDATE subjects SET main_file = ? WHERE id = ?", (cmd["path"], ctx.subj["id"]))
+    elif name == "material_public":                       # ново: Литература → скриј / покажи
+        conn.execute("UPDATE materials SET public = ? WHERE subject_id = ? AND path = ?",
+                     (1 if cmd.get("public") else 0, ctx.subj["id"], cmd.get("path") or ""))
     elif name == "exam_delete":
         t = exam_row(conn, ctx.subj["id"], cmd.get("id"))
         if t:
@@ -883,8 +949,9 @@ def command(conn, user_id, cmd, jobs=None):
         conn.execute("DELETE FROM chats WHERE user_id = ? AND subject_id = ?", (user_id, ctx.subj["id"]))
         conn.execute("DELETE FROM subject_state WHERE user_id = ? AND subject_id = ?", (user_id, ctx.subj["id"]))
     elif name == "job_stop":
-        if jobs:
-            jobs.stop(user_id)
+        j = jobs.stop(user_id) if jobs else None
+        print(f"■ Стоп: {'задача ' + j.kind if j else 'нема задача во тек'}; ги гасам процесите на моделот", flush=True)
+        set_status(user_id, "Запрено. „▶ Продолжи“ продолжува од каде што застана." if j and j.session and j.kind != "chat" else "Запрено.")
     elif name in ("ask", "quick", "lesson", "toc", "exam_mock", "exam_review", "exam_key", "job_continue"):
         from . import generate
         generate.start(ctx, cmd)

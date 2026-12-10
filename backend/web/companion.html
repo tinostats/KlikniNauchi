@@ -54,7 +54,9 @@ a{color:var(--accent2)}
 .seg button{border:0;background:transparent;padding:6px 12px;border-radius:999px;color:var(--muted);font-size:12.5px;font-weight:600}
 .seg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .seg button.on.study{color:var(--study)}.seg button.on.practice{color:var(--practice)}
-.jobwrap{position:relative}
+.jobwrap{position:relative;display:flex;align-items:center;gap:8px}
+.stopbtn{background:var(--danger);border:1px solid var(--danger);color:#fff;font-weight:700;font-size:13px;border-radius:999px;padding:6px 14px;cursor:pointer;flex:none}
+.stopbtn:hover{filter:brightness(1.1)}.stopbtn:disabled{opacity:.6;cursor:default}
 .joblog{position:absolute;top:44px;right:0;width:440px;max-height:60vh;overflow:auto;background:var(--card);border:1px solid var(--border2);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;z-index:30;font-size:12.5px}
 .joblog .ln{display:flex;gap:10px;padding:3px 0;color:var(--muted)}.joblog .ln:first-child{color:var(--text);font-weight:600}
 .joblog .ln span:first-child{font-family:var(--mono);color:var(--faint);min-width:44px}
@@ -222,6 +224,7 @@ kbd{font:11px var(--mono);border:1px solid var(--border2);border-bottom-width:2p
     <button data-v="now"><span class="ico">◉</span><span class="lbl">Сега учам</span></button>
     <button data-v="lessons"><span class="ico">☰</span><span class="lbl">Лекции</span><span class="badge" id="b-lessons"></span></button>
     <button data-v="toc"><span class="ico">§</span><span class="lbl">Содржина</span></button>
+    <button data-v="lit"><span class="ico">📚</span><span class="lbl">Литература</span></button>
     <button data-v="exams"><span class="ico">🎯</span><span class="lbl">Испити</span><span class="badge" id="b-exams"></span></button>
     <button data-v="lectures"><span class="ico">▶</span><span class="lbl">Предавања</span><span class="badge" id="b-lect"></span></button>
     <button data-v="review"><span class="ico">↻</span><span class="lbl">Повторување</span><span class="badge" id="b-rev"></span></button>
@@ -264,6 +267,19 @@ let calMonth = null, calDay = null, lastNow = 0, clockBase = 0;
 const memo = {};
 
 // ── server ──────────────────────────────────────────────────────────────────
+// ■ Стоп е внатре во лентата што го отвора дневникот (data-joblog): мора да се фати пред неа, инаку само се отвора дневникот.
+let stopSent = 0;
+function stopJob(e) {
+  if (!e.target.closest('[data-cmd="job_stop"]')) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.type !== "click" && Date.now() - stopSent > 800) {   // на притисок: лентата се менува секоја секунда, click знае да не стигне
+    stopSent = Date.now();
+    const b = e.target.closest('[data-cmd="job_stop"]'); b.textContent = "…"; b.disabled = true;
+    send({cmd: "job_stop"}).then(() => toast("■ Запрено."));
+  }
+}
+document.addEventListener("pointerdown", stopJob, true);
+document.addEventListener("click", stopJob, true);
 async function send(cmd) {
   if (cmd.cmd === "open" || cmd.cmd === "page") return openFile(cmd.cmd === "page" ? (S && S.mainFile) : cmd.file, cmd.page);
   try { await fetch("/api/cmd", {method:"POST", headers:{"X-Token":TOKEN, "Content-Type":"application/json"}, body:JSON.stringify(cmd)}); }
@@ -402,14 +418,15 @@ function renderChrome() {
   $("#b-lib").textContent = (S.subjects || []).length || "";
   $("#navsubj").textContent = S.rootName || "";
   const jobs = {chat:"Claude пишува", lesson:"Лекција", toc:"Содржина", exam:"Колоквиум", review:"Ривју", key:"Клуч"};
-  const jkey = JSON.stringify([S.job, S.paused, S.status, jobLogOpen]);
+  const jkey = JSON.stringify([S.job && [S.job.kind, S.job.exam, jobLogOpen ? S.job.progress : (S.job.progress || []).slice(0, 1)], S.paused, S.status, jobLogOpen]);
+  const secsEl = $("#job .secs"); if (S.job && secsEl) secsEl.textContent = S.job.secs + "s";
   if ($("#job").dataset.key !== jkey) {
     $("#job").dataset.key = jkey;
     const prog = S.job ? (S.job.progress || []) : [];
     const last = prog.length ? prog[0][1] : "почнувам…";
     const log = jobLogOpen && prog.length ? `<div class="joblog">${prog.map(([t, x]) => `<div class="ln"><span>${hms(Math.max(0, t - (S.now - S.job.secs)))}</span><span>${esc(x)}</span></div>`).join("")}</div>` : "";
-    $("#job").innerHTML = S.job ? `<div class="jobwrap"><div class="job" data-joblog="1" style="cursor:pointer" title="Што прави Claude"><span class="spin"></span><b>${jobs[S.job.kind] || "Работам"}:</b> <span style="max-width:28vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(last)}</span> <span class="secs">${S.job.secs}s</span>
-        ${S.job.kind !== "chat" ? `<button class="btn ghost" data-cmd="job_stop" style="padding:2px 8px" title="Стоп — може да продолжи подоцна">■</button>` : ""}</div>${log}</div>`
+    $("#job").innerHTML = S.job ? `<div class="jobwrap"><div class="job" data-joblog="1" style="cursor:pointer" title="Што прави Claude"><span class="spin"></span><b>${jobs[S.job.kind] || "Работам"}:</b> <span style="max-width:28vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(last)}</span> <span class="secs">${S.job.secs}s</span></div>
+        <button class="stopbtn" data-cmd="job_stop" title="${S.job.kind !== "chat" ? "Го гаси моделот веднаш; „▶ Продолжи“ подоцна продолжува од тука" : "Го гаси моделот веднаш"}">■ Стоп</button>${log}</div>`
       : S.paused ? `<div class="job" style="background:var(--card2)">Запрено: ${jobs[S.paused] || ""} <button class="btn primary" data-cmd="job_continue" style="padding:4px 10px">▶ Продолжи</button></div>`
       : (S.status ? `<div class="job" style="background:var(--card2)">${esc(S.status).slice(0, 140)}</div>` : "");
   }
@@ -436,7 +453,7 @@ function render(force) {
     view = "lectures"; localStorage.setItem("study.view", view); force = true;
   }
   const fn = {now: vNow, lessons: vLessons, toc: vToc, exams: vExams, lectures: vLectures, review: vReview, colloq: vColloq, settings: vSettings, schedule: vSchedule, chat: vChat,
-    library: vLibrary, store: vStore, profile: vProfile, analysis: vAnalysis}[view] || vNow;
+    library: vLibrary, store: vStore, profile: vProfile, analysis: vAnalysis, lit: vLit}[view] || vNow;
   fn(force);
 }
 /** Replaces #view only when its key changes, so scroll, iframes and typing survive polling. */
@@ -563,7 +580,7 @@ function vToc(force) {
     <b>${n ? `Избрани: ${n}` : "Штиклирај ги деловите што ти се битни"}</b><span class="faint" style="font-size:12.5px">${n ? "" : "— поглавје ги опфаќа сите свои потделови"}</span><span class="grow"></span>
     ${n ? `<button class="btn ghost" data-tocclear="1">Исчисти</button><button class="btn" data-tocexam="1">✎ Тематски тест</button>` : ""}
     <button class="btn primary" data-toclesson="1" ${!n || S.job ? "disabled" : ""}>✨ Една лекција за избраните</button></div>`;
-  mount("toc|" + toc.length + S.file + !!S.job + [...tocSel].join(","), `<h1>Содржина</h1><p class="sub">${esc(S.file || "")} — штиклирај неколку дела и направи една лекција само за нив; клик на наслов ја отвора страната.</p>
+  mount("toc|" + toc.length + S.file + !!S.job + [...tocSel].join(","), `<h1>Содржина</h1><p class="sub">Од <b>${esc(S.file || "—")}</b> (<a href="#" data-go="lit">смени во Литература</a>) — штиклирај неколку дела и направи една лекција само за нив; клик на наслов ја отвора страната.</p>
     ${toc.length ? bar : ""}<div class="card toc">${toc.length ? tocList(false) : `<div class="empty"><div><div class="big">§</div><p>Документот нема содржина (bookmarks).</p><button class="btn primary" data-cmd="toc" ${S.job ? "disabled" : ""}>✨ Направи содржина со Claude</button></div></div>`}</div>`, null, force);
 }
 
@@ -1101,6 +1118,66 @@ document.addEventListener("click", e => {
   }
 });
 
+// ── литература: сите материјали на предметот, избор на книгата за содржината, скриени/јавни ──
+let litData = null, litQ = "", litStamp = "";
+const LIT_GROUPS = [["literature", "Литература", "книги, скрипти, збирки"], ["slides", "Презентации", "од предавањата"], ["other", "Друго", "слики и останато"]];
+async function loadLit() {
+  litStamp = `${S.file}|${(S.toc || []).length}|${!!S.job}`;
+  try { const r = await fetch("/api/materials", {headers: {"X-Token": TOKEN}, cache: "no-store"}); litData = r.ok ? await r.json() : null; } catch (e) { litData = null; }
+  if (view === "lit") vLit(true);
+}
+function litSize(b) { return b == null ? "" : b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
+function vLit(force) {
+  if (litData && litStamp !== `${S.file}|${(S.toc || []).length}|${!!S.job}`) loadLit();   // содржина направена, друга книга…
+  if (!litData || litData.subject !== (S.subject || {}).title) { if (!force) loadLit(); return mount("lit|loading", `<h1>Литература</h1><p class="sub">Се вчитува…</p>`, null, force); }
+  const items = litData.items, q = litQ.trim().toLowerCase();
+  const main = items.find(x => x.main), tests = items.filter(x => x.kind === "test").length, recs = items.filter(x => x.kind === "recording").length;
+  const row = x => `<div class="row" style="padding:10px 4px;border-bottom:1px solid var(--border);gap:12px">
+      <span style="font-size:20px;width:26px;text-align:center">${x.ext === "pdf" ? "📄" : /^(jpe?g|png)$/.test(x.ext) ? "🖼" : /^pptx?$/.test(x.ext) ? "📊" : "📎"}</span>
+      <div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.path)}">${esc(x.title)}</div>
+        <div class="row" style="gap:6px;margin-top:3px;flex-wrap:wrap"><span class="faint" style="font-size:12px">${esc([x.folder, x.ext.toUpperCase(), litSize(x.size)].filter(Boolean).join(" · "))}</span>
+          ${x.main ? `<span class="chip" style="color:var(--accent2);border-color:var(--accent)">★ содржина</span>` : ""}
+          ${x.toc && !x.main ? `<span class="chip">содржина ✓</span>` : ""}
+          ${x.steps ? `<span class="chip">${x.steps} чекори во лекциите</span>` : ""}
+          <span class="chip" title="${x.public ? "Ќе се споделува кога предметот ќе се објави" : "Само за тебе: при објавување се цитира само „книга, стр. N“"}">${x.public ? "🌐 јавна" : "🔒 само ти"}</span></div></div>
+      <div class="row" style="gap:6px;flex:none">
+        <button class="btn" data-litopen="${esc(x.path)}">Отвори</button>
+        ${!x.main && x.ext === "pdf" && x.kind !== "test" ? `<button class="btn ghost" data-litmain="${esc(x.path)}" title="Содржината и новите лекции се прават од оваа литература" ${S.job ? "disabled" : ""}>★ За содржина</button>` : ""}
+        ${litData.owner ? `<button class="btn ghost" data-litpub="${esc(x.path)}" data-v1="${x.public ? 0 : 1}" title="${x.public ? "Скриј ја (нема да се споделува)" : "Направи ја јавна (ќе се споделува со предметот)"}">${x.public ? "🔒 Скриј" : "🌐 Јавна"}</button>` : ""}</div></div>`;
+  const groups = LIT_GROUPS.map(([k, name, sub]) => {
+    const L = items.filter(x => x.kind === k && (!q || (x.title + " " + x.path).toLowerCase().includes(q)));
+    return L.length ? `<div class="card" style="margin-bottom:16px"><div class="row" style="margin-bottom:4px"><h2 style="margin:0;flex:1">${name} <span class="faint" style="font-size:13px;font-weight:500">· ${L.length} · ${sub}</span></h2></div>${L.map(row).join("")}</div>` : "";
+  }).join("");
+  const html = `<div class="row"><div style="flex:1"><h1>Литература</h1><p class="sub">Сите материјали за ${esc(litData.subject)}. Содржината и новите лекции се прават од литературата со ★.</p></div>
+      ${items.length > 10 ? `<input class="search" id="litq" placeholder="Барај…" value="${esc(litQ)}" style="width:220px">` : ""}</div>
+    <div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;border-color:var(--accent)">
+      <span style="font-size:26px">★</span><div style="flex:1;min-width:0"><div class="faint" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Содржината е од</div>
+        <b>${main ? esc(main.title) : "— не е избрана литература —"}</b>${main ? `<div class="faint" style="font-size:12.5px">${main.toc ? `${main.toc} наслови во содржината` : "содржината уште не е направена"}</div>` : ""}</div>
+      ${main ? `<button class="btn" data-go="toc">§ Содржина</button><button class="btn ${main.toc ? "" : "primary"}" data-cmd="toc" ${S.job ? "disabled" : ""}>✨ ${main.toc ? "Направи ја одново" : "Направи содржина"}</button>` : ""}</div>
+    ${groups || `<div class="card empty"><div><div class="big">📚</div><p>Нема литература${q ? " за ова барање" : ""}.</p></div></div>`}
+    <div class="row" style="gap:10px;margin-top:4px">${tests ? `<button class="pill" data-go="exams">🎯 Тестови и колоквиуми: ${tests}</button>` : ""}${recs ? `<button class="pill" data-go="lectures">▶ Снимки: ${recs}</button>` : ""}</div>
+    <p class="faint" style="font-size:12.5px;margin-top:14px">🔒 / 🌐 — кога предметот ќе се објави во Store, се споделува само јавната литература; за скриената лекциите покажуваат само „книга, стр. N“.</p>`;
+  mount("lit|" + JSON.stringify(litData).length + "|" + JSON.stringify(items.map(x => [x.main, x.public, x.toc])) + litQ + !!S.job, html, () => {
+    const i = $("#litq"); if (i) { i.oninput = () => { litQ = i.value; vLit(true); const j = $("#litq"); if (j) { j.focus(); j.setSelectionRange(j.value.length, j.value.length); } }; }
+  }, force);
+}
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-litopen],[data-litmain],[data-litpub]");
+  if (!el) return;
+  const d = el.dataset;
+  if (d.litopen) return openFile(d.litopen, 1);
+  if (d.litmain) {
+    const x = (litData.items || []).find(y => y.path === d.litmain) || {};
+    if (!confirm(`Содржината и новите лекции да се прават од „${x.title}“?`)) return;
+    send({cmd: "main_file", path: d.litmain}).then(() => {
+      if (!x.toc && confirm("Оваа литература уште нема содржина. Да ја направам сега?")) send({cmd: "toc"});
+      loadLit();
+    });
+    return;
+  }
+  if (d.litpub) return send({cmd: "material_public", path: d.litpub, public: d.v1 === "1"}).then(loadLit);
+});
+
 // ── chat ────────────────────────────────────────────────────────────────────
 function chatHtml(side) {
   return `<div class="row" style="margin-bottom:10px"><h2 style="margin:0">Разговор</h2><span class="grow"></span><button class="btn ghost" data-cmd="chat_clear" title="Нов разговор">🗑</button></div>
@@ -1151,45 +1228,60 @@ function vLibrary(force) {
       <div class="row"><button class="btn" data-subject="${esc(s.slug)}" data-then="lessons">Отвори</button><span class="grow"></span>
         <button class="btn primary" data-subject="${esc(s.slug)}" data-then="now">${s.active_lesson ? "Продолжи →" : "Учи →"}</button></div></div>`;
   }).join("");
-  mount("library|" + JSON.stringify(L) + JSON.stringify([ns.open, ns.busy, ns.files.map(f => f.name)]), `<h1>Library</h1><p class="sub">Твоите предмети. Секој има свои лекции, колоквиуми, предавања и повторување.</p>
+  mount("library|" + JSON.stringify(L) + JSON.stringify([ns.open, ns.busy, ns.files.map(x => x.kind + x.f.name)]), `<h1>Library</h1><p class="sub">Твоите предмети. Секој има свои лекции, колоквиуми, предавања и повторување.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px">${cards}
       ${nsCard()}</div>`, nsWire, force);
 }
 
-// ── Library: нов предмет од повлечени материјали ────────────────────────────
-const NS_EXT = /\.(pdf|djvu|epub|docx|txt|pptx?|webm|mp4|mkv|mp3|m4a|jpe?g|png)$/i;
-let ns = {open: false, files: [], busy: "", title: ""};
+// ── Library: нов предмет — материјалите уште од почеток во свои делови (како папките во PdfCraft) ──
+const NS_ZONES = [
+  {kind: "literature", icon: "📚", name: "Литература", hint: "учебник, скрипта, збирка, презентации", accept: ".pdf,.djvu,.epub,.docx,.txt,.ppt,.pptx,.jpg,.jpeg,.png", re: /\.(pdf|djvu|epub|docx|txt|pptx?|jpe?g|png)$/i},
+  {kind: "test", icon: "🎯", name: "Тестови и колоквиуми", hint: "стари колоквиуми, испитни рокови (PDF или слики)", accept: ".pdf,.jpg,.jpeg,.png,.docx,.txt", re: /\.(pdf|jpe?g|png|docx|txt)$/i},
+  {kind: "recording", icon: "▶", name: "Снимки од предавања", hint: "видео или аудио", accept: ".webm,.mp4,.mkv,.mp3,.m4a,.wav,.ogg", re: /\.(webm|mp4|mkv|mp3|m4a|wav|ogg)$/i},
+];
+let ns = {open: false, files: [], busy: "", title: ""};    // files: [{f: File, kind}]
+function nsSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
 function nsCard() {
-  if (!ns.open) return `<div class="card empty" data-nsopen="1" style="border-style:dashed;padding:30px 20px;cursor:pointer"><div><div class="big">＋</div><b>Додај предмет</b><p class="faint" style="margin:6px 0 0;font-size:12.5px">Повлечи литература, тестови и снимки — Claude прави содржина и лекции од нив.</p></div></div>`;
-  const size = b => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
-  const list = ns.files.map((f, i) => `<div class="row" style="padding:5px 2px;border-bottom:1px solid var(--border);gap:8px"><span>${/\.pdf$/i.test(f.name) ? "📄" : /\.(mp4|mkv|webm|mp3|m4a)$/i.test(f.name) ? "▶" : /\.(jpe?g|png)$/i.test(f.name) ? "🖼" : "📎"}</span>
-      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px">${esc(f.name)}</span><span class="faint" style="font-size:12px">${size(f.size)}</span>
-      ${ns.busy ? "" : `<button class="btn ghost" data-nsdel="${i}" style="padding:2px 8px">✕</button>`}</div>`).join("");
-  return `<div class="card" style="display:flex;flex-direction:column;gap:10px;border-color:var(--accent)">
+  if (!ns.open) return `<div class="card empty" data-nsopen="1" style="border-style:dashed;padding:30px 20px;cursor:pointer"><div><div class="big">＋</div><b>Додај предмет</b><p class="faint" style="margin:6px 0 0;font-size:12.5px">Литература, тестови и снимки од предавањата — Claude прави содржина и лекции од нив.</p></div></div>`;
+  const zones = NS_ZONES.map(z => {
+    const L = ns.files.map((x, i) => [x, i]).filter(([x]) => x.kind === z.kind);
+    const size = L.reduce((a, [x]) => a + x.f.size, 0);
+    return `<div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+      <label class="drop" data-nszone="${z.kind}" style="display:block;border:2px dashed var(--border2);border-radius:14px;padding:16px 12px;text-align:center;cursor:pointer;color:var(--muted);font-size:13px;min-height:96px">
+        <input type="file" data-nsinput="${z.kind}" multiple style="display:none" accept="${z.accept}">
+        <div style="font-size:22px">${z.icon}</div><b style="color:var(--text)">${z.name}</b><div class="faint" style="font-size:12px;margin-top:2px">${z.hint}</div>
+        <div class="faint" style="font-size:11.5px;margin-top:6px">повлечи тука или кликни</div></label>
+      ${L.length ? `<div style="max-height:170px;overflow:auto">${L.map(([x, i]) => `<div class="row" style="padding:4px 2px;border-bottom:1px solid var(--border);gap:6px">
+          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px" title="${esc(x.f.name)}">${esc(x.f.name)}</span><span class="faint" style="font-size:11.5px">${nsSize(x.f.size)}</span>
+          ${ns.busy ? "" : `<button class="btn ghost" data-nsdel="${i}" style="padding:1px 7px">✕</button>`}</div>`).join("")}</div>
+        <div class="faint" style="font-size:11.5px">${L.length} фајл(ови) · ${nsSize(size)}</div>` : ""}</div>`;
+  }).join("");
+  return `<div class="card" style="grid-column:1/-1;display:flex;flex-direction:column;gap:12px;border-color:var(--accent)">
     <div class="row"><h3 style="margin:0;font-size:17px;flex:1">Нов предмет</h3>${ns.busy ? "" : `<button class="btn ghost" data-nsclose="1">✕</button>`}</div>
     <input class="search" id="nstitle" placeholder="Име (на пр. Математика 2, Физика · II година)" value="${esc(ns.title)}" ${ns.busy ? "disabled" : ""}>
-    <label class="drop" id="nsdrop" style="display:block;border:2px dashed var(--border2);border-radius:14px;padding:16px;text-align:center;cursor:pointer;color:var(--muted);font-size:13px">
-      <input type="file" id="nsfiles" multiple style="display:none" accept=".pdf,.djvu,.epub,.docx,.txt,.ppt,.pptx,.webm,.mp4,.mkv,.mp3,.m4a,.jpg,.jpeg,.png">📚 Повлечи учебник, скрипта, збирка, стари тестови (PDF или слики), презентации или снимки — или кликни</label>
-    ${list ? `<div style="max-height:180px;overflow:auto">${list}</div>` : ""}
-    <p class="faint" style="margin:0;font-size:12px">Првиот PDF (што не е тест) станува главен извор за содржината. Тестовите се препознаваат по името (колоквиум, испит, тест…).</p>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">${zones}</div>
+    <p class="faint" style="margin:0;font-size:12px">Секој дел оди во своја папка (Литература / Тестови / Предавања). Првиот PDF од литературата е извор за содржината — подоцна се менува во „Литература“. Тестовите ги користи Claude за колоквиумите „како минатите“, а снимките се во „Предавања“.</p>
     <div class="row">${ns.busy ? `<span class="job"><span class="spin"></span>${esc(ns.busy)}</span>` : ""}<span class="grow"></span>
       <button class="btn primary" data-nscreate="1" ${ns.busy || !ns.files.length ? "disabled" : ""}>Креирај →</button></div></div>`;
 }
 function nsWire() {
-  const input = $("#nsfiles"), drop = $("#nsdrop"), t = $("#nstitle");
+  const t = $("#nstitle");
   if (t) t.oninput = () => { ns.title = t.value; };
-  if (!input || !drop) return;
-  const add = files => {
-    const ok = [...files].filter(f => NS_EXT.test(f.name)), bad = files.length - ok.length;
-    ns.files = ns.files.concat(ok.filter(f => !ns.files.some(g => g.name === f.name && g.size === f.size)));
-    if (!ns.title && ok.length) ns.title = ok[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 60);
-    if (bad) toast(`${bad} фајл(ови) прескокнати — прифаќам PDF, слики, презентации и снимки.`);
-    render(true);
-  };
-  input.onchange = () => add(input.files);
-  drop.ondragover = e => { e.preventDefault(); drop.style.borderColor = "var(--accent)"; };
-  drop.ondragleave = () => { drop.style.borderColor = ""; };
-  drop.ondrop = e => { e.preventDefault(); add(e.dataTransfer.files); };
+  for (const z of NS_ZONES) {
+    const input = document.querySelector(`[data-nsinput="${z.kind}"]`), drop = document.querySelector(`[data-nszone="${z.kind}"]`);
+    if (!input || !drop) continue;
+    const add = files => {
+      const all = [...files], ok = all.filter(f => z.re.test(f.name)), bad = all.length - ok.length;
+      ns.files = ns.files.concat(ok.filter(f => !ns.files.some(g => g.f.name === f.name && g.f.size === f.size)).map(f => ({f, kind: z.kind})));
+      if (!ns.title && ok.length && z.kind === "literature") ns.title = ok[0].name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 60);
+      if (bad) toast(`${bad} фајл(ови) не одат во „${z.name}“ (${z.hint}).`);
+      render(true);
+    };
+    input.onchange = () => add(input.files);
+    drop.ondragover = e => { e.preventDefault(); drop.style.borderColor = "var(--accent)"; };
+    drop.ondragleave = () => { drop.style.borderColor = ""; };
+    drop.ondrop = e => { e.preventDefault(); add(e.dataTransfer.files); };
+  }
 }
 async function nsCreate() {
   const title = (ns.title || "").trim();
@@ -1199,18 +1291,18 @@ async function nsCreate() {
     const r = await fetch("/api/subjects/new", {method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({title})});
     const j = await r.json(); if (!r.ok) throw new Error(j.detail || "не успеа");
     let pdf = false, failed = 0;
-    for (let i = 0; i < ns.files.length; i++) {
-      const f = ns.files[i]; ns.busy = `Прикачувам ${i + 1} од ${ns.files.length}: ${f.name}`; render(true);
-      const u = await fetch(`/api/subjects/${encodeURIComponent(j.slug)}/upload?name=${encodeURIComponent(f.name)}`, {method: "POST", headers: {"X-Token": TOKEN}, body: f});
+    const order = ["literature", "test", "recording"], L = ns.files.slice().sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+    for (let i = 0; i < L.length; i++) {
+      const x = L[i]; ns.busy = `Прикачувам ${i + 1} од ${L.length}: ${x.f.name}`; render(true);
+      const u = await fetch(`/api/subjects/${encodeURIComponent(j.slug)}/upload?kind=${x.kind}&name=${encodeURIComponent(x.f.name)}`, {method: "POST", headers: {"X-Token": TOKEN}, body: x.f});
       const k = await u.json().catch(() => ({}));
       if (!u.ok) failed++; else if (k.kind === "literature" && /\.pdf$/i.test(k.path)) pdf = true;
     }
     ns = {open: false, files: [], busy: "", title: ""};
-    view = "toc"; localStorage.setItem("study.view", view);
-    resetSubject && resetSubject();
+    view = "lit"; localStorage.setItem("study.view", view);
     await send({cmd: "subject", slug: j.slug});
     if (pdf) { await send({cmd: "toc"}); toast(`Предметот „${title}“ е креиран. Claude ја прави содржината од главниот PDF…`); }
-    else toast(`Предметот „${title}“ е креиран.${failed ? ` ${failed} фајл(ови) не се прикачија.` : ""} Додај PDF за да се направи содржина.`);
+    else toast(`Предметот „${title}“ е креиран.${failed ? ` ${failed} фајл(ови) не се прикачија.` : ""} Додај PDF литература за да се направи содржина.`);
   } catch (err) { ns.busy = ""; toast("⚠ " + (err.message || err)); render(true); }
 }
 document.addEventListener("click", e => {

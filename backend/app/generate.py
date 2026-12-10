@@ -435,12 +435,10 @@ def _claude(job, write=True):
 
 
 def _finish(job, status, error=None):
+    if job.stopped:            # по Стоп: ништо од оваа задача не смее да се запише или да го смени статусот
+        return
     if error:
-        if job.stopped:
-            JOBS.pause(job)
-            status = "Запрено. „▶ Продолжи“ продолжува од каде што застана." if job.session else f"Запрено ({error})."
-        else:
-            status = f"⚠ {error}"
+        status = f"⚠ {error}"
     study.set_status(job.user_id, status)
 
 

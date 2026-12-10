@@ -99,6 +99,7 @@
 | `POST /api/tts` `{text}` | Markdown со формули → аудио (wav/mp3); 404 `{text}` = нема глас на серверот, прочитај го `text` со гласот на прелистувачот |
 | `GET /api/speech`, `POST /api/speech/warm` | состојба на говорните модели / вчитај ги однапред |
 | `GET /api/analysis` | анализа за отворениот предмет: `top` (теми по приоритет со `why`), `mistakes`, `slow`, `srs`, `steps`, `days`, `exams`, `plan` |
+| `GET /api/materials` | литература на отворениот предмет: `{subject, main, owner, items: [{path, title, kind, public, main, toc, steps, size}]}`; команди `main_file` `{path}` и `material_public` `{path, public}` |
 | `POST /api/subjects/new` `{title}` | нов предмет (станува отворен) → `{slug}` |
 | `POST /api/subjects/{slug}/upload?name=` | материјал за нов предмет (телото е фајлот) → `{path, kind}`; првиот PDF станува главен извор |
 | `/m/…`, `/v/{n}`, `/t/{n}`, `/x/{id}/{name}`, `/f?path=`, `/p/{id}`, `/katex/…` | модули, видео и транскрипт од предавање, прикачено решение, материјал, печатење, KaTeX |

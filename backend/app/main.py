@@ -25,6 +25,8 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 @asynccontextmanager
 async def lifespan(_app):
     migrate()                      # нови табели/колони во постоечка база, без бришење
+    from .providers import kill_strays
+    kill_strays()                  # Claude што останал од претходното пуштање (на пр. --reload среде лекција)
     yield
 
 
@@ -249,7 +251,7 @@ def subject_new(body: dict = Body(...), conn=Depends(get_conn)):
 
 
 @app.post("/api/subjects/{slug}/upload")
-async def subject_upload(slug: str, request: Request, name: str = ""):
+async def subject_upload(slug: str, request: Request, name: str = "", kind: str = ""):
     """Материјал за нов предмет: телото е самиот фајл (без multipart), се пишува на диск во делови."""
     import os
     import tempfile
@@ -266,7 +268,7 @@ async def subject_upload(slug: str, request: Request, name: str = ""):
                 f.write(chunk)
         conn = connect()
         try:
-            got = study.add_material(conn, slug, name, lambda target: os.replace(tmp, target))
+            got = study.add_material(conn, slug, name, lambda target: os.replace(tmp, target), kind or None)
             conn.commit()
         finally:
             conn.close()
@@ -274,8 +276,16 @@ async def subject_upload(slug: str, request: Request, name: str = ""):
         if os.path.exists(tmp):
             os.unlink(tmp)
     if not got:
-        raise HTTPException(400, "овој вид фајл не се прифаќа (PDF, слики, презентации, снимки)")
+        raise HTTPException(400, "овој вид фајл не оди тука (литература: PDF/слики/презентации, тестови: PDF/слики, снимки: видео/аудио)")
     return {"path": got[0], "kind": got[1], "bytes": size}
+
+
+@app.get("/api/materials")
+def materials_page(conn=Depends(get_conn)):
+    d = study.materials_list(conn, U)
+    if d is None:
+        raise HTTPException(404, "нема отворен предмет")
+    return JSONResponse(d, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/analysis")

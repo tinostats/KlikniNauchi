@@ -9,6 +9,7 @@
 import json
 import os
 import shutil
+import signal
 import subprocess
 import threading
 import time
@@ -82,9 +83,56 @@ class Job:
             self.progress.append((int(time.time()), text[:140]))
             self.progress = self.progress[-40:]
 
+    def kill(self):
+        """Го гаси `claude` заедно со сè што пуштил (MCP, алатки): цела група процеси, прво TERM па KILL."""
+        p = self.proc
+        if not p or p.poll() is not None:
+            return
+
+        def group(sig):
+            try:
+                os.killpg(os.getpgid(p.pid), sig)
+            except (ProcessLookupError, PermissionError, OSError):
+                try:
+                    p.send_signal(sig)
+                except OSError:
+                    pass
+        group(signal.SIGTERM)
+        threading.Timer(3, lambda: p.poll() is None and group(signal.SIGKILL)).start()
+
     def public(self):
         return {"kind": self.kind, "secs": int(time.time()) - self.started, "exam": self.exam,
                 "progress": [[t, x] for t, x in reversed(self.progress[-14:])]}
+
+
+def kill_strays():
+    """Го гаси секој процес што го пуштила апликацијата за модел (`claude` и неговите деца, означени со
+    KLIKNI_NAUCHI_JOB=1 во околината), вклучително и „сираците“ по рестарт на серверот. Исто што и
+    `pkill -f -- "--output-format stream-json"`, но само за Кликни Научи. → колку процеси се згаснати."""
+    killed = []
+    for pid in os.listdir("/proc") if os.path.isdir("/proc") else []:
+        if not pid.isdigit() or int(pid) == os.getpid():
+            continue
+        try:
+            env = Path(f"/proc/{pid}/environ").read_bytes()
+        except OSError:
+            continue
+        if b"\0KLIKNI_NAUCHI_JOB=1\0" in b"\0" + env:
+            killed.append(int(pid))
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        for pid in killed:
+            try:
+                os.killpg(os.getpgid(pid), sig)
+            except OSError:
+                try:
+                    os.kill(pid, sig)
+                except OSError:
+                    pass
+        if sig == signal.SIGTERM and killed:
+            time.sleep(1.5)
+    if killed:
+        print(f"■ згаснати процеси на моделот: {killed}", flush=True)
+    return len(killed)
 
 
 class Jobs:
@@ -121,17 +169,22 @@ class Jobs:
                 target(job)
             finally:
                 with self.lock:
-                    self.running.pop(job.user_id, None)
+                    if self.running.get(job.user_id) is job:
+                        self.running.pop(job.user_id, None)
         threading.Thread(target=run, daemon=True, name=f"job-{job.kind}").start()
         return True
 
     def stop(self, user_id):
+        """Стоп веднаш: задачата се откачува (прозорецот е слободен), процесот се гаси во позадина.
+        Ако задачата е среде барање кон VEZILKA, нејзиниот одговор се фрла (`stopped`)."""
         with self.lock:
-            j = self.running.get(user_id)
+            j = self.running.pop(user_id, None)
         if j:
             j.stopped = True
-            if j.proc and j.proc.poll() is None:
-                j.proc.terminate()
+            j.kill()
+            self.pause(j)
+        threading.Thread(target=kill_strays, daemon=True).start()   # и сè што останало од претходно
+        return j
 
     def pause(self, job):
         """Запрена задача со Claude сесија: „▶ Продолжи“ продолжува од каде што застана."""
@@ -175,16 +228,21 @@ def run_claude(job, prompt, cwd, model=None, resume=None, write=False, add_dirs=
     try:
         job.proc = subprocess.Popen(args, cwd=cwd if cwd and os.path.isdir(cwd) else None, stdin=subprocess.DEVNULL,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                                    errors="replace")
+                                    errors="replace", start_new_session=True,   # своја група: Стоп ги гаси и децата
+                                    env=dict(os.environ, KLIKNI_NAUCHI_JOB="1"))  # знак за kill_strays
     except OSError as e:
         return None, None, f"Не можам да го пуштам `claude` ({e})."
     err_lines = []
     threading.Thread(target=lambda: err_lines.extend(job.proc.stderr.read().splitlines()), daemon=True).start()
-    timer = threading.Timer(timeout, lambda: job.proc.poll() is None and job.proc.terminate())
+    if job.stopped:            # Стоп стигнал додека се палеше
+        job.kill()
+    timer = threading.Timer(timeout, job.kill)
     timer.start()
     result, session, texts, is_error = None, None, [], False
     try:
         for line in job.proc.stdout:
+            if job.stopped:
+                break
             try:
                 ev = json.loads(line)
             except ValueError:
@@ -201,7 +259,10 @@ def run_claude(job, prompt, cwd, model=None, resume=None, write=False, add_dirs=
             elif ev.get("type") == "result":
                 result = ev.get("result")
                 is_error = bool(ev.get("is_error"))
-        job.proc.wait(timeout=60)
+        try:
+            job.proc.wait(timeout=10 if job.stopped else 60)
+        except subprocess.TimeoutExpired:
+            job.kill()
     finally:
         timer.cancel()
     if job.stopped:
@@ -240,6 +301,8 @@ def vezilka_chat(messages, job=None, temperature=0.3, max_tokens=None, timeout=3
         return None, f"VEZILKA одговори со грешка {e.code}: {e.read().decode('utf-8', 'ignore')[:300]}"
     except (urllib.error.URLError, TimeoutError) as e:
         return None, f"Не можам да стигнам до VEZILKA: {getattr(e, 'reason', e)}"
+    if job and job.stopped:
+        return None, "Запрено."
     text = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
     return (text, None) if text else (None, "VEZILKA врати празен одговор.")
 
