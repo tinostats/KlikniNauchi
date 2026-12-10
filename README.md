@@ -18,6 +18,18 @@ python3 scripts/import_study.py --subject "/патека/до/предметот
 
 `data/` не оди во git: во базата се личните податоци за учење.
 
+## Сервер (FastAPI)
+
+Еднаш, на лаптопот (не на SSD-то):
+
+```bash
+python3 -m venv ~/.local/share/klikni-nauchi/venv
+source ~/.local/share/klikni-nauchi/venv/bin/activate
+pip install -r backend/requirements.txt
+```
+
+Пуштање: `bash backend/run.sh`, па `http://localhost:8000/docs`. Договорот за фронтендот е во [docs/API.md](docs/API.md).
+
 ## Структура
 
 ```

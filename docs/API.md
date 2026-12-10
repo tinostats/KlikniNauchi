@@ -1,0 +1,86 @@
+# API договор (дел 2)
+
+Серверот е на `http://localhost:8000`. Сите патеки почнуваат со `/api`. Одговорите се JSON, освен модулите (HTML) и датотеките.
+Живата документација со можност за пробување е на `http://localhost:8000/docs`.
+
+Демото има еден корисник, па нема најава. Предметите се бараат по `slug`:
+`verojatnost-i-statistika`, `metrichki-prostori`, `finansiska-matematika`.
+
+Грешки: `404 {"detail": "..."}`; `403 {"detail": "...", "citation": "книга X"}` кога материјалот не е јавен (тогаш покажи го цитатот наместо линк).
+
+## Корисник
+
+| Метод | Патека | Враќа |
+| --- | --- | --- |
+| GET | `/api/health` | `{ok, provider, vezilka_configured}` |
+| GET | `/api/me` | `{id, name, level, consent_analytics, provider}` |
+| PATCH | `/api/me` | тело: било кое од `level` (faculty/high/primary), `provider` (vezilka/claude), `consent_analytics` (0/1), `name` |
+
+## Library и предмет
+
+| Метод | Патека | Враќа |
+| --- | --- | --- |
+| GET | `/api/subjects` | листа предмети, секој со `counts` и `active_lesson` (ex. 1) |
+| GET | `/api/subjects/{slug}` | истото за еден предмет + `main_file`, `has_notes` |
+| GET | `/api/subjects/{slug}/topics` | Содржина: `[{id, title, page, page_end, level, exam_count, lessons:[{id,title}]}]` |
+| GET | `/api/subjects/{slug}/lessons` | `[{id, title, status, total_steps, steps_done, parts:[наслови]}]`, активната прва |
+| GET | `/api/subjects/{slug}/modules` | `[{name, title}]` |
+| GET | `/api/subjects/{slug}/modules/{name}` | **HTML** на интерактивниот модул: стави го во `<iframe src=...>` |
+| GET | `/api/subjects/{slug}/materials` | `[{id, kind, path, title, public, citation, linkable}]` |
+| GET | `/api/subjects/{slug}/lectures` | `[{num, title, duration, has_video, has_transcript}]` |
+| GET | `/api/subjects/{slug}/lectures/{num}` | `{num, title, duration, transcript}`; транскриптот е „[mm:ss] текст“ по ред |
+| GET | `/api/subjects/{slug}/lectures/{num}/video` | видео датотеката |
+| GET | `/api/subjects/{slug}/tests` | `[{id, title, kind, mode, max_points, n_tasks, has_key, best_score, attempts}]` |
+| GET | `/api/subjects/{slug}/mistakes` | `[{title, description, advice, points_lost, topic, created_at}]` |
+| GET | `/api/subjects/{slug}/srs?due=true` | картички за повторување (`due=true`: само доспеаните) |
+| GET | `/api/subjects/{slug}/stats?days=60` | `[{day: "2026-11-10", study_min, practice_min}]` |
+
+## Лекција
+
+| Метод | Патека | Враќа |
+| --- | --- | --- |
+| GET | `/api/lessons/{id}` | целата лекција (ex. 2) |
+| PUT | `/api/lessons/{id}/steps/{idx}/done` | чекорот е завршен |
+| DELETE | `/api/lessons/{id}/steps/{idx}/done` | враќа на незавршен |
+| PUT | `/api/lessons/{id}/cursor` | тело `{part, step}`: каде застанал ученикот |
+
+Чекорот (`step`) има: `idx` (глобален, за done), `part`, `title`, `kind` (definition, theorem, proof, example, exercise, note: боја на картичката), `note` (кратко), `explain` (**markdown + LaTeX** со `$...$` и `$$...$$`: KaTeX), `links` `[{label, file, page}]`, `module` (име за iframe или null), `video` `[{lecture, start, end, label}]` (секунди во предавањето), `exam` `{count, note, refs:[{label, file, page}]}` (колку пати паднало на испит), `source` `{label: "verojatnost, стр. 14", material_id, linkable}`, `done`.
+
+## Материјали и тестови
+
+| Метод | Патека | Враќа |
+| --- | --- | --- |
+| GET | `/api/materials/{id}/file` | PDF-от (inline), или 403 со `citation` |
+| GET | `/api/tests/{id}` | `{title, duration_min, max_points, tasks:[{n, text, points, like}]}`; `?key=true` додава `answer_key` |
+| GET | `/api/tests/{id}/attempts` | `[{id, score, max_points, grade, spent_min, finished_at}]` |
+| GET | `/api/attempts/{id}` | обидот + `review` `{score, grade, summary, strengths, weak, tasks:[{n, title, points, max, verdict, your_answer, mistakes, correct, advice}]}` |
+
+Текстот на задачите и прегледот е markdown + LaTeX.
+
+## Настани (следење на времето)
+
+`POST /api/events` со тело `{kind, subject?, lesson_id?, step_idx?, start_at?, end_at?, label?, data?}`.
+`kind`: `lesson_open`, `step`, `test_start`, `answer`, `study`, `practice`. Времињата се Unix секунди; без `start_at` се зема сега.
+
+## Примери
+
+**ex. 1** `GET /api/subjects` (еден елемент):
+
+```json
+{"id": 1, "slug": "verojatnost-i-statistika", "title": "Веројатност и статистика", "level": "faculty", "source": "user",
+ "counts": {"lessons": 7, "steps": 205, "steps_done": 83, "modules": 33, "tests": 11, "materials": 59, "lectures": 23, "srs_due": 27},
+ "active_lesson": {"id": 5, "title": "1.2–1.5 Простор на веројатност ..."}, "last_activity": 1796759799}
+```
+
+**ex. 2** `GET /api/lessons/5` (скратено):
+
+```json
+{"id": 5, "title": "1.2–1.5 Простор на веројатност ...", "status": "active", "subject_slug": "verojatnost-i-statistika",
+ "background": ["..."], "exam_summary": ["..."], "total_steps": 32, "steps_done": 27, "cursor": {"lesson": 2, "step": 5},
+ "parts": [{"title": "Множество елементарни настани и случајни настани", "background": ["..."],
+   "steps": [{"idx": 0, "part": 0, "title": "Дефиниција 1.1: елементарен настан и Ω", "kind": "definition",
+     "note": "...", "explain": "## Интуиција\n...", "links": [], "module": null,
+     "video": [{"lecture": "01", "start": 4205.0, "end": 4470.0, "label": "..."}],
+     "exam": {"count": 3, "note": "...", "refs": []},
+     "source": {"label": "verojatnost, стр. 14", "material_id": 12, "linkable": true}, "done": true}]}]}
+```
