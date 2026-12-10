@@ -1,48 +1,86 @@
 # Кликни Научи
 
-Веб-апликација за учење: лекции со извор „книга, стр. N“, интерактивни модули, писмено и усно тестирање, повторување според грешките. Проект за АЈ ХАК – VEZILKA Hackathon 2026.
+Веб-апликација за учење: лекции со извор „книга, стр. N“, интерактивни модули, писмено и **усно** тестирање, повторување и анализа според грешките. Проект за АЈ ХАК – VEZILKA Hackathon 2026.
 
-## Увоз на постоечките предмети
+Изгледот и часовникот се од PdfCraft Study (`backend/web/companion.html`), а новото (Library, Store, Profile, Анализа, усно испрашување, нов предмет) е додадено во истиот стил.
 
-Ги чита `.study/` папките од PdfCraft Study (само читање, оригиналите не се менуваат) и прави `data/app.db`:
-
-```bash
-python3 scripts/import_study.py
-```
-
-Само стандарден Python, без `pip install`. Базата се прави одново секој пат. Друг предмет:
+## Брз почеток
 
 ```bash
-python3 scripts/import_study.py --subject "/патека/до/предметот::Наслов::faculty"
+bash backend/run.sh          # → http://localhost:8000
 ```
 
-`data/` не оди во git: во базата се личните податоци за учење.
-
-## Сервер (FastAPI)
-
-Еднаш, на лаптопот (не на SSD-то):
+Првиот пат:
 
 ```bash
-python3 -m venv ~/.local/share/klikni-nauchi/venv
-source ~/.local/share/klikni-nauchi/venv/bin/activate
-pip install -r backend/requirements.txt
+python3 -m venv ~/.local/share/klikni-nauchi/venv          # на лаптопот, не на SSD-то (exFAT)
+~/.local/share/klikni-nauchi/venv/bin/pip install -r backend/requirements.txt
+python3 scripts/import_study.py                            # data/app.db од .study папките (само читање)
+claude auth login                                          # за Claude (лекции, колоквиуми, ривју, разговор)
 ```
 
-Пуштање: `bash backend/run.sh`, па `http://localhost:8000/docs`. Договорот за фронтендот е во [docs/API.md](docs/API.md).
+> ⚠ `import_study.py` ја прави базата **одново**: сè што е направено во апликацијата (нови лекции, колоквиуми, ривјуа, нови предмети, време) се губи. Новите колони и табели серверот сам ги додава при стартување, па за надградба увозот **не** треба.
 
-## Апликацијата
+## Што прави
 
-`bash backend/run.sh`, па **http://localhost:8000**. Тоа е придружната апликација од PdfCraft Study (`backend/web/companion.html`), со истиот изглед и часовник, плус Library, Store и Profile. Податоците доаѓаат од базата преку `/api/state` и `/api/cmd` (`backend/app/study.py`); оригиналните папки `.study` не се менуваат.
+| Дел | Каде | Модел |
+|---|---|---|
+| Лекции од литературата (со модули, видео исечоци од предавањата, „што паѓа на испит“) | Сега учам, Лекции, Содржина | Claude |
+| Колоквиуми како минатите (парцијални, завршен; кај училиште тромесечија, полугодија, годишен) | Колоквиум | Claude или VEZILKA |
+| Клуч со решенија и ривју на рачно решени задачи (слики) | Колоквиум | Claude |
+| **Усно испрашување**: прашањата се читаат на глас, одговорите се снимаат и препознаваат, па ривју | Колоквиум → „🎙 Усно испрашување“ | VEZILKA Whisper + Claude/VEZILKA |
+| Повторување (SRS) на слабите места од ривјуата | Повторување | — |
+| **Анализа**: што да се повтори прво и зошто, грешки, каде се губи време, план до недела, резултати | Анализа | без модел (+ „Совет од моделот“) |
+| Термини за учење и потсетник 5 мин пред почеток | Profile, Распоред | — |
+| Нов предмет: повлечи PDF-ови, Claude прави содржина | Library → „+ Додај предмет“ | Claude |
 
-Разговорот користи Claude (локален `claude -p`) или VEZILKA (`.env`: `VEZILKA_BASE_URL`, `VEZILKA_API_KEY`, `VEZILKA_MODEL`), според изборот во Profile.
+Изборот на модел (Claude или VEZILKA) е во Profile. Claude работи преку `claude -p` на овој компјутер (претплата), во работна папка `~/.local/share/klikni-nauchi/work/<предмет>`; оригиналните папки со материјали се само за читање.
+
+## Поставки (`.env` во коренот, не оди во git)
+
+```bash
+# VEZILKA (OpenAI-компатибилно API), за поевтината варијанта
+VEZILKA_BASE_URL=https://…/v1
+VEZILKA_API_KEY=…
+VEZILKA_MODEL=…
+VEZILKA_ASR_URL=https://…/v1/audio/transcriptions   # говор → текст преку API (по избор)
+VEZILKA_TTS_URL=https://…/v1/audio/speech           # текст → говор преку API (по избор)
+
+# Локален говор (по избор)
+ASR_PYTHON=/патека/до/python    # python со torch+transformers+peft; празно = сам бара (venv, ~/anaconda3)
+ASR_DEVICE=auto                 # auto | gpu16 | gpu32 | cpu   (auto: GPU fp16; ако даде NaN, сам оди на fp32/CPU)
+ASR_MODEL=                      # празно = VEZILKA Whisper (LoRA), whisper = без LoRA, faster-whisper
+TTS_MODEL=                      # HF VITS модел за македонски, ако се најде; инаку espeak-ng → гласот на прелистувачот
+```
+
+## Усно испрашување — говор на овој компјутер
+
+```bash
+~/.local/share/klikni-nauchi/venv/bin/pip install -r backend/requirements-speech.txt
+~/.local/share/klikni-nauchi/venv/bin/python -c "from huggingface_hub import snapshot_download as d; d('openai/whisper-large-v3-turbo'); d('vezilka-ai/vezilka-whisper-large-v3-turbo-mk-lora')"
+sudo apt install espeak-ng      # глас за читање на прашањата без интернет
+~/.local/share/klikni-nauchi/venv/bin/python backend/workers/test_speech.py           # проба: глас → препознавање
+~/.local/share/klikni-nauchi/venv/bin/python backend/workers/test_speech.py снимка.wav
+```
+
+Моделите работат во посебен процес (`backend/workers/speech_worker.py`), се вчитуваат кога почнува усно испрашување и се гасат по 45 мин без користење. Логови: `data/speech-asr.log`, `data/speech-tts.log`. Дијагноза: `backend/workers/diag_asr*.py`.
+
+VEZILKA Whisper: [vezilka-ai/vezilka-whisper-large-v3-turbo-mk-lora](https://huggingface.co/vezilka-ai/vezilka-whisper-large-v3-turbo-mk-lora) (CC BY-NC 4.0), врз `openai/whisper-large-v3-turbo`.
 
 ## Структура
 
 ```
-db/schema.sql            шема на базата
-scripts/import_study.py  увоз од PdfCraft Study
-backend/app/             FastAPI: study.py (апликацијата), providers.py (модели), repo.py (REST)
-backend/web/             companion.html и print.html од PdfCraft Study
+db/schema.sql               шема на базата
+scripts/import_study.py     увоз од PdfCraft Study (.study → data/app.db)
+backend/app/main.py         FastAPI: патеките на апликацијата + REST (docs/API.md)
+backend/app/study.py        состојба и команди (порт на study_ui.rs), колоквиуми, нов предмет, термини
+backend/app/generate.py     задачи за моделите: лекција, содржина, колоквиум, клуч, ривју, разговор
+backend/app/providers.py    Claude Code (claude -p) и VEZILKA API, задачи во позадина
+backend/app/speech.py       глас и препознавање (VEZILKA API, локален worker, espeak-ng)
+backend/app/analysis.py     анализа на слабостите и мерење време по чекор (со согласност)
+backend/workers/            процес за говорните модели + проби
+backend/web/                companion.html (апликацијата) и print.html
+data/                       базата, прикачените решенија и снимки, нови предмети (не оди во git)
 ```
 
-Забелешка: SSD-то е exFAT, па `venv` и `node_modules` стојат на лаптопот (`~/.local/share/klikni-nauchi/`).
+Забелешка: SSD-то е exFAT, па `venv` стои на лаптопот (`~/.local/share/klikni-nauchi/`), а скриптите се пуштаат со `bash …`/`python …`.

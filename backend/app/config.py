@@ -29,7 +29,21 @@ USER_ID = int(os.environ.get("USER_ID", "1"))
 CORS_ORIGINS = [o.strip() for o in os.environ.get(
     "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
 
+# Работни папки за Claude (лекции, колоквиуми, ривју): на лаптопот, не на exFAT SSD-то.
+WORK_DIR = Path(os.path.expanduser(os.environ.get("WORK_DIR", "~/.local/share/klikni-nauchi/work")))
+# KaTeX за формулите без интернет (PdfCraft го чува тука); ако го нема, од CDN.
+KATEX_DIR = Path(os.path.expanduser(os.environ.get("KATEX_DIR", "~/.local/share/pdfcraft-study/katex")))
+
 DEFAULT_PROVIDER = os.environ.get("DEFAULT_PROVIDER", "claude")
 VEZILKA_BASE_URL = os.environ.get("VEZILKA_BASE_URL", "")
 VEZILKA_API_KEY = os.environ.get("VEZILKA_API_KEY", "")
 VEZILKA_MODEL = os.environ.get("VEZILKA_MODEL", "")
+VEZILKA_ASR_URL = os.environ.get("VEZILKA_ASR_URL", "")    # на пр. {base}/audio/transcriptions
+VEZILKA_ASR_MODEL = os.environ.get("VEZILKA_ASR_MODEL", "")
+VEZILKA_TTS_URL = os.environ.get("VEZILKA_TTS_URL", "")    # на пр. {base}/audio/speech
+VEZILKA_TTS_MODEL = os.environ.get("VEZILKA_TTS_MODEL", "")
+VEZILKA_TTS_VOICE = os.environ.get("VEZILKA_TTS_VOICE", "")
+# Локален говор во текст: python со faster-whisper (и по можност torch+peft за VEZILKA Whisper).
+ASR_PYTHON = os.environ.get("ASR_PYTHON", "")
+ASR_MODEL = os.environ.get("ASR_MODEL", "")                # празно: VEZILKA Whisper ако може, инаку large-v3-turbo
+ASR_DEVICE = os.environ.get("ASR_DEVICE", "auto")          # auto | gpu16 | gpu32 | cpu

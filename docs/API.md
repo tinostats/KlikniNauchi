@@ -84,3 +84,23 @@
      "exam": {"count": 3, "note": "...", "refs": []},
      "source": {"label": "verojatnost, стр. 14", "material_id": 12, "linkable": true}, "done": true}]}]}
 ```
+
+## Апликацијата (companion.html) — патеки што ги користи прозорецот
+
+Ова не е REST за друг фронтенд, туку протоколот на придружната апликација (како `companion.rs` во PdfCraft):
+
+| Патека | Што |
+|---|---|
+| `GET /api/state` | целата состојба за прозорецот (се повикува на ~700 ms) |
+| `POST /api/cmd` | команда `{cmd, …}`: `goto`, `next`, `prev`, `tick`, `start`, `stop`, `activity`, `settings`, `subject`, `lesson`, `toc`, `ask`, `quick`, `exam_mock` (`type`, `topics`, `topic`, `oral`), `exam_past`, `exam_begin`, `exam_oral_answer` (`id`, `n`, `transcript`), `exam_submit`, `exam_review`, `exam_key`, `exam_delete`, `rate_step`, `rate_card`, `card_delete`, `archive_*`, `set_aside`, `chat_clear`, `job_stop`, `job_continue` |
+| `GET /api/exam/{id}` | колоквиум: задачи, клуч, ривју, прикачени решенија, `oral` = `[{n, transcript, audio}]` |
+| `POST /api/upload?exam=&name=` | слика/PDF од решение (телото е фајлот) |
+| `POST /api/asr?exam=&n=` | снимка од микрофонот (webm/ogg/wav во телото) → `{text, engine, audio}`; со `exam`/`n` се чува кон одговорот |
+| `POST /api/tts` `{text}` | Markdown со формули → аудио (wav/mp3); 404 `{text}` = нема глас на серверот, прочитај го `text` со гласот на прелистувачот |
+| `GET /api/speech`, `POST /api/speech/warm` | состојба на говорните модели / вчитај ги однапред |
+| `GET /api/analysis` | анализа за отворениот предмет: `top` (теми по приоритет со `why`), `mistakes`, `slow`, `srs`, `steps`, `days`, `exams`, `plan` |
+| `POST /api/subjects/new` `{title}` | нов предмет (станува отворен) → `{slug}` |
+| `POST /api/subjects/{slug}/upload?name=` | материјал за нов предмет (телото е фајлот) → `{path, kind}`; првиот PDF станува главен извор |
+| `/m/…`, `/v/{n}`, `/t/{n}`, `/x/{id}/{name}`, `/f?path=`, `/p/{id}`, `/katex/…` | модули, видео и транскрипт од предавање, прикачено решение, материјал, печатење, KaTeX |
+
+Термините за учење се во `settings.slots` (`[{d: 0–6 (пон = 0), t: "18:00", m: 60, s: slug|null}]`), се менуваат со `{cmd: "settings", key: "slots", value: […]}`.

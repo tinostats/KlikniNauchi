@@ -116,6 +116,46 @@ def total_steps(script):
     return sum(len(l["steps"]) for l in script["lessons"])
 
 
+def topic_for(conn, sid, file, page):
+    """Најдлабоката тема од содржината што ја содржи (file, page)."""
+    if not file or not page:
+        return None
+    r = conn.execute("SELECT id FROM topics WHERE subject_id = ? AND file = ? AND page IS NOT NULL AND page <= ?"
+                     " AND (page_end IS NULL OR page_end >= ?) ORDER BY level DESC, page DESC LIMIT 1",
+                     (sid, file, page, page)).fetchone()
+    return r[0] if r else None
+
+
+def update_topic_exam_counts(conn, sid):
+    conn.execute("UPDATE topics SET exam_count = COALESCE((SELECT SUM(COALESCE(json_extract(s.exam, '$.count'), 0)) FROM steps s"
+                 " JOIN lessons l ON l.id = s.lesson_id WHERE s.topic_id = topics.id), 0) WHERE subject_id = ?", (sid,))
+
+
+def replace_topics(conn, sid, file, entries):
+    """Нова содржина на документот (од Claude/VEZILKA): [{title, page, level}]."""
+    entries = [e for e in entries if isinstance(e, dict) and e.get("title")]
+    for table in ("steps", "mistakes", "srs_items"):
+        conn.execute(f"UPDATE {table} SET topic_id = NULL WHERE topic_id IN (SELECT id FROM topics WHERE subject_id = ? AND file = ?)", (sid, file))
+    conn.execute("DELETE FROM topics WHERE subject_id = ? AND file = ?", (sid, file))
+    base = conn.execute("SELECT COALESCE(MAX(ord), -1) + 1 FROM topics WHERE subject_id = ?", (sid,)).fetchone()[0]
+    for i, e in enumerate(entries):
+        lvl = int(e.get("level") or 0)
+        page = int(e["page"]) if str(e.get("page") or "").isdigit() else None
+        end = None
+        for nxt in entries[i + 1:]:
+            if int(nxt.get("level") or 0) <= lvl and str(nxt.get("page") or "").isdigit():
+                end = max(int(nxt["page"]) - 1, page or 0)
+                break
+        conn.execute("INSERT INTO topics (subject_id, file, title, page, page_end, level, ord) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                     (sid, file, str(e["title"]), page, end, lvl, base + i))
+    for st_id, f, pg in conn.execute("SELECT s.id, s.file, s.page FROM steps s JOIN lessons l ON l.id = s.lesson_id"
+                                     " WHERE l.subject_id = ? AND s.file = ?", (sid, file)).fetchall():
+        conn.execute("UPDATE steps SET topic_id = ? WHERE id = ?", (topic_for(conn, sid, f, pg), st_id))
+    if not conn.execute("SELECT main_file FROM subjects WHERE id = ?", (sid,)).fetchone()[0]:
+        conn.execute("UPDATE subjects SET main_file = ? WHERE id = ?", (file, sid))
+    update_topic_exam_counts(conn, sid)
+
+
 # ─────────────────────────────────────────────────────────────── состојба (snapshot)
 
 def snapshot(conn, user_id, job=None):
@@ -171,7 +211,7 @@ def snapshot(conn, user_id, job=None):
         "chat": [[bool(r[0]), r[1]] for r in conn.execute(
             "SELECT me, text FROM chats WHERE user_id = ? AND subject_id = ? ORDER BY id", (user_id, sid))],
         "job": job,
-        "paused": None,
+        "paused": paused_kind(user_id, sid),
         "status": get_status(user_id),
         "activity": {"kind": act["kind"], "start": act["start"], "tz": act.get("tz", local_tz())} if act else None,
         "now": t,
@@ -199,6 +239,11 @@ def snapshot(conn, user_id, job=None):
         "week": week_minutes(conn, user_id, act),
         "vezilka": bool(config.VEZILKA_BASE_URL and config.VEZILKA_API_KEY),
     }
+
+
+def paused_kind(user_id, sid):
+    from .providers import JOBS
+    return JOBS.paused_kind(user_id, sid)
 
 
 def log_entry(r):
@@ -326,7 +371,7 @@ def answer_file(subj, ext_id, name):
 
 
 def paper(t, a):
-    return {"id": t["ext_id"], "title": t["title"], "kind": t["kind"], "source": t["source"],
+    return {"id": t["ext_id"], "title": t["title"], "kind": t["kind"], "mode": t.get("mode") or "written", "source": t["source"],
             "duration_min": t["duration_min"] or 90, "max_points": t["max_points"] or 0, "tasks": t["tasks"] or [],
             "started": (a or {}).get("started_at"), "submitted": (a or {}).get("finished_at"),
             "spent_min": (a or {}).get("spent_min")}
@@ -337,7 +382,7 @@ def list_exams(conn, user_id, subj):
     for t in rows(conn.execute("SELECT * FROM tests WHERE subject_id = ?", (subj["id"],))):
         a = last_attempt(conn, t["id"], user_id)
         rev = (a or {}).get("review") or None
-        out.append({"id": t["ext_id"], "title": t["title"], "kind": t["kind"], "source": t["source"],
+        out.append({"id": t["ext_id"], "title": t["title"], "kind": t["kind"], "mode": t.get("mode") or "written", "source": t["source"],
                     "duration_min": t["duration_min"] or 90, "started": (a or {}).get("started_at"),
                     "submitted": (a or {}).get("finished_at"), "spent_min": (a or {}).get("spent_min"),
                     "answers": len(answer_names(subj, t["ext_id"], a)),
@@ -356,7 +401,32 @@ def exam_detail(conn, user_id, ext_id):
     a = last_attempt(conn, t["id"], user_id)
     key = {"tasks": t["answer_key"]} if t.get("answer_key") else None
     return {"exam": paper(t, a), "review": (a or {}).get("review") or None, "key": key,
-            "answers": answer_names(subj, ext_id, a)}
+            "answers": answer_names(subj, ext_id, a), "oral": (a or {}).get("answers") or []}
+
+
+def oral_dir(subj, ext_id):
+    return upload_dir(subj, ext_id) / "oral"
+
+
+def save_oral_answer(conn, user_id, ext_id, n, transcript=None, audio=None):
+    """Усен одговор на прашање n: текстот (од ASR или поправен рачно) и името на снимката. → True ако е зачувано."""
+    subj = current_subject(conn, user(conn, user_id))
+    t = exam_row(conn, subj["id"], ext_id) if subj else None
+    a = last_attempt(conn, t["id"], user_id) if t else None
+    if not a or not a.get("started_at") or a.get("finished_at"):
+        return False
+    answers = [x for x in (a.get("answers") or []) if isinstance(x, dict)]
+    entry = next((x for x in answers if str(x.get("n")) == str(n)), None)
+    if entry is None:
+        entry = {"n": str(n), "transcript": ""}
+        answers.append(entry)
+    if transcript is not None:
+        entry["transcript"] = str(transcript)[:20000]
+    if audio:
+        entry["audio"] = (entry.get("audio") or []) + [audio]
+    answers.sort(key=lambda x: (len(str(x.get("n"))), str(x.get("n"))))
+    conn.execute("UPDATE attempts SET answers = ? WHERE id = ?", (dumps(answers), a["id"]))
+    return True
 
 
 def save_upload(conn, user_id, ext_id, name, body):
@@ -371,6 +441,113 @@ def save_upload(conn, user_id, ext_id, name, body):
     d.mkdir(parents=True, exist_ok=True)
     (d / clean).write_bytes(body)
     return clean
+
+
+AUDIO_EXT = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/mp4": ".m4a", "audio/mpeg": ".mp3", "audio/wav": ".wav",
+             "audio/x-wav": ".wav", "video/webm": ".webm"}
+
+
+def oral_upload(user_id, body, ctype, ext_id, n):
+    """Снимка од микрофонот → (текст, мотор, грешка, име). Со колоквиум и прашање снимката се чува кон одговорот."""
+    from . import speech
+    from .db import connect
+    ext = AUDIO_EXT.get((ctype or "").split(";")[0].strip().lower(), ".webm")
+    name = f"{re.sub(r'[^0-9A-Za-z]', '', str(n or ''))[:8] or 'x'}-{int(time.time() * 1000)}{ext}"
+    conn = connect()
+    try:
+        subj = current_subject(conn, user(conn, user_id))
+        if ext_id and subj and exam_row(conn, subj["id"], ext_id):
+            d = oral_dir(subj, ext_id)
+        else:
+            d, ext_id = config.DATA_DIR / "tmp", ""
+        d.mkdir(parents=True, exist_ok=True)
+        path = d / name
+        path.write_bytes(body)
+        prompt = None
+        if ext_id and n:
+            t = exam_row(conn, subj["id"], ext_id)
+            task = next((x for x in (t.get("tasks") or []) if isinstance(x, dict) and str(x.get("n")) == str(n)), None)
+            if task:
+                prompt = speech.asr_prompt(task.get("text") or "", subj.get("title") or "")
+        text, engine, err = speech.transcribe(path, prompt)
+        if ext_id and n and not err:
+            save_oral_answer(conn, user_id, ext_id, n, audio=name)
+            conn.commit()
+        if not ext_id:
+            path.unlink(missing_ok=True)
+    finally:
+        conn.close()
+    return text, engine, err, name
+
+
+# ─────────────────────────────────────────────────────────────── нов предмет (Library → „+ Додај предмет“)
+
+TRANSLIT = dict(zip("абвгдѓежзѕијклљмнњопрстќуфхцчџш",
+                    ["a", "b", "v", "g", "d", "gj", "e", "zh", "z", "dz", "i", "j", "k", "l", "lj", "m", "n", "nj", "o", "p", "r", "s",
+                     "t", "kj", "u", "f", "h", "c", "ch", "dzh", "sh"]))
+MATERIAL_EXT = {".pdf": "literature", ".djvu": "literature", ".epub": "literature", ".docx": "literature", ".txt": "literature",
+                ".pptx": "slides", ".ppt": "slides", ".webm": "recording", ".mp4": "recording", ".mkv": "recording",
+                ".mp3": "recording", ".m4a": "recording", ".jpg": "other", ".jpeg": "other", ".png": "other"}
+TEST_WORDS = ("тест", "test", "kol", "колоквиум", "испит", "ispit", "рок", "тромесеч", "полугод")
+
+
+def slugify(title):
+    t = "".join(TRANSLIT.get(c, c) for c in (title or "").lower())
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:60] or "predmet"
+
+
+def create_subject(conn, user_id, title):
+    """Празен предмет со своја папка во data/subjects/<slug>; станува отворен предмет. → slug"""
+    title = re.sub(r"\s+", " ", str(title or "")).strip()[:120]
+    if not title:
+        return None
+    u = user(conn, user_id)
+    base = slugify(title)
+    slug, i = base, 2
+    while conn.execute("SELECT 1 FROM subjects WHERE slug = ?", (slug,)).fetchone():
+        slug, i = f"{base}-{i}", i + 1
+    folder = config.DATA_DIR / "subjects" / slug
+    folder.mkdir(parents=True, exist_ok=True)
+    cur = conn.execute("INSERT INTO subjects (slug, title, level, source, owner_id, folder, created_at) VALUES (?, ?, ?, 'user', ?, ?, ?)",
+                       (slug, title, u.get("level") or "faculty", user_id, str(folder), now()))
+    ctx = Ctx(conn, user_id)
+    if (ctx.u.get("activity") or {}).get("kind"):
+        set_activity(ctx, None)
+    conn.execute("UPDATE users SET current_subject_id = ? WHERE id = ?", (cur.lastrowid, user_id))
+    return slug
+
+
+def material_name(name):
+    base = os.path.basename(str(name or "")).strip().lstrip(".")
+    base = re.sub(r"[\\/:*?\"<>|\x00-\x1f]+", "_", base)[:150]
+    return base or f"fajl-{int(time.time())}"
+
+
+def add_material(conn, slug, name, write):
+    """Фајл во папката на предметот (само за предмети направени во апликацијата). write(path) го запишува.
+    → (релативна патека, вид) или None."""
+    s = row(conn.execute("SELECT * FROM subjects WHERE slug = ?", (slug,)).fetchone())
+    if not s or s["source"] != "user" or not s["folder"]:
+        return None
+    name = material_name(name)
+    ext = Path(name).suffix.lower()
+    kind = MATERIAL_EXT.get(ext)
+    if not kind:
+        return None
+    if any(w in name.lower() for w in TEST_WORDS) and kind in ("literature", "other"):
+        kind = "test"
+    folder = Path(s["folder"])
+    folder.mkdir(parents=True, exist_ok=True)
+    target, i = folder / name, 2
+    while target.exists():
+        target, i = folder / f"{Path(name).stem} ({i}){ext}", i + 1
+    write(target)
+    rel = target.name
+    conn.execute("INSERT OR IGNORE INTO materials (subject_id, kind, path, title, public) VALUES (?, ?, ?, ?, 1)",
+                 (s["id"], kind, rel, Path(rel).stem))
+    if kind == "literature" and ext == ".pdf" and not s["main_file"]:
+        conn.execute("UPDATE subjects SET main_file = ? WHERE id = ?", (rel, s["id"]))
+    return rel, kind
 
 
 # ─────────────────────────────────────────────────────────────── датотеки за прегледувачот
@@ -482,6 +659,8 @@ def set_activity(ctx, kind, exam=None):
 def go_to(ctx, index):
     c = cursor_at(ctx.script, index) if ctx.script else None
     if c:
+        from .analysis import track_step
+        track_step(ctx, index)
         ctx.conn.execute("UPDATE lessons SET cursor = ? WHERE id = ?", (dumps(c), ctx.lesson["id"]))
         ctx.lesson["cursor"] = c
     return c
@@ -560,6 +739,19 @@ def change_setting(ctx, key, value):
         save_user(ctx, **{key: value})
     elif key in ("consent_analytics", "terms_accepted"):
         save_user(ctx, **{key: 1 if value else 0})
+    elif key == "slots" and isinstance(value, list):        # термини за учење: [{d: 0–6 (пон=0), t: "18:00", m: мин, s: предмет}]
+        clean = []
+        for x in value[:40]:
+            if not isinstance(x, dict) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(x.get("t") or "")):
+                continue
+            try:
+                d, m = int(x.get("d") or 0) % 7, max(10, min(300, int(x.get("m") or 60)))
+            except (TypeError, ValueError):
+                continue
+            slug = x.get("s") if isinstance(x.get("s"), str) and re.fullmatch(r"[\w-]{1,80}", x.get("s")) else None
+            clean.append({"d": d, "t": x["t"], "m": m, "s": slug})
+        clean.sort(key=lambda x: (x["d"], x["t"]))
+        save_user(ctx, settings=dumps(dict(ctx.u["settings"], slots=clean)))
     elif key == "weekly_goal_min":
         try:
             save_user(ctx, weekly_goal_min=max(0, min(100 * 60, int(value))))
@@ -660,6 +852,9 @@ def command(conn, user_id, cmd, jobs=None):
                              (t["id"], user_id, now(), t["max_points"]))
             set_activity(ctx, None)
             set_activity(ctx, "exam", exam=t["ext_id"])
+            if t.get("mode") == "oral":
+                from . import speech
+                speech.warm()
     elif name == "exam_submit":
         t = exam_row(conn, ctx.subj["id"], cmd.get("id"))
         a = last_attempt(conn, t["id"], user_id) if t else None
@@ -669,7 +864,14 @@ def command(conn, user_id, cmd, jobs=None):
             act = ctx.u.get("activity") or {}
             if act.get("kind") == "exam" and act.get("exam") == t["ext_id"]:
                 set_activity(ctx, None)
-            set_status(user_id, "Предадено. Ривјуто со модел доаѓа во следниот дел.")
+            conn.commit()
+            from . import generate
+            if jobs and jobs.busy(user_id):
+                set_status(user_id, "Зафатен сум со друга задача; кликни „↻ Ново ривју“ кога ќе заврши.")
+            elif not generate.start(ctx, {"cmd": "exam_review", "id": t["ext_id"]}):
+                set_status(user_id, "Предадено.")
+    elif name == "exam_oral_answer":
+        save_oral_answer(conn, user_id, cmd.get("id"), cmd.get("n") or "", transcript=cmd.get("transcript") or "")
     elif name == "exam_delete":
         t = exam_row(conn, ctx.subj["id"], cmd.get("id"))
         if t:
@@ -680,14 +882,12 @@ def command(conn, user_id, cmd, jobs=None):
     elif name in ("chat_clear",):
         conn.execute("DELETE FROM chats WHERE user_id = ? AND subject_id = ?", (user_id, ctx.subj["id"]))
         conn.execute("DELETE FROM subject_state WHERE user_id = ? AND subject_id = ?", (user_id, ctx.subj["id"]))
-    elif name in ("ask", "quick"):
-        if jobs:
-            jobs.ask(ctx, cmd)
     elif name == "job_stop":
         if jobs:
             jobs.stop(user_id)
-    elif name in ("lesson", "toc", "exam_mock", "exam_review", "exam_key", "job_continue"):
-        set_status(user_id, "Генерирањето со модел (лекции, колоквиуми, ривју, клуч) доаѓа во следниот дел.")
+    elif name in ("ask", "quick", "lesson", "toc", "exam_mock", "exam_review", "exam_key", "job_continue"):
+        from . import generate
+        generate.start(ctx, cmd)
     # page, open: ги отвора прелистувачот сам (companion.html); exams_refresh: нема што.
 
 
@@ -708,7 +908,11 @@ def step_by(ctx, delta):
         archive_current(ctx, True)
         save_user(ctx, study_active=0)
         set_activity(ctx, "practice")
-        set_status(ctx.uid, "Лекцијата е завршена ✓ Следната скрипта со модел доаѓа во следниот дел.")
+        from . import generate
+        from .providers import JOBS
+        ctx.conn.commit()
+        if JOBS.busy(ctx.uid) or not generate.start(Ctx(ctx.conn, ctx.uid), {"cmd": "lesson"}):
+            set_status(ctx.uid, "Лекцијата е завршена ✓")
 
 
 def chat_context(ctx, with_step=True):

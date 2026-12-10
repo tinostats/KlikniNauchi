@@ -1,10 +1,10 @@
-"""Модели и задачи во позадина (како `start_job` во study_ui.rs).
+"""Модели и задачи во позадина (како `start_job` / `run_claude` во study_ui.rs).
 
 Провајдерот го избира ученикот во Profile:
-- `claude`: локален Claude Code (`claude -p`), исто како PdfCraft. Во демото работи само на лаптопот со најавен Claude.
+- `claude`: локален Claude Code (`claude -p`), исто како PdfCraft. Во демото работи на лаптопот со најавен Claude.
 - `vezilka`: VEZILKA API (OpenAI-компатибилен). Без клуч во `.env` враќа објаснување наместо одговор.
 
-Засега: разговор (`ask`, `quick`). Лекции, колоквиуми, ривју и клуч доаѓаат во следниот дел, со истиот механизам.
+Тука е само механиката (процес, напредок, стоп). Упатствата и внесот во базата се во generate.py.
 """
 import json
 import os
@@ -14,59 +14,73 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
-from . import config, study
-from .db import connect
-
-STYLE = "(Одговарај на македонски, кирилица; формули во $…$.)"
-QUICK = {
-    "page": ("Направи резиме на страница {page} од „{file}“: главни поими, дефиниции, теореми и што да запомнам. "
-             "Прочитај ја страницата од PDF-от.", "Резиме на страница {page}"),
-    "sel": ("Објасни ми го ова чекор по чекор, со интуиција и мал пример.", "Објасни ја селекцијата"),
-    "quiz": ("Испрашај ме: постави ми 3 прашања (од полесно кон потешко) за тековната лекција, во стилот на минатите "
-             "испити. Не ги давај одговорите; ќе ти одговорам и ќе ме поправиш.", "Испрашај ме"),
-    "step": ("Објасни го тековниот чекор подетално: интуиција, зошто важи, чест пример од испит, и типична грешка.",
-             "Објасни го чекорот подетално"),
-}
+from . import config
 
 
 def claude_bin():
+    if os.environ.get("CLAUDE_BIN"):
+        return os.environ["CLAUDE_BIN"]
     found = shutil.which("claude")
     if found:
         return found
-    for p in ("~/.local/bin/claude", "~/.claude/local/claude"):
+    for p in ("~/.local/bin/claude", "~/.claude/local/claude", "/usr/local/bin/claude", "/usr/bin/claude"):
         p = os.path.expanduser(p)
         if os.path.exists(p):
             return p
     return None
 
 
+def pdfcraft_cli():
+    """`pdfcraft-cli` за PdfCraft MCP (читање PDF, `text_find`), ако е инсталиран."""
+    for p in (os.environ.get("PDFCRAFT_CLI"), "~/Applications/pdfcraft-study/pdfcraft-cli", shutil.which("pdfcraft-cli")):
+        if p and os.path.isfile(os.path.expanduser(p)):
+            return os.path.expanduser(p)
+    return None
+
+
 def describe_tool(name, inp):
-    """Што прави Claude, за лентата горе (како `describe_tool`)."""
-    base = lambda p: os.path.basename(str(p or "")) or "датотека"
-    if name in ("Read",):
-        return f"Читам {base(inp.get('file_path'))}"
-    if name in ("Grep",):
-        return f"Барам: „{inp.get('pattern', '')}“"
-    if name in ("Glob",):
-        return "Ги гледам материјалите"
-    return f"{name}"
+    """Што прави Claude, во неколку зборови (како `describe_tool`)."""
+    inp = inp or {}
+    arg = lambda k: str(inp.get(k) or "")
+    base = lambda p: os.path.basename(p) or p
+    if name == "Read":
+        return f"Читам {base(arg('file_path'))}"
+    if name == "Glob":
+        return f"Барам фајлови: {arg('pattern')}"
+    if name == "Grep":
+        return f"Барам „{arg('pattern')}“"
+    if name in ("Write", "Edit", "MultiEdit"):
+        return f"Пишувам {base(arg('file_path'))}"
+    if name == "TodoWrite":
+        return "Планирам"
+    if name.startswith("mcp__pdfcraft__"):
+        sub = name[len("mcp__pdfcraft__"):]
+        return {"doc_open": f"Отворам {base(arg('path'))}", "text_extract": "Читам текст од PDF",
+                "text_find": f"Барам во PDF: „{arg('query')}“", "page_render": "Гледам страница",
+                "render_preview": "Гледам страница"}.get(sub, f"PdfCraft: {sub}")
+    return name
 
 
 class Job:
-    def __init__(self, user_id, subject_id, kind):
+    def __init__(self, user_id, subject_id, kind, exam=None):
         self.user_id = user_id
         self.subject_id = subject_id
-        self.kind = kind
+        self.kind = kind                    # chat | lesson | toc | exam | review | key | advice
+        self.exam = exam
         self.started = int(time.time())
         self.progress = []
-        self.exam = None
         self.proc = None
         self.stopped = False
+        self.session = None
+        self.data = {}
 
     def note(self, text):
-        self.progress.append((int(time.time()), text))
-        self.progress = self.progress[-40:]
+        text = str(text).strip()
+        if text:
+            self.progress.append((int(time.time()), text[:140]))
+            self.progress = self.progress[-40:]
 
     def public(self):
         return {"kind": self.kind, "secs": int(time.time()) - self.started, "exam": self.exam,
@@ -74,14 +88,42 @@ class Job:
 
 
 class Jobs:
+    """Една задача во позадина по корисник, како во PdfCraft. Запрена задача може да продолжи (`paused`)."""
+
     def __init__(self):
         self.lock = threading.Lock()
-        self.running = {}                                  # user_id → Job
+        self.running = {}                   # user_id → Job
+        self.paused = {}                    # user_id → {kind, session, exam, subject_id, data}
 
     def get(self, user_id):
         with self.lock:
             j = self.running.get(user_id)
             return j.public() if j else None
+
+    def busy(self, user_id):
+        with self.lock:
+            return user_id in self.running
+
+    def paused_kind(self, user_id, subject_id):
+        p = self.paused.get(user_id)
+        return p["kind"] if p and p["subject_id"] == subject_id else None
+
+    def start(self, job, target):
+        """Ја пушта `target(job)` во нишка. False ако корисникот веќе има задача."""
+        with self.lock:
+            if job.user_id in self.running:
+                return False
+            self.running[job.user_id] = job
+            self.paused.pop(job.user_id, None)
+
+        def run():
+            try:
+                target(job)
+            finally:
+                with self.lock:
+                    self.running.pop(job.user_id, None)
+        threading.Thread(target=run, daemon=True, name=f"job-{job.kind}").start()
+        return True
 
     def stop(self, user_id):
         with self.lock:
@@ -91,139 +133,142 @@ class Jobs:
             if j.proc and j.proc.poll() is None:
                 j.proc.terminate()
 
-    # — разговор ——————————————————————————————————————————————
-
-    def ask(self, ctx, cmd):
-        with self.lock:
-            if ctx.uid in self.running:
-                return
-        st = study.step_at(ctx.script, ctx.cursor()) if ctx.script else None
-        if cmd.get("cmd") == "quick":
-            kind = cmd.get("kind") if cmd.get("kind") in QUICK else "step"
-            page = (st or {}).get("page") or 1
-            file = (st or {}).get("file") or ctx.subj.get("main_file") or ""
-            q, shown = QUICK[kind]
-            question, shown = q.format(page=page, file=file), shown.format(page=page)
-        else:
-            question = (cmd.get("text") or "").strip()
-            shown = question
-        if not question:
-            return
-        ctx.conn.execute("INSERT INTO chats (user_id, subject_id, me, text, ts) VALUES (?, ?, 1, ?, ?)",
-                         (ctx.uid, ctx.subj["id"], shown, int(time.time())))
-        job = Job(ctx.uid, ctx.subj["id"], "chat")
-        info = {
-            "provider": ctx.u.get("provider") or config.DEFAULT_PROVIDER,
-            "model": ctx.u["settings"].get("chat_model") or "sonnet",
-            "folder": ctx.subj.get("folder"),
-            "context": study.chat_context(ctx),
-            "step": st,
-            "question": question,
-            "session": (ctx.conn.execute("SELECT chat_session FROM subject_state WHERE user_id = ? AND subject_id = ?",
-                                         (ctx.uid, ctx.subj["id"])).fetchone() or [None])[0],
-            "history": [[bool(r[0]), r[1]] for r in ctx.conn.execute(
-                "SELECT me, text FROM chats WHERE user_id = ? AND subject_id = ? ORDER BY id DESC LIMIT 12",
-                (ctx.uid, ctx.subj["id"]))][::-1],
-        }
-        with self.lock:
-            self.running[ctx.uid] = job
-        threading.Thread(target=self._run_chat, args=(job, info), daemon=True, name="chat").start()
-
-    def _run_chat(self, job, info):
-        session = None
-        try:
-            if info["provider"] == "claude":
-                reply, session = run_claude(job, info)
-            else:
-                reply = run_vezilka(job, info)
-        except Exception as e:                             # noqa: BLE001 — грешката оди во разговорот
-            reply = f"⚠ Грешка: {e}"
-        if job.stopped:
-            reply = "⚠ Запрено."
-        conn = connect()
-        try:
-            conn.execute("INSERT INTO chats (user_id, subject_id, me, text, ts) VALUES (?, ?, 0, ?, ?)",
-                         (job.user_id, job.subject_id, reply or "⚠ Нема одговор.", int(time.time())))
-            if session:
-                conn.execute("INSERT OR REPLACE INTO subject_state (user_id, subject_id, chat_session) VALUES (?, ?, ?)",
-                             (job.user_id, job.subject_id, session))
-            conn.commit()
-        finally:
-            conn.close()
-            with self.lock:
-                self.running.pop(job.user_id, None)
+    def pause(self, job):
+        """Запрена задача со Claude сесија: „▶ Продолжи“ продолжува од каде што застана."""
+        if job.session and job.kind != "chat":
+            self.paused[job.user_id] = {"kind": job.kind, "session": job.session, "exam": job.exam,
+                                        "subject_id": job.subject_id, "data": job.data}
 
 
-def run_claude(job, info):
-    """`claude -p … --output-format stream-json`, во папката на предметот, како PdfCraft."""
+def run_claude(job, prompt, cwd, model=None, resume=None, write=False, add_dirs=(), deny_write=(), mcp_root=None,
+               work=None, timeout=3600):
+    """`claude -p … --output-format stream-json` (како `run_claude` во study_ui.rs).
+
+    Враќа (одговор, сесија, грешка). `deny_write`: папки во кои не смее да пишува (оригиналните материјали).
+    """
     exe = claude_bin()
     if not exe:
-        return "⚠ Claude Code не е инсталиран на овој компјутер. Избери VEZILKA во Profile.", None
-    prompt = f"{info['context']}\n\nПрашање: {info['question']}\n\n{STYLE} Можеш да ги читаш сите материјали од предметот."
-    args = [exe, "-p", prompt, "--output-format", "stream-json", "--verbose", "--allowedTools", "Read,Glob,Grep"]
-    if info.get("model"):
-        args += ["--model", info["model"]]
-    if info.get("session"):
-        args += ["--resume", info["session"]]
-    cwd = info["folder"] if info.get("folder") and os.path.isdir(info["folder"]) else None
+        return None, None, "Claude Code не е инсталиран на овој компјутер (claude). Избери VEZILKA во Profile."
+    args = [exe, "-p", prompt, "--output-format", "stream-json", "--verbose"]
+    if model:
+        args += ["--model", model]
+    tools = ["Read", "Glob", "Grep", "TodoWrite"] + (["Write", "Edit"] if write else [])
+    cli = pdfcraft_cli()
+    if cli and mcp_root and work:
+        cfg = Path(work) / "mcp.json"
+        cfg.write_text(json.dumps({"mcpServers": {"pdfcraft": {"command": cli, "args": ["mcp", "--compact", "--root", str(mcp_root)]}}}),
+                       encoding="utf-8")
+        args += ["--mcp-config", str(cfg)]
+        tools.append("mcp__pdfcraft")
+    args += ["--allowedTools", ",".join(tools)]
+    for d in add_dirs:
+        args += ["--add-dir", str(d)]
+    deny = []
+    for d in deny_write:
+        rule = "//" + str(d).lstrip("/") + "/**"
+        deny += [f"Write({rule})", f"Edit({rule})"]
+    if deny:
+        args += ["--disallowedTools", *deny]
+    if resume:
+        args += ["--resume", resume]
     job.note("почнувам…")
-    job.proc = subprocess.Popen(args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, text=True, encoding="utf-8")
-    result, session, texts = None, None, []
-    deadline = time.time() + 600
-    for line in job.proc.stdout:
-        if time.time() > deadline:
-            job.proc.terminate()
-            break
-        try:
-            ev = json.loads(line)
-        except ValueError:
-            continue
-        session = ev.get("session_id") or session
-        if ev.get("type") == "assistant":
-            for item in (ev.get("message") or {}).get("content") or []:
-                if item.get("type") == "tool_use":
-                    job.note(describe_tool(item.get("name"), item.get("input") or {}))
-                elif item.get("type") == "text" and item.get("text", "").strip():
-                    texts.append(item["text"])
-                    job.note("пишувам…")
-        elif ev.get("type") == "result":
-            result = ev.get("result")
-    job.proc.wait(timeout=30)
-    if not result and texts:
-        result = texts[-1]
-    if not result:
-        err = (job.proc.stderr.read() or "").strip().splitlines()[-1:] if job.proc.stderr else []
-        result = "⚠ Claude запре." + (f" ({err[0][:200]})" if err else "")
-    return result, session
+    try:
+        job.proc = subprocess.Popen(args, cwd=cwd if cwd and os.path.isdir(cwd) else None, stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                                    errors="replace")
+    except OSError as e:
+        return None, None, f"Не можам да го пуштам `claude` ({e})."
+    err_lines = []
+    threading.Thread(target=lambda: err_lines.extend(job.proc.stderr.read().splitlines()), daemon=True).start()
+    timer = threading.Timer(timeout, lambda: job.proc.poll() is None and job.proc.terminate())
+    timer.start()
+    result, session, texts, is_error = None, None, [], False
+    try:
+        for line in job.proc.stdout:
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            session = ev.get("session_id") or session
+            job.session = session or job.session
+            if ev.get("type") == "assistant":
+                for item in (ev.get("message") or {}).get("content") or []:
+                    if item.get("type") == "tool_use":
+                        job.note(describe_tool(item.get("name") or "", item.get("input")))
+                    elif item.get("type") == "text" and (item.get("text") or "").strip():
+                        texts.append(item["text"])
+                        job.note(next((l.strip() for l in item["text"].splitlines() if l.strip()), ""))
+            elif ev.get("type") == "result":
+                result = ev.get("result")
+                is_error = bool(ev.get("is_error"))
+        job.proc.wait(timeout=60)
+    finally:
+        timer.cancel()
+    if job.stopped:
+        return None, session, "Запрено."
+    if result and not is_error:
+        return result, session, None
+    if not result and texts and job.proc.returncode == 0:
+        return texts[-1], session, None
+    err = next((l for l in reversed(err_lines) if l.strip()), "") or (result or "")
+    if "auth" in err.lower() or "login" in err.lower() or "sign-in" in err.lower():
+        return None, session, "Claude не е најавен. Во терминал: claude auth login"
+    return None, session, f"claude: {err.strip()[:300]}" if err.strip() else "Claude запре."
 
 
-def run_vezilka(job, info):
-    """VEZILKA: OpenAI-компатибилен `/chat/completions`. Без клуч: објаснување."""
-    if not (config.VEZILKA_BASE_URL and config.VEZILKA_API_KEY):
-        return ("⚠ VEZILKA API уште не е поставен. Во `.env` додај `VEZILKA_BASE_URL`, `VEZILKA_API_KEY` и `VEZILKA_MODEL` "
-                "(ги добиваме на хакатонот), или во **Profile** избери Claude.")
-    job.note("VEZILKA размислува…")
-    st = info.get("step") or {}
-    material = (st.get("explain") or st.get("note") or "")[:4000]
-    messages = [{"role": "system", "content": "Ти си тутор за студенти и ученици во Македонија. "
-                 "Објаснуваш јасно и точно, чекор по чекор, на македонски јазик (кирилица); формули во $…$. "
-                 "Ако не си сигурен, кажи го тоа."},
-                {"role": "user", "content": f"{info['context']}\n\nМатеријал од тековниот чекор:\n{material}"}]
-    for me, text in info.get("history", [])[:-1]:
-        messages.append({"role": "user" if me else "assistant", "content": text[:4000]})
-    messages.append({"role": "user", "content": f"{info['question']}\n\n{STYLE}"})
-    body = json.dumps({"model": config.VEZILKA_MODEL or "default", "messages": messages, "temperature": 0.3}).encode()
-    req = urllib.request.Request(config.VEZILKA_BASE_URL.rstrip("/") + "/chat/completions", data=body, method="POST",
+def vezilka_ready():
+    return bool(config.VEZILKA_BASE_URL and config.VEZILKA_API_KEY)
+
+
+def vezilka_chat(messages, job=None, temperature=0.3, max_tokens=None, timeout=300):
+    """VEZILKA `/chat/completions` (OpenAI формат). Враќа (текст, грешка)."""
+    if not vezilka_ready():
+        return None, ("VEZILKA API уште не е поставен. Во `.env` додај `VEZILKA_BASE_URL`, `VEZILKA_API_KEY` и "
+                      "`VEZILKA_MODEL` (ги добиваме на хакатонот), или во Profile избери Claude.")
+    if job:
+        job.note("VEZILKA размислува…")
+    payload = {"model": config.VEZILKA_MODEL or "default", "messages": messages, "temperature": temperature}
+    if max_tokens:
+        payload["max_tokens"] = max_tokens
+    req = urllib.request.Request(config.VEZILKA_BASE_URL.rstrip("/") + "/chat/completions",
+                                 data=json.dumps(payload).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {config.VEZILKA_API_KEY}"})
     try:
-        with urllib.request.urlopen(req, timeout=180) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        return f"⚠ VEZILKA одговори со грешка {e.code}: {e.read().decode('utf-8', 'ignore')[:300]}"
-    except urllib.error.URLError as e:
-        return f"⚠ Не можам да стигнам до VEZILKA: {e.reason}"
-    return (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip() or "⚠ Празен одговор."
+        return None, f"VEZILKA одговори со грешка {e.code}: {e.read().decode('utf-8', 'ignore')[:300]}"
+    except (urllib.error.URLError, TimeoutError) as e:
+        return None, f"Не можам да стигнам до VEZILKA: {getattr(e, 'reason', e)}"
+    text = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+    return (text, None) if text else (None, "VEZILKA врати празен одговор.")
+
+
+def extract_json(text):
+    """JSON од одговор на модел: цел текст, ```json блок, или првиот { … } / [ … ]."""
+    if not text:
+        return None
+    t = text.strip()
+    if "```" in t:
+        parts = t.split("```")
+        for p in parts[1::2]:
+            p = p[4:] if p.lower().startswith("json") else p
+            try:
+                return json.loads(p.strip())
+            except ValueError:
+                pass
+    try:
+        return json.loads(t)
+    except ValueError:
+        pass
+    for open_, close in (("{", "}"), ("[", "]")):
+        a, b = t.find(open_), t.rfind(close)
+        if a != -1 and b > a:
+            try:
+                return json.loads(t[a:b + 1])
+            except ValueError:
+                continue
+    return None
 
 
 JOBS = Jobs()

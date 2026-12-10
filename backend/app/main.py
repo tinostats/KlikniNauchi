@@ -12,8 +12,9 @@ from pathlib import Path
 from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from starlette.concurrency import run_in_threadpool
 
-from . import config, repo, study
+from . import analysis, config, repo, speech, study
 from .db import connect, migrate
 from .providers import JOBS
 
@@ -239,6 +240,52 @@ def exam(ext_id: str, conn=Depends(get_conn)):
     return d
 
 
+@app.post("/api/subjects/new")
+def subject_new(body: dict = Body(...), conn=Depends(get_conn)):
+    slug = study.create_subject(conn, U, body.get("title"))
+    if not slug:
+        raise HTTPException(400, "внеси име на предметот")
+    return {"slug": slug}
+
+
+@app.post("/api/subjects/{slug}/upload")
+async def subject_upload(slug: str, request: Request, name: str = ""):
+    """Материјал за нов предмет: телото е самиот фајл (без multipart), се пишува на диск во делови."""
+    import os
+    import tempfile
+    limit = 2 * 1024 ** 3
+    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=config.DATA_DIR, prefix=".upload-")
+    size = 0
+    try:
+        with os.fdopen(fd, "wb") as f:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > limit:
+                    raise HTTPException(413, "фајлот е преголем (над 2 GB)")
+                f.write(chunk)
+        conn = connect()
+        try:
+            got = study.add_material(conn, slug, name, lambda target: os.replace(tmp, target))
+            conn.commit()
+        finally:
+            conn.close()
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    if not got:
+        raise HTTPException(400, "овој вид фајл не се прифаќа (PDF, слики, презентации, снимки)")
+    return {"path": got[0], "kind": got[1], "bytes": size}
+
+
+@app.get("/api/analysis")
+def analysis_page(conn=Depends(get_conn)):
+    d = analysis.analyze(conn, U)
+    if not d:
+        raise HTTPException(404, "нема отворен предмет")
+    return JSONResponse(d, headers={"Cache-Control": "no-store"})
+
+
 @app.post("/api/upload")
 async def upload(request: Request, exam: str = "", name: str = ""):
     body = await request.body()
@@ -250,6 +297,42 @@ async def upload(request: Request, exam: str = "", name: str = ""):
     if not saved:
         raise HTTPException(400, "лошо прикачување")
     return {"name": saved}
+
+
+# ─────────────────────────────────────────────────────────────── усно испрашување (говор)
+
+@app.post("/api/asr")
+async def asr(request: Request, exam: str = "", n: str = ""):
+    """Снимка од микрофонот (тело на барањето) → текст. Со exam и n снимката се чува кон одговорот."""
+    body = await request.body()
+    if not body:
+        raise HTTPException(400, "празна снимка")
+    if len(body) > 60 * 1024 * 1024:
+        raise HTTPException(413, "снимката е преголема")
+    text, engine, err, name = await run_in_threadpool(study.oral_upload, U, body, request.headers.get("content-type"), exam, n)
+    if err:
+        raise HTTPException(503, err)
+    return {"text": text, "engine": engine, "audio": name}
+
+
+@app.post("/api/tts")
+async def tts(body: dict = Body(...)):
+    """Текст (Markdown со формули) → аудио. Ако нема глас на серверот: 404 со текстот за гласот на прелистувачот."""
+    audio, ctype, info = await run_in_threadpool(speech.synth, str(body.get("text") or "")[:4000])
+    if audio is None:
+        return JSONResponse({"text": info}, status_code=404)
+    return Response(audio, media_type=ctype, headers={"X-Engine": speech.quote_header(info), "Cache-Control": "no-store"})
+
+
+@app.get("/api/speech")
+def speech_status():
+    return speech.status()
+
+
+@app.post("/api/speech/warm", status_code=204)
+def speech_warm():
+    speech.warm()
+    return Response(status_code=204)
 
 
 @app.get("/p/{ext_id}", response_class=HTMLResponse)
@@ -305,3 +388,13 @@ def material_by_path(path: str, conn=Depends(get_conn)):
             "<meta charset=utf-8><body style='font:15px system-ui;padding:40px;background:#0e1014;color:#e8eaf0'>"
             "Овој извор не е достапен како датотека (не е во материјалите или не е јавен).</body>", status_code=404)
     return FileResponse(p, filename=p.name, content_disposition_type="inline")
+
+
+@app.get("/katex/{rel:path}")
+def katex(rel: str):
+    """KaTeX без интернет: од папката на PdfCraft (или KATEX_DIR). Ако го нема, страницата сама зема од CDN."""
+    base = config.KATEX_DIR.resolve()
+    p = (base / rel).resolve()
+    if base not in p.parents or not p.is_file():
+        raise HTTPException(404, "нема")
+    return FileResponse(p)
