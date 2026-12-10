@@ -402,6 +402,30 @@ _ESPEAK = shutil.which("espeak-ng") or shutil.which("espeak")
 _MMS_FAIL = [0.0]
 
 
+_EDGE_FAIL = [0.0]
+
+
+def edge_ok():
+    import importlib.util
+    return config.EDGE_TTS_VOICE.lower() != "off" and importlib.util.find_spec("edge_tts") is not None
+
+
+def edge_tts(text, out):
+    """Природен македонски глас (Марија) преку edge-tts. Без интернет паѓа, па 10 минути не се обидува."""
+    if not edge_ok() or time.time() - _EDGE_FAIL[0] < 600:
+        return False
+    try:
+        subprocess.run([sys.executable, "-m", "edge_tts", "--voice", config.EDGE_TTS_VOICE, "--rate=-5%",
+                        "--text", text, "--write-media", str(out)], capture_output=True, timeout=60)
+    except Exception:
+        pass
+    if out.exists() and out.stat().st_size > 1000:
+        return True
+    out.unlink(missing_ok=True)
+    _EDGE_FAIL[0] = time.time()
+    return False
+
+
 def synth(md):
     """Прашање (Markdown) → (аудио bytes, content-type, мотор) или (None, None, текст за прелистувачот)."""
     text = speech_text(md)
@@ -417,6 +441,11 @@ def synth(md):
         if audio:
             (cache / (key + (".mp3" if "mpeg" in (ctype or "") else ".wav"))).write_bytes(audio)
             return audio, ctype, "VEZILKA API"
+    edge = cache / "edge"                    # посебно, за да не го засени гласот на VEZILKA кога ќе се приклучи
+    edge.mkdir(exist_ok=True)
+    f = edge / (key + ".mp3")
+    if f.exists() or edge_tts(text, f):
+        return f.read_bytes(), "audio/mpeg", "Марија (edge-tts)"
     if TTS_MODEL and TTS_MODEL.lower() != "off" and time.time() - _MMS_FAIL[0] > 600:
         out = cache / (key + ".wav")
         msg, err = TTS.call("tts", timeout=300, text=text, out=str(out))
@@ -443,7 +472,7 @@ def quote_header(v):
 def status():
     py, torch_ok = find_python()
     return {"python": py, "torch": torch_ok, "asr": {"vezilka": bool(config.VEZILKA_ASR_URL), **ASR.status()},
-            "tts": {"vezilka": bool(config.VEZILKA_TTS_URL), "espeak": bool(_ESPEAK), **TTS.status()}}
+            "tts": {"vezilka": bool(config.VEZILKA_TTS_URL), "espeak": bool(_ESPEAK), "edge": edge_ok(), **TTS.status()}}
 
 
 def warm():

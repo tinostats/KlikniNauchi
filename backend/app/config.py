@@ -43,6 +43,8 @@ VEZILKA_ASR_MODEL = os.environ.get("VEZILKA_ASR_MODEL", "")
 VEZILKA_TTS_URL = os.environ.get("VEZILKA_TTS_URL", "")    # на пр. {base}/audio/speech
 VEZILKA_TTS_MODEL = os.environ.get("VEZILKA_TTS_MODEL", "")
 VEZILKA_TTS_VOICE = os.environ.get("VEZILKA_TTS_VOICE", "")
+# Резервен природен глас (Microsoft Edge, неофицијално преку пакетот edge-tts, бара интернет): „off“ за исклучување
+EDGE_TTS_VOICE = os.environ.get("EDGE_TTS_VOICE", "mk-MK-MarijaNeural")
 # Локален говор во текст: python со faster-whisper (и по можност torch+peft за VEZILKA Whisper).
 ASR_PYTHON = os.environ.get("ASR_PYTHON", "")
 ASR_MODEL = os.environ.get("ASR_MODEL", "")                # празно: VEZILKA Whisper ако може, инаку large-v3-turbo
