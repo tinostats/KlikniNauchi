@@ -62,7 +62,8 @@ class TranscribeQueue:
             try:
                 err = self._one(sid, num)
             except Exception as e:                    # noqa: BLE001
-                err = f"{type(e).__name__}: {e}"
+                print(f"транскрипт {num}: {type(e).__name__}: {e}", flush=True)
+                err = "транскрибирањето не успеа. Деталите се во терминалот на серверот."
             if err and err != "Запрено.":
                 with self.lock:
                     self.errors[sid] = f"Предавање {num}: {err}"
@@ -82,11 +83,11 @@ class TranscribeQueue:
             path = safe_abs(subj, r[0])
             if not path:
                 return f"не ја најдов снимката {r[0]}"
-        else:                                         # YouTube: само звукот, за транскрипт
+        else:                                         # од линк: само звукот, за транскрипт
             from . import youtube
             vid = youtube.video_id(r[3])
             if not vid:
-                return "не е YouTube линк"
+                return "не е линк од YouTube или BigBlueButton"
             with self.lock:
                 if self.cur:
                     self.cur["phase"] = "download"

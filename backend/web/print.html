@@ -52,7 +52,7 @@ footer span:last-child{margin-left:auto}
 </style>
 </head>
 <body>
-<div class="bar"><b id="bt">Тест</b><span class="grow"></span><span class="hint">За PDF: во дијалогот избери „Save as PDF“ (Зачувај како PDF).</span><button onclick="window.print()">🖨 Печати</button></div>
+<div class="bar"><b id="bt">Тест</b><span class="grow"></span><span class="hint">За PDF: во дијалогот избери „Зачувај како PDF“.</span><button onclick="window.print()">🖨 Печати</button></div>
 <div id="out"><div class="sheet"><p class="note">Се вчитува…</p></div></div>
 <script>
 const Q = new URLSearchParams(location.search), TOKEN = Q.get("t") || "", WHAT = Q.get("what") || "test";
@@ -92,10 +92,10 @@ function head(e, kind) {
   return `<header><div class="kind">${kind}</div><h1>${esc(e.title || "Колоквиум")}</h1><div class="meta">${esc(meta)}</div>
     ${kind === "Тест" ? `<div class="who"><span>Име и презиме:</span><span class="s">Индекс:</span><span class="s">Датум:</span></div>` : ""}</header>`;
 }
-const foot = (e, kind) => `<footer><span>${esc(e.title || "")} — ${kind.toLowerCase()}</span><span>Study · PdfCraft</span></footer>`;
+const foot = (e, kind) => `<footer><span>${esc(e.title || "")} — ${kind.toLowerCase()}</span><span>Кликни Научи</span></footer>`;
 function testSheet(e) {
   const tasks = (e.tasks || []).map(t => `<div class="task"><h2>Задача ${esc(t.n)}${pts(t.points)}</h2>${md(t.text)}</div>`).join("");
-  return `<div class="sheet">${head(e, "Тест")}${tasks || `<p class="note">${e.source ? `Тестот е минат испит: ${esc(e.source)}. Отвори го и испечати го од PdfCraft.` : "Тестот уште нема задачи."}</p>`}${foot(e, "Тест")}</div>`;
+  return `<div class="sheet">${head(e, "Тест")}${tasks || `<p class="note">${e.source ? `Тестот е минат испит: ${esc(e.source)}. Отвори го и испечати го од таму.` : "Тестот уште нема задачи."}</p>`}${foot(e, "Тест")}</div>`;
 }
 function keySheet(e, key) {
   const by = {}; (e.tasks || []).forEach(t => by[String(t.n)] = t);
@@ -107,7 +107,7 @@ function keySheet(e, key) {
       ${k.solution ? `<div class="lab">Решение</div><div class="sol">${md(k.solution)}</div>` : ""}
       ${k.scoring ? `<div class="lab">Бодување</div><div class="sol">${md(k.scoring)}</div>` : ""}</div>`;
   }).join("");
-  return `<div class="sheet">${head(e, "Клуч со решенија")}${tasks || `<p class="note">Овој тест уште нема клуч. Во Study → Колоквиум кликни „Направи клуч“.</p>`}${foot(e, "Клуч")}</div>`;
+  return `<div class="sheet">${head(e, "Клуч со решенија")}${tasks || `<p class="note">Овој тест уште нема клуч. Во Кликни Научи, кај тестот, кликни „Направи клуч“.</p>`}${foot(e, "Клуч")}</div>`;
 }
 function typeset(el, then) {
   if (window.renderMathInElement) {
@@ -119,13 +119,13 @@ function typeset(el, then) {
   const out = document.getElementById("out");
   let d = null;
   try { const r = await fetch(`/api/exam/${encodeURIComponent(ID)}`, {headers: {"X-Token": TOKEN}}); d = r.ok ? await r.json() : null; } catch (e) {}
-  if (!d || !d.exam || !d.exam.id) { out.innerHTML = `<div class="sheet"><p class="note">Тестот не е најден. Дали PdfCraft е отворен?</p></div>`; document.title = "ready"; return; }
+  if (!d || !d.exam || !d.exam.id) { out.innerHTML = `<div class="sheet"><p class="note">Тестот не е најден. Дали е отворен Кликни Научи?</p></div>`; document.title = "Тест"; return; }
   const e = d.exam, name = WHAT === "key" ? "Клуч" : WHAT === "both" ? "Тест и клуч" : "Тест";
   out.innerHTML = (WHAT !== "key" ? testSheet(e) : "") + (WHAT !== "test" ? keySheet(e, d.key) : "");
   document.getElementById("bt").textContent = `${name} · ${e.title || ""}`;
   typeset(out, async () => {
     try { await document.fonts.ready; } catch (err) {}
-    document.title = `${e.title || "Kolokvium"} - ${name}`;
+    document.title = `${e.title || "Колоквиум"} - ${name}`;
     document.body.dataset.ready = "1";
     if (Q.get("auto")) setTimeout(() => window.print(), 250);
   });

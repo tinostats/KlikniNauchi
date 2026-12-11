@@ -14,8 +14,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import analysis, config, repo, speech, study
-from .db import connect, migrate
+from . import analysis, auth, coding, config, repo, speech, store, study
+from .db import connect, migrate, session
 from .providers import JOBS
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -30,7 +30,22 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="Кликни Научи API", version="0.3", lifespan=lifespan)
+PUBLIC = {"/", "/api/health", "/api/state", "/api/store", "/api/login", "/api/register", "/api/logout"}
+
+
+def user_id(request: Request):
+    """Кој е најавен (None само за PUBLIC). Важи за сите патеки на апликацијата: без најава 401, туѓ предмет 404."""
+    with session() as conn:
+        uid = auth.session_user(conn, request.cookies.get(auth.COOKIE))
+        if uid is not None:
+            repo.check_owner(conn, uid, request.path_params)
+        elif request.url.path not in PUBLIC and not request.url.path.startswith("/katex/") \
+                and not (request.method == "GET" and request.url.path.startswith("/api/store/")):
+            raise HTTPException(401, "Најави се за да го користиш ова.")
+    return uid
+
+
+app = FastAPI(title="Кликни Научи API", version="0.3", lifespan=lifespan, dependencies=[Depends(user_id)])
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -54,9 +69,6 @@ async def _forbidden(_, exc):
     return JSONResponse({"detail": str(exc), "citation": exc.citation}, status_code=403)
 
 
-U = config.USER_ID
-
-
 # ─────────────────────────────────────────────────────────────── општо
 
 @app.get("/api/health")
@@ -66,12 +78,12 @@ def health():
 
 
 @app.get("/api/me")
-def me(conn=Depends(get_conn)):
+def me(conn=Depends(get_conn), U=Depends(user_id)):
     return repo.get_user(conn, U)
 
 
 @app.patch("/api/me")
-def update_me(fields: dict = Body(...), conn=Depends(get_conn)):
+def update_me(fields: dict = Body(...), conn=Depends(get_conn), U=Depends(user_id)):
     if "provider" in fields and fields["provider"] not in ("vezilka", "claude"):
         raise HTTPException(400, "provider: vezilka или claude")
     if "level" in fields and fields["level"] not in ("faculty", "high", "primary"):
@@ -79,15 +91,52 @@ def update_me(fields: dict = Body(...), conn=Depends(get_conn)):
     return repo.update_user(conn, U, fields)
 
 
+# ─────────────────────────────────────────────────────────────── најава
+
+def _enter(conn, uid, request, response):
+    token = auth.open_session(conn, uid)
+    conn.commit()                  # get_conn запишува дури по одговорот, а прозорецот веднаш бара /api/state
+    response.set_cookie(auth.COOKIE, token, max_age=auth.MAX_AGE, httponly=True, samesite="lax",
+                        secure=request.url.scheme == "https")
+
+
+@app.post("/api/register", status_code=204)
+def register(request: Request, response: Response, body: dict = Body(...), conn=Depends(get_conn)):
+    try:
+        uid = auth.register(conn, body.get("username"), body.get("email"), body.get("password"))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    _enter(conn, uid, request, response)
+
+
+@app.post("/api/login", status_code=204)
+def login(request: Request, response: Response, body: dict = Body(...), conn=Depends(get_conn)):
+    uid = auth.login(conn, body.get("username"), body.get("password"))
+    if uid is None:
+        raise HTTPException(401, "Погрешно корисничко име или лозинка.")
+    _enter(conn, uid, request, response)
+
+
+@app.post("/api/logout", status_code=204)
+def logout(request: Request, response: Response, conn=Depends(get_conn), U=Depends(user_id)):
+    if U is not None:
+        ctx = study.Ctx(conn, U)
+        if (ctx.u.get("activity") or {}).get("kind") in ("study", "practice"):
+            study.set_activity(ctx, None)      # тајмерот да не брои додека никој не е најавен
+        auth.close_session(conn, request.cookies.get(auth.COOKIE))
+        conn.commit()
+    response.delete_cookie(auth.COOKIE)
+
+
 # ─────────────────────────────────────────────────────────────── предмети
 
 @app.get("/api/subjects")
-def subjects(conn=Depends(get_conn)):
+def subjects(conn=Depends(get_conn), U=Depends(user_id)):
     return repo.list_subjects(conn, U)
 
 
 @app.get("/api/subjects/{slug}")
-def subject(slug: str, conn=Depends(get_conn)):
+def subject(slug: str, conn=Depends(get_conn), U=Depends(user_id)):
     return repo.get_subject(conn, slug, U)
 
 
@@ -102,7 +151,7 @@ def topics(slug: str, conn=Depends(get_conn)):
 
 
 @app.get("/api/subjects/{slug}/lessons")
-def lessons(slug: str, conn=Depends(get_conn)):
+def lessons(slug: str, conn=Depends(get_conn), U=Depends(user_id)):
     return repo.list_lessons(conn, slug, U)
 
 
@@ -111,9 +160,13 @@ def modules(slug: str, conn=Depends(get_conn)):
     return repo.list_modules(conn, slug)
 
 
+# Модулот може да е од друг корисник (Store): и отворен на цел екран нема пристап до сметката на најавениот.
+MODULE_HEADERS = {"Content-Security-Policy": "sandbox allow-scripts allow-popups"}
+
+
 @app.get("/api/subjects/{slug}/modules/{name}", response_class=HTMLResponse)
 def module_html(slug: str, name: str, conn=Depends(get_conn)):
-    return HTMLResponse(repo.get_module_html(conn, slug, name))
+    return HTMLResponse(repo.get_module_html(conn, slug, name), headers=MODULE_HEADERS)
 
 
 @app.get("/api/subjects/{slug}/materials")
@@ -137,45 +190,105 @@ def lecture_video(slug: str, num: str, conn=Depends(get_conn)):
 
 
 @app.get("/api/subjects/{slug}/tests")
-def tests(slug: str, conn=Depends(get_conn)):
+def tests(slug: str, conn=Depends(get_conn), U=Depends(user_id)):
     return repo.list_tests(conn, slug, U)
 
 
 @app.get("/api/subjects/{slug}/mistakes")
-def mistakes(slug: str, conn=Depends(get_conn)):
+def mistakes(slug: str, conn=Depends(get_conn), U=Depends(user_id)):
     return repo.list_mistakes(conn, slug, U)
 
 
 @app.get("/api/subjects/{slug}/srs")
-def srs(slug: str, due: bool = False, conn=Depends(get_conn)):
+def srs(slug: str, due: bool = False, conn=Depends(get_conn), U=Depends(user_id)):
     return repo.list_srs(conn, slug, U, due_only=due)
 
 
 @app.get("/api/subjects/{slug}/stats")
-def stats(slug: str, days: int = 60, conn=Depends(get_conn)):
+def stats(slug: str, days: int = 60, conn=Depends(get_conn), U=Depends(user_id)):
     return repo.study_stats(conn, slug, U, days)
 
 
 # ─────────────────────────────────────────────────────────────── лекции
 
 @app.get("/api/lessons/{lesson_id}")
-def lesson(lesson_id: int, conn=Depends(get_conn)):
+def lesson(lesson_id: int, conn=Depends(get_conn), U=Depends(user_id)):
     return repo.get_lesson(conn, lesson_id, U)
 
 
 @app.put("/api/lessons/{lesson_id}/steps/{idx}/done")
-def step_done(lesson_id: int, idx: int, conn=Depends(get_conn)):
+def step_done(lesson_id: int, idx: int, conn=Depends(get_conn), U=Depends(user_id)):
     return repo.mark_step(conn, lesson_id, idx, U, done=True)
 
 
 @app.delete("/api/lessons/{lesson_id}/steps/{idx}/done")
-def step_undone(lesson_id: int, idx: int, conn=Depends(get_conn)):
+def step_undone(lesson_id: int, idx: int, conn=Depends(get_conn), U=Depends(user_id)):
     return repo.mark_step(conn, lesson_id, idx, U, done=False)
 
 
 @app.put("/api/lessons/{lesson_id}/cursor")
 def cursor(lesson_id: int, body: dict = Body(...), conn=Depends(get_conn)):
     return repo.set_cursor(conn, lesson_id, int(body.get("part", 0)), int(body.get("step", 0)))
+
+
+# ─────────────────────────────────────────────────────────────── Store
+
+@app.get("/api/store")
+def store_list(conn=Depends(get_conn), U=Depends(user_id)):
+    return JSONResponse(store.listing(conn, U), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/store/{store_id}")
+def store_inside(store_id: str, conn=Depends(get_conn)):
+    out = store.inside(conn, store_id)
+    if not out:
+        raise HTTPException(404, "Ова повеќе го нема во „Пребарај“.")
+    return out
+
+
+@app.get("/api/lessons/{lesson_id}/publish")
+def publish_preview(lesson_id: int, conn=Depends(get_conn)):
+    return store.preview(conn, lesson_id)
+
+
+@app.put("/api/lessons/{lesson_id}/publish", status_code=204)
+def publish(lesson_id: int, body: dict = Body(...), conn=Depends(get_conn)):
+    if not store.publish(conn, lesson_id, body.get("title"), body.get("about")):
+        raise HTTPException(400, "Внеси име на лекцијата.")
+    conn.commit()                  # прозорецот веднаш бара /api/state
+
+
+@app.delete("/api/lessons/{lesson_id}/publish", status_code=204)
+def unpublish(lesson_id: int, conn=Depends(get_conn)):
+    store.withdraw(conn, lesson_id)
+    conn.commit()
+
+
+@app.get("/api/subjects/{slug}/publish")
+def publish_subject_preview(slug: str, conn=Depends(get_conn)):
+    return store.preview(conn, slug, "subjects")
+
+
+@app.put("/api/subjects/{slug}/publish", status_code=204)
+def publish_subject(slug: str, body: dict = Body(...), conn=Depends(get_conn)):
+    if not store.publish(conn, slug, body.get("title"), body.get("about"), "subjects"):
+        raise HTTPException(400, "Внеси име на предметот.")
+    conn.commit()
+
+
+@app.delete("/api/subjects/{slug}/publish", status_code=204)
+def unpublish_subject(slug: str, conn=Depends(get_conn)):
+    store.withdraw(conn, slug, "subjects")
+    conn.commit()
+
+
+@app.post("/api/store/{store_id}/take")
+def store_take(store_id: str, conn=Depends(get_conn), U=Depends(user_id)):
+    slug = store.take(conn, U, store_id)
+    if not slug:
+        raise HTTPException(404, "Ова повеќе го нема во „Пребарај“.")
+    conn.commit()                  # прозорецот веднаш бара /api/state
+    return {"slug": slug}
 
 
 # ─────────────────────────────────────────────────────────────── материјали, тестови
@@ -192,19 +305,19 @@ def test(test_id: int, key: bool = False, conn=Depends(get_conn)):
 
 
 @app.get("/api/tests/{test_id}/attempts")
-def attempts(test_id: int, conn=Depends(get_conn)):
+def attempts(test_id: int, conn=Depends(get_conn), U=Depends(user_id)):
     return repo.list_attempts(conn, test_id, U)
 
 
 @app.get("/api/attempts/{attempt_id}")
-def attempt(attempt_id: int, conn=Depends(get_conn)):
+def attempt(attempt_id: int, conn=Depends(get_conn), U=Depends(user_id)):
     return repo.get_attempt(conn, attempt_id, U)
 
 
 # ─────────────────────────────────────────────────────────────── настани
 
 @app.post("/api/events")
-def event(ev: dict = Body(...), conn=Depends(get_conn)):
+def event(ev: dict = Body(...), conn=Depends(get_conn), U=Depends(user_id)):
     try:
         return repo.add_event(conn, U, ev)
     except ValueError as e:
@@ -223,19 +336,23 @@ def companion_page():
 
 
 @app.get("/api/state")
-def state(conn=Depends(get_conn)):
-    data = study.snapshot(conn, U, JOBS.get(U))
+def state(conn=Depends(get_conn), U=Depends(user_id)):
+    if U is None:
+        data = {"v": 1, "web": True, "guest": True, "login_first": config.LOGIN_FIRST, "now": study.now(), "tz": study.local_tz(),
+                "subjects": [], "user": {}}
+    else:
+        data = study.snapshot(conn, U, JOBS.get(U))
     return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/cmd", status_code=204)
-def cmd(body: dict = Body(...), conn=Depends(get_conn)):
+def cmd(body: dict = Body(...), conn=Depends(get_conn), U=Depends(user_id)):
     study.command(conn, U, body, JOBS)
     return Response(status_code=204)
 
 
 @app.get("/api/exam/{ext_id}")
-def exam(ext_id: str, conn=Depends(get_conn)):
+def exam(ext_id: str, conn=Depends(get_conn), U=Depends(user_id)):
     d = study.exam_detail(conn, U, ext_id)
     if not d:
         raise HTTPException(404, "нема таков колоквиум")
@@ -243,7 +360,7 @@ def exam(ext_id: str, conn=Depends(get_conn)):
 
 
 @app.post("/api/subjects/new")
-def subject_new(body: dict = Body(...), conn=Depends(get_conn)):
+def subject_new(body: dict = Body(...), conn=Depends(get_conn), U=Depends(user_id)):
     slug = study.create_subject(conn, U, body.get("title"), body.get("level"), body.get("grade"))
     if not slug:
         raise HTTPException(400, "внеси име на предметот")
@@ -280,8 +397,27 @@ async def subject_upload(slug: str, request: Request, name: str = "", kind: str 
     return {"path": got[0], "kind": got[1], "bytes": size}
 
 
+@app.post("/api/code/run")
+def code_run(body: dict = Body(...), conn=Depends(get_conn), U=Depends(user_id)):
+    """Кодот за задачата од чекорот `step` на активната лекција: едно компајлирање, 2 видливи + 1 скриен тест."""
+    ctx, step, code = study.Ctx(conn, U), body.get("step"), str(body.get("code") or "")
+    script = ctx.script
+    st = study.step_at(script, step) if script and isinstance(step, int) else None
+    if not st or not st["code"]:
+        raise HTTPException(404, "овој чекор нема задача со код")
+    if not code.strip() or len(code) > coding.MAX_CODE:
+        raise HTTPException(400, "Напиши код." if not code.strip() else "Кодот е предолг.")
+    try:
+        out = coding.check(st["code"], code)
+        if "tests" in out:         # грешка при компајлирање не е погрешен одговор
+            study.count_answer(conn, ctx.lesson, step, "", all(t["ok"] for t in out["tests"]))
+        return out
+    except coding.UNAVAILABLE:
+        raise HTTPException(502, "Сервисите за компајлирање (godbolt.org и wandbox.org) не одговараат. Провери го интернетот и обиди се пак.")
+
+
 @app.get("/api/materials")
-def materials_page(conn=Depends(get_conn)):
+def materials_page(conn=Depends(get_conn), U=Depends(user_id)):
     d = study.materials_list(conn, U)
     if d is None:
         raise HTTPException(404, "нема отворен предмет")
@@ -298,7 +434,7 @@ async def youtube_list(body: dict = Body(...)):
 
 
 @app.post("/api/youtube/import")
-def youtube_import(body: dict = Body(...), conn=Depends(get_conn)):
+def youtube_import(body: dict = Body(...), conn=Depends(get_conn), U=Depends(user_id)):
     from . import youtube
     subj = study.current_subject(conn, study.user(conn, U))
     if not subj:
@@ -309,7 +445,7 @@ def youtube_import(body: dict = Body(...), conn=Depends(get_conn)):
 
 
 @app.get("/api/analysis")
-def analysis_page(conn=Depends(get_conn)):
+def analysis_page(conn=Depends(get_conn), U=Depends(user_id)):
     d = analysis.analyze(conn, U)
     if not d:
         raise HTTPException(404, "нема отворен предмет")
@@ -317,7 +453,7 @@ def analysis_page(conn=Depends(get_conn)):
 
 
 @app.post("/api/upload")
-async def upload(request: Request, exam: str = "", name: str = ""):
+async def upload(request: Request, exam: str = "", name: str = "", U=Depends(user_id)):
     body = await request.body()
     conn = connect()
     try:
@@ -332,7 +468,7 @@ async def upload(request: Request, exam: str = "", name: str = ""):
 # ─────────────────────────────────────────────────────────────── усно испрашување (говор)
 
 @app.post("/api/asr")
-async def asr(request: Request, exam: str = "", n: str = ""):
+async def asr(request: Request, exam: str = "", n: str = "", U=Depends(user_id)):
     """Снимка од микрофонот (тело на барањето) → текст. Со exam и n снимката се чува кон одговорот."""
     body = await request.body()
     if not body:
@@ -377,15 +513,15 @@ def print_pdf(ext_id: str):
 
 
 @app.get("/m/{name:path}", response_class=HTMLResponse)
-def module_page(name: str, conn=Depends(get_conn)):
+def module_page(name: str, conn=Depends(get_conn), U=Depends(user_id)):
     html = study.module_html(conn, U, name)
     if html is None:
         raise HTTPException(404, "нема таков модул")
-    return HTMLResponse(html)
+    return HTMLResponse(html, headers=MODULE_HEADERS)
 
 
 @app.get("/v/{num}")
-def video(num: str, conn=Depends(get_conn)):
+def video(num: str, conn=Depends(get_conn), U=Depends(user_id)):
     p = study.lecture_path(conn, U, num)
     if not p:
         raise HTTPException(404, "нема видео")
@@ -393,7 +529,7 @@ def video(num: str, conn=Depends(get_conn)):
 
 
 @app.get("/t/{num}")
-def transcript(num: str, conn=Depends(get_conn)):
+def transcript(num: str, conn=Depends(get_conn), U=Depends(user_id)):
     t = study.transcript(conn, U, num)
     if not t:
         raise HTTPException(404, "нема транскрипт")
@@ -401,7 +537,7 @@ def transcript(num: str, conn=Depends(get_conn)):
 
 
 @app.get("/x/{ext_id}/{name}")
-def answer(ext_id: str, name: str, conn=Depends(get_conn)):
+def answer(ext_id: str, name: str, conn=Depends(get_conn), U=Depends(user_id)):
     subj = study.current_subject(conn, study.user(conn, U))
     p = study.answer_file(subj, ext_id, name) if subj else None
     if not p:
@@ -410,7 +546,7 @@ def answer(ext_id: str, name: str, conn=Depends(get_conn)):
 
 
 @app.get("/f")
-def material_by_path(path: str, conn=Depends(get_conn)):
+def material_by_path(path: str, conn=Depends(get_conn), U=Depends(user_id)):
     """PDF од материјалите (копчињата „📄 … стр. N“): се отвора во нов таб, на страницата од #page=N."""
     p = study.material_path(conn, U, path)
     if not p:

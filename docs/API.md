@@ -3,7 +3,8 @@
 Серверот е на `http://localhost:8000`. Сите патеки почнуваат со `/api`. Одговорите се JSON, освен модулите (HTML) и датотеките.
 Живата документација со можност за пробување е на `http://localhost:8000/docs`.
 
-Демото има еден корисник, па нема најава. Предметите се бараат по `slug`:
+Сите патеки бараат најава (колаче `kn_session`, 30 дена), освен `/`, `/katex/…`, `/api/health`, `/api/state` и најавата; без неа одговорот е `401`.
+Секој корисник ги гледа само своите предмети; туѓите враќаат `404`. Предметите се бараат по `slug`:
 `verojatnost-i-statistika`, `metrichki-prostori`, `finansiska-matematika`.
 
 Грешки: `404 {"detail": "..."}`; `403 {"detail": "...", "citation": "книга X"}` кога материјалот не е јавен (тогаш покажи го цитатот наместо линк).
@@ -12,11 +13,14 @@
 
 | Метод | Патека | Враќа |
 | --- | --- | --- |
+| POST | `/api/register` | тело `{username, email, password}`: нова сметка и најава → `204` + колаче; `400 {detail}` ако името е зафатено, е-поштата не е исправна или лозинката е под 8 знаци. Е-поштата само се чува. Првата сметка го презема корисникот од увозот, со неговите предмети |
+| POST | `/api/login` | тело `{username, password}` → `204` + колаче, или `401 {detail}` |
+| POST | `/api/logout` | одјава; го запира тајмерот „Учам“ / „Задачи“ |
 | GET | `/api/health` | `{ok, provider, vezilka_configured}` |
 | GET | `/api/me` | `{id, name, level, consent_analytics, provider}` |
 | PATCH | `/api/me` | тело: било кое од `level` (faculty/high/primary), `provider` (vezilka/claude), `consent_analytics` (0/1), `name` |
 
-## Library и предмет
+## Теми и предмет
 
 | Метод | Патека | Враќа |
 | --- | --- | --- |
@@ -91,9 +95,17 @@
 
 | Патека | Што |
 |---|---|
-| `GET /api/state` | целата состојба за прозорецот (се повикува на ~700 ms) |
-| `POST /api/cmd` | команда `{cmd, …}`: `goto`, `next`, `prev`, `tick`, `start`, `stop`, `activity`, `settings`, `subject`, `lesson`, `toc`, `ask`, `quick`, `exam_mock` (`type`, `topics`, `topic`, `oral`), `exam_past`, `exam_begin`, `exam_oral_answer` (`id`, `n`, `transcript`), `exam_submit`, `exam_review`, `exam_key`, `exam_delete`, `rate_step`, `rate_card`, `card_delete`, `archive_*`, `set_aside`, `chat_clear`, `job_stop`, `job_continue` |
+| `GET /api/state` | целата состојба за прозорецот (се повикува на ~700 ms); без најава само `{guest: true, login_first, …}` |
+| `POST /api/cmd` | команда `{cmd, …}`: `goto`, `next`, `prev`, `tick`, `start`, `stop`, `activity`, `settings`, `subject`, `lesson`, `toc`, `ask`, `quick`, `exam_mock` (`type`, `topics`, `topic`, `oral`), `exam_past`, `exam_begin`, `exam_oral_answer` (`id`, `n`, `transcript`), `exam_submit`, `exam_review`, `exam_key`, `exam_delete`, `answer` (`index`, `question`, `right`: одговор во квизот од модулот; за јавна лекција процентот точни се гледа на прашањето, а за задача со код е во `code.rate`), `rate_step`, `rate_card`, `card_delete`, `archive_*`, `set_aside`, `chat_clear`, `job_stop`, `job_continue` |
 | `GET /api/exam/{id}` | колоквиум: задачи, клуч, ривју, прикачени решенија, `oral` = `[{n, transcript, audio}]` |
+| `GET /api/store` | објавеното (и без најава) → `{libraries: [{id, title, about, at, lessons: [име], steps, lectures, files, level, grade, author, mine, have}], lessons: [{id, title, about, at, parts, steps, tasks, modules, subject, level, grade, author, mine, have}]}` |
+| `GET /api/store/{id}` | што има внатре (и без најава) → `{lessons: [{title, parts: [{title, steps: [{title, kind}]}]}], files: [фајл], lectures: [име]}` |
+| `GET /api/lessons/{id}/publish` | за прозорецот „Објави во „Пребарај““ → `{title, about, author, published, shared: [фајл], hidden: [фајл]}` |
+| `PUT /api/lessons/{id}/publish` `{title, about}` | објави ја својата лекција, или смени ѝ име и опис (земена од друг → 403) |
+| `DELETE /api/lessons/{id}/publish` | повлечи ја од „Пребарај“; копиите остануваат |
+| `GET`, `PUT`, `DELETE /api/subjects/{slug}/publish` | истото за цел предмет; `GET` враќа и `lessons: [име]` |
+| `POST /api/store/{id}/take` | копија на лекцијата, или на сите лекции, содржината и програмата од предметот, со јавните материјали → `{slug}` на предметот кај најавениот; своја или веќе земена само се отвора |
+| `POST /api/code/run` `{step, code}` | задача со код од активната лекција: едно компајлирање (godbolt.org, резерва wandbox.org), 3 теста → `{tests: [{ok, timeout, crash, got, stderr}]}` (за скриениот само `hidden` и дали поминал) или `{error}` од компајлерот |
 | `POST /api/upload?exam=&name=` | слика/PDF од решение (телото е фајлот) |
 | `POST /api/asr?exam=&n=` | снимка од микрофонот (webm/ogg/wav во телото) → `{text, engine, audio}`; со `exam`/`n` се чува кон одговорот |
 | `POST /api/tts` `{text}` | Markdown со формули → аудио (wav/mp3); 404 `{text}` = нема глас на серверот, прочитај го `text` со гласот на прелистувачот |

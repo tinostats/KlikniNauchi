@@ -283,8 +283,11 @@ class Worker:
             self.last = time.time()
             if msg.get("engine"):
                 self.engine = msg["engine"]
-            self.error = msg.get("error") or ""
-            return msg, msg.get("error")
+            self.error = ""
+            if msg.get("error"):
+                print(f"speech-{self.role}: {msg['error']}", flush=True)
+                self.error = "Моделот за говор не успеа. Деталите се во терминалот на серверот."
+            return msg, self.error or None
 
     def warm(self):
         if self.running() and self.engine or self.lock.locked():
@@ -331,9 +334,11 @@ def vezilka_asr(path, prompt=None):
         with urllib.request.urlopen(req, timeout=180) as r:
             raw = r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
-        return None, f"VEZILKA ASR врати {e.code}: {e.read().decode('utf-8', 'replace')[:200]}"
+        print(f"VEZILKA ASR {e.code}: {e.read().decode('utf-8', 'replace')[:200]}", flush=True)
+        return None, f"Препознавањето говор на VEZILKA врати грешка {e.code}."
     except Exception as e:
-        return None, f"VEZILKA ASR не е достапна: {e}"
+        print(f"VEZILKA ASR: {e}", flush=True)
+        return None, "Препознавањето говор на VEZILKA не е достапно."
     try:
         return (json.loads(raw).get("text") or "").strip(), None
     except ValueError:

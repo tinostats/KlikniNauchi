@@ -22,8 +22,10 @@ _load_env(REPO / ".env")
 DATA_DIR = Path(os.environ.get("DATA_DIR", REPO / "data"))
 DB_PATH = Path(os.environ.get("DB_PATH", DATA_DIR / "app.db"))
 
-# Демото има еден корисник (оној што го направи увозот). Најава доаѓа подоцна.
+# Корисникот што го направи увозот: првата регистрација го презема, со неговите предмети и напредок.
 USER_ID = int(os.environ.get("USER_ID", "1"))
+# 1 = апликацијата почнува со најава; 0 = се гледа и без најава, а најава се бара кога ќе се користи нешто.
+LOGIN_FIRST = os.environ.get("LOGIN_FIRST", "0") == "1"
 
 # Адреси од кои фронтендот смее да праќа барања (Vite dev сервер).
 CORS_ORIGINS = [o.strip() for o in os.environ.get(
