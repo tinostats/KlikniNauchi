@@ -123,12 +123,24 @@ def who(a):
     return "студент"
 
 
+def lang_text(a):
+    """Јазикот на новата содржина (Профил → 🌐). За македонски е празен, па промптовите остануваат исти како досега."""
+    code = (a or {}).get("lang") or "mk"
+    if code == "mk" or code not in study.LANGS:
+        return ""
+    name, own, script = study.LANGS[code]
+    return (f"\nЈАЗИК НА СОДРЖИНАТА: {name} ({own}), {script}. Ова ги заменува сите други упатства во ова барање за „македонски / кирилица“ (и погоре и подолу): "
+            f"наслови, објаснувања, белешки, задачи, решенија, модули и одговори пиши ги на {name}. Формулите остануваат во $…$, "
+            f"имињата на полињата во JSON и патеките до датотеките остануваат исти; цитатите и имињата од материјалите (наслови на "
+            f"книги, поглавја) може да останат како во оригиналот.")
+
+
 def audience_text(a):
     """Блок за промптовите. За факултет со вообичаен јазик е празен, па факултетските промптови остануваат исти како досега."""
     a = a or {}
     reg = REGISTER["school" if school(a) else "faculty"].get(a.get("register") or 0, "")
     if not school(a):
-        return f"\n{reg}" if reg else ""
+        return (f"\n{reg}" if reg else "") + lang_text(a)
     if a["level"] == "high":
         who_, rules = who(a) + " (15–19 години)", HIGH
     else:
@@ -141,7 +153,7 @@ def audience_text(a):
               "- Примерите нека се соодветни за возраста: без насилни, страшни или несоодветни содржини."]
     if reg:
         lines.append(reg)
-    return "\n" + "\n".join(lines)
+    return "\n" + "\n".join(lines) + lang_text(a)
 
 KEY_SHAPE = ('{"tasks": [{"n": "1", "answer": "Markdown: само крајниот одговор, кратко", "solution": "Markdown: целосно '
              'решение чекор по чекор, формули во $…$", "scoring": "како се делат поените, на пр. „5 п. поставка, 10 п. '
@@ -819,7 +831,8 @@ def ingest_lesson(conn, job, started):
         done = conn.execute("SELECT COUNT(*) FROM progress WHERE user_id = ? AND lesson_id = ?", (job.user_id, old["id"])).fetchone()[0]
         conn.execute("UPDATE lessons SET status = 'archived', finished_at = ?, complete = ? WHERE id = ?",
                      (study.now(), 1 if done >= old["total_steps"] else 0, old["id"]))
-    lid = insert_lesson(conn, subj, data, d.get("current") or subj.get("main_file"), origin=f"job:{job.kind}:{int(started)}")
+    lid = insert_lesson(conn, subj, data, d.get("current") or subj.get("main_file"), origin=f"job:{job.kind}:{int(started)}",
+                        lang=(d.get("aud") or {}).get("lang"))
     for f in sorted((work / "modules").glob("*.html")):
         if f.stat().st_mtime >= started - 2:
             html = f.read_text(encoding="utf-8", errors="replace")
@@ -835,7 +848,7 @@ def ingest_lesson(conn, job, started):
     return lid
 
 
-def insert_lesson(conn, subj, data, main_file, origin):
+def insert_lesson(conn, subj, data, main_file, origin, lang=None):
     parts, steps = [], []
     for p in data.get("lessons") or []:
         if not isinstance(p, dict):
@@ -851,6 +864,8 @@ def insert_lesson(conn, subj, data, main_file, origin):
          study.dumps(data.get("exam_summary") or []), study.dumps(parts), len(steps),
          study.dumps({"lesson": 0, "step": 0}), study.now()))
     lid = cur.lastrowid
+    if lang and lang != "mk":
+        conn.execute("UPDATE lessons SET lang = ? WHERE id = ?", (lang, lid))
     own = str(study.own_dir(subj))
     for idx, (part, s) in enumerate(steps):
         file = s.get("file") or main_file

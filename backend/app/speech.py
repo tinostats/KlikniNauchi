@@ -410,13 +410,36 @@ def edge_ok():
     return config.EDGE_TTS_VOICE.lower() != "off" and importlib.util.find_spec("edge_tts") is not None
 
 
-def edge_tts(text, out):
-    """Природен македонски глас (Марија) преку edge-tts. Без интернет паѓа, па 10 минути не се обидува."""
+EDGE_VOICES = {"marija": "mk-MK-MarijaNeural", "aleksandar": "mk-MK-AleksandarNeural"}
+# Лекции на другите јазици (Профил → 🌐): женски / машки глас. Влашки → романски, ромски → босански (латиница) — нацрт.
+EDGE_LANG = {"en": ("en-US-JennyNeural", "en-US-GuyNeural"), "sq": ("sq-AL-AnilaNeural", "sq-AL-IlirNeural"),
+             "sr": ("sr-RS-SophieNeural", "sr-RS-NicholasNeural"), "bs": ("bs-BA-VesnaNeural", "bs-BA-GoranNeural"),
+             "tr": ("tr-TR-EmelNeural", "tr-TR-AhmetNeural"), "rup": ("ro-RO-AlinaNeural", "ro-RO-EmilNeural"),
+             "rom": ("bs-BA-VesnaNeural", "bs-BA-GoranNeural")}
+ESPEAK_LANG = {"en": "en", "sq": "sq", "sr": "sr", "bs": "bs", "tr": "tr", "rup": "ro", "rom": "bs"}
+
+
+def plain_text(md):
+    """За лекциите на другите јазици: само без Markdown (македонското читање на формули и броеви не важи)."""
+    s = str(md or "")
+    s = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", s)
+    s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)
+    s = re.sub(r"\$+([^$]+)\$+", r" \1 ", s)
+    s = re.sub(r"\\[a-zA-Z]+", " ", s)
+    s = re.sub(r"[*_`#>|~{}\\^]+", " ", s)
+    s = re.sub(r"^\s*[-•]\s+", "", s, flags=re.M)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def edge_tts(text, out, voice="marija", rate=0, name=None):
+    """Природен македонски глас (Марија или Александар) преку edge-tts. Без интернет паѓа, па 10 минути не се обидува.
+    EDGE_TTS_VOICE во .env е стандардниот глас кога профилот не избрал („off“ го исклучува)."""
     if not edge_ok() or time.time() - _EDGE_FAIL[0] < 600:
         return False
+    name = name or EDGE_VOICES.get(voice) or config.EDGE_TTS_VOICE
     try:
-        subprocess.run([sys.executable, "-m", "edge_tts", "--voice", config.EDGE_TTS_VOICE, "--rate=-5%",
-                        "--text", text, "--write-media", str(out)], capture_output=True, timeout=60)
+        subprocess.run([sys.executable, "-m", "edge_tts", "--voice", name, f"--rate={int(rate) - 5:+d}%",
+                        "--text", text, "--write-media", str(out)], capture_output=True, timeout=90)
     except Exception:
         pass
     if out.exists() and out.stat().st_size > 1000:
@@ -426,8 +449,32 @@ def edge_tts(text, out):
     return False
 
 
-def synth(md):
+def synth_other(md, voice, rate, lang):
+    """Лекција на друг јазик: глас за тој јазик (edge-tts), па espeak-ng, па прелистувачот."""
+    text = plain_text(md)
+    if not text:
+        return None, None, ""
+    edge = config.DATA_DIR / "tts" / "edge"
+    edge.mkdir(parents=True, exist_ok=True)
+    name = EDGE_LANG[lang][1 if voice == "aleksandar" else 0]
+    f = edge / f"{lang}-{voice}{int(rate):+d}-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:20]}.mp3"
+    if f.exists() or edge_tts(text, f, voice, rate, name=name):
+        return f.read_bytes(), "audio/mpeg", f"{name} (edge-tts)"
+    if _ESPEAK:
+        try:
+            wav = subprocess.run([_ESPEAK, "-v", ESPEAK_LANG.get(lang, "en"), "-s", str(int(155 * (1 + int(rate) / 100))), "--stdout", text],
+                                 capture_output=True, timeout=60).stdout
+            if wav[:4] == b"RIFF":
+                return wav, "audio/wav", "espeak-ng"
+        except Exception:
+            pass
+    return None, None, text
+
+
+def synth(md, voice="marija", rate=0, lang="mk"):
     """Прашање (Markdown) → (аудио bytes, content-type, мотор) или (None, None, текст за прелистувачот)."""
+    if lang in EDGE_LANG:
+        return synth_other(md, voice, rate, lang)
     text = speech_text(md)
     if not text:
         return None, None, ""
@@ -443,9 +490,9 @@ def synth(md):
             return audio, ctype, "VEZILKA API"
     edge = cache / "edge"                    # посебно, за да не го засени гласот на VEZILKA кога ќе се приклучи
     edge.mkdir(exist_ok=True)
-    f = edge / (key + ".mp3")
-    if f.exists() or edge_tts(text, f):
-        return f.read_bytes(), "audio/mpeg", "Марија (edge-tts)"
+    f = edge / f"{voice}{int(rate):+d}-{key}.mp3"
+    if f.exists() or edge_tts(text, f, voice, rate):
+        return f.read_bytes(), "audio/mpeg", ("Александар" if voice == "aleksandar" else "Марија") + " (edge-tts)"
     if TTS_MODEL and TTS_MODEL.lower() != "off" and time.time() - _MMS_FAIL[0] > 600:
         out = cache / (key + ".wav")
         msg, err = TTS.call("tts", timeout=300, text=text, out=str(out))
@@ -454,7 +501,7 @@ def synth(md):
         _MMS_FAIL[0] = time.time()
     if _ESPEAK:
         try:
-            wav = subprocess.run([_ESPEAK, "-v", "mk", "-s", "155", "--stdout", speech_text(md, latin=False)],
+            wav = subprocess.run([_ESPEAK, "-v", "mk", "-s", str(int(155 * (1 + int(rate) / 100))), "--stdout", speech_text(md, latin=False)],
                                  capture_output=True, timeout=60).stdout
             if wav[:4] == b"RIFF":
                 return wav, "audio/wav", "espeak-ng"

@@ -16,7 +16,36 @@ from . import config
 from .db import row, rows
 
 BOX_DAYS = [1, 3, 7, 14, 30, 60]          # store.rs: интервали на повторување по ниво
-DEFAULT_SETTINGS = {"lesson_model": "opus", "chat_model": "sonnet", "review_model": "opus", "calendar_all": False}
+# Пристапност (Профил → ♿): сè исклучено, апликацијата изгледа исто за сите додека некој не вклучи нешто
+A11Y_DEFAULT = {"voice": "marija", "rate": 0, "colorblind": False, "easy": False, "big": False, "extratime": False, "subtitles": False}
+DEFAULT_SETTINGS = {"lesson_model": "opus", "chat_model": "sonnet", "review_model": "opus", "calendar_all": False, "a11y": A11Y_DEFAULT,
+                    "lang": "mk"}
+# Јазик на интерфејсот и на новите лекции (Профил → 🌐). Постојните лекции остануваат на јазикот на кој се направени.
+# код → (име во промптот, сопствено име, писмо). Влашки и ромски се нацрт.
+LANGS = {"mk": ("македонски", "македонски", "кирилица"), "en": ("англиски", "English", "латиница"),
+         "sq": ("албански", "shqip", "латиница"), "sr": ("српски", "српски", "кирилица"),
+         "bs": ("босански", "bosanski", "латиница"), "tr": ("турски", "Türkçe", "латиница"),
+         "rup": ("влашки (армански)", "armãneashti", "латиница"), "rom": ("ромски", "romani čhib", "латиница")}
+
+
+def lang_of(u):
+    l = ((u or {}).get("settings") or {}).get("lang")
+    return l if l in LANGS else "mk"
+
+
+def clean_a11y(v):
+    out = dict(A11Y_DEFAULT)
+    if not isinstance(v, dict):
+        return out
+    if v.get("voice") in ("marija", "aleksandar"):
+        out["voice"] = v["voice"]
+    try:
+        out["rate"] = max(-40, min(40, int(round(float(v.get("rate", 0)) / 5)) * 5))
+    except (TypeError, ValueError):
+        pass
+    for k in ("colorblind", "easy", "big", "extratime", "subtitles"):
+        out[k] = bool(v.get(k))
+    return out
 KIND_LABEL = {"definition": "Дефиниција", "theorem": "Теорема", "proof": "Доказ", "example": "Пример",
               "exercise": "Задача", "note": "Белешка"}
 UPLOADS = config.DATA_DIR / "uploads"
@@ -89,7 +118,7 @@ def audience(conn, u, subj):
     """За кого се лекциите: ниво и одделение на предметот + јазикот што го избрал ученикот за тој предмет."""
     level = subj.get("level") if subj.get("level") in LEVELS else (u.get("level") if u.get("level") in LEVELS else "faculty")
     return {"level": level, "grade": clean_grade(level, subj.get("grade")), "register": register_of(conn, u["id"], subj["id"]),
-            "program": bool(subj.get("program")), "program_school": bool(school_program(conn, subj))}
+            "program": bool(subj.get("program")), "program_school": bool(school_program(conn, subj)), "lang": lang_of(u)}
 
 
 def set_audience(conn, user_id, subj, cmd):
@@ -137,7 +166,7 @@ def load_script(conn, lesson):
             out.append({"title": "", "background": [], "steps": []})
         out[part]["steps"].append(st)
     return {"title": lesson["title"], "background": lesson.get("background") or [],
-            "exam_summary": lesson.get("exam_summary") or [], "lessons": out}
+            "exam_summary": lesson.get("exam_summary") or [], "lessons": out, "lang": lesson.get("lang") or "mk"}
 
 
 def flat_index(script, cursor):
@@ -820,6 +849,27 @@ def material_path(conn, user_id, rel):
     return safe_abs(subj, rel)
 
 
+def material_page_png(conn, user_id, rel, page, width=1000):
+    """Една страница од PDF како слика (▶ Час ја покажува додека гласот го чита чекорот). Кеш во data/cache/pages."""
+    p = material_path(conn, user_id, rel)
+    if not p or p.suffix.lower() != ".pdf" or not shutil.which("pdftoppm"):
+        return None
+    page, width = max(1, int(page or 1)), max(300, min(1600, int(width or 1000)))
+    st = p.stat()
+    import hashlib
+    key = hashlib.sha1(f"{p}|{st.st_mtime_ns}|{st.st_size}|{page}|{width}".encode()).hexdigest()
+    cache = config.DATA_DIR / "cache" / "pages"
+    cache.mkdir(parents=True, exist_ok=True)
+    out = cache / (key + ".png")
+    if not out.exists():
+        try:
+            subprocess.run(["pdftoppm", "-png", "-f", str(page), "-l", str(page), "-scale-to-x", str(width), "-scale-to-y", "-1",
+                            "-singlefile", str(p), str(cache / key)], capture_output=True, timeout=40)
+        except (OSError, subprocess.SubprocessError):
+            return None
+    return out.read_bytes() if out.exists() and out.stat().st_size else None
+
+
 def materials_list(conn, user_id):
     """Литература на отворениот предмет: сите материјали со вид, дали е јавна, дали е избрана за содржина."""
     subj = current_subject(conn, user(conn, user_id))
@@ -1096,6 +1146,11 @@ def change_setting(ctx, key, value):
     elif key == "calendar_all":
         s = dict(ctx.u["settings"], calendar_all=bool(value))
         save_user(ctx, settings=dumps(s))
+    elif key == "a11y" and isinstance(value, dict):         # ново: Профил → ♿ Пристапност (делумни промени)
+        cur = ctx.u["settings"].get("a11y") or {}
+        save_user(ctx, settings=dumps(dict(ctx.u["settings"], a11y=clean_a11y({**cur, **value}))))
+    elif key == "lang" and value in LANGS:                   # Профил → 🌐 јазик
+        save_user(ctx, settings=dumps(dict(ctx.u["settings"], lang=value)))
     elif key in PROFILE_KEYS and value in PROFILE_KEYS[key]:
         save_user(ctx, **{key: value})
     elif key in ("consent_analytics", "terms_accepted"):

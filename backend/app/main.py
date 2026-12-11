@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import analysis, config, repo, speech, study
+from . import analysis, config, games, repo, speech, study
 from .db import connect, migrate
 from .providers import JOBS
 
@@ -346,12 +346,28 @@ async def asr(request: Request, exam: str = "", n: str = ""):
 
 
 @app.post("/api/tts")
-async def tts(body: dict = Body(...)):
-    """Текст (Markdown со формули) → аудио. Ако нема глас на серверот: 404 со текстот за гласот на прелистувачот."""
-    audio, ctype, info = await run_in_threadpool(speech.synth, str(body.get("text") or "")[:4000])
+async def tts(body: dict = Body(...), conn=Depends(get_conn)):
+    """Текст (Markdown со формули) → аудио. Ако нема глас на серверот: 404 со текстот за гласот на прелистувачот.
+    Гласот и брзината се од Профил → ♿ Пристапност (Марија / Александар); „voice“/„rate“ во барањето се за копчето „Пробај“."""
+    a = study.clean_a11y({**(study.user(conn, U)["settings"].get("a11y") or {}),
+                          **{k: body[k] for k in ("voice", "rate") if k in body}})
+    lang = body.get("lang") if body.get("lang") in study.LANGS else "mk"     # јазикот на лекцијата што се чита
+    audio, ctype, info = await run_in_threadpool(speech.synth, str(body.get("text") or "")[:4000], a["voice"], a["rate"], lang)
     if audio is None:
         return JSONResponse({"text": info}, status_code=404)
     return Response(audio, media_type=ctype, headers={"X-Engine": speech.quote_header(info), "Cache-Control": "no-store"})
+
+
+@app.get("/api/games/words")
+def games_words(conn=Depends(get_conn)):
+    """🎮 Wordle: поими од курсот (4–7 букви) со навестување од кој чекор се."""
+    return games.words(conn, U)
+
+
+@app.get("/api/games/pointless")
+def games_pointless(n: int = 5, conn=Depends(get_conn)):
+    """🎮 Без поени: теми и точни одговори со поени по реткост на испитите и во материјалите (првпат го чита текстот на PDF-овите)."""
+    return games.pointless(conn, U, max(1, min(10, n)))
 
 
 @app.get("/api/speech")
@@ -418,6 +434,21 @@ def material_by_path(path: str, conn=Depends(get_conn)):
             "<meta charset=utf-8><body style='font:15px system-ui;padding:40px;background:#0e1014;color:#e8eaf0'>"
             "Овој извор не е достапен како датотека (не е во материјалите или не е јавен).</body>", status_code=404)
     return FileResponse(p, filename=p.name, content_disposition_type="inline")
+
+
+@app.get("/pg")
+def material_page(path: str, page: int = 1, w: int = 1000, conn=Depends(get_conn)):
+    """Страница од PDF како PNG за ▶ Час."""
+    png = study.material_page_png(conn, U, path, page, w)
+    if not png:
+        raise HTTPException(404, "нема страница")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+
+
+@app.get("/i18n.json")
+def i18n():
+    """Преводи на натписите (Профил → 🌐 јазик); се вчитува само ако јазикот не е македонски."""
+    return FileResponse(WEB / "i18n.json", media_type="application/json", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/katex/{rel:path}")

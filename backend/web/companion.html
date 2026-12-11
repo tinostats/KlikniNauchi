@@ -33,6 +33,59 @@ html{color-scheme:dark}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.55 var(--font);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:var(--accent2)}
+/* ♿ Пристапност — класите ги става Профил; без нив изгледот е ист како досега */
+html.a11y-cb{--practice:#2f80d0;--danger:#e69f00;--exam:#cc79a7;--snip:#d55e00;
+  --k-definition:#cc79a7;--k-theorem:#d55e00;--k-proof:#e69f00;--k-example:#0072b2;--k-exercise:#f0e442;--k-note:#56b4e9;--k-highlight:#e69f00}
+html.a11y-cb .progressline>i{background:linear-gradient(90deg,#2f80d0,#56b4e9)}
+html.a11y-easy .prose,html.a11y-easy .callout,html.a11y-easy .steptitle,html.a11y-easy .note{letter-spacing:.035em;word-spacing:.16em;line-height:1.85;text-align:left}
+html.a11y-easy .prose{font-size:1.12em;max-width:72ch}
+html.a11y-easy .steptitle{font-size:1.15em}
+html.a11y-easy .prose p:hover,html.a11y-easy .prose li:hover{background:var(--accent-soft);border-radius:6px}
+html.a11y-big .btn,html.a11y-big .pill,html.a11y-big .seg button{min-height:44px;padding-left:16px;padding-right:16px;font-size:15px}
+html.a11y-big .nav button{min-height:46px;font-size:15px}
+html.a11y-big .box{width:24px;height:24px}
+.readbtn{opacity:.55;padding:3px 9px}.readbtn:hover,.readbtn.on{opacity:1}.readbtn.on{border-color:var(--accent);color:var(--accent2)}
+.subline{background:rgba(0,0,0,.78);color:#fff;font-size:15px;line-height:1.5;padding:6px 12px;min-height:1.5em;text-align:center}
+.subline:empty{display:none}
+/* 🎮 Игри */
+:root{--w-hit:#22a565;--w-near:#d9a400}html.a11y-cb{--w-hit:#2f80d0;--w-near:#e69f00}
+.wgrid{display:grid;gap:6px;justify-content:center;margin:14px 0}
+.wrow{display:grid;gap:6px}
+.wcell{width:52px;height:52px;border:2px solid var(--border2);border-radius:10px;display:grid;place-items:center;font:800 24px var(--font);text-transform:uppercase;background:var(--card)}
+.wcell.f{border-color:var(--muted)}.wcell.hit{background:var(--w-hit);border-color:var(--w-hit);color:#fff}
+.wcell.near{background:var(--w-near);border-color:var(--w-near);color:#fff}.wcell.miss{background:var(--card2);color:var(--faint);border-color:var(--card2)}
+.wkb{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:10px}.wkb div{display:flex;gap:5px}
+.wkb button{min-width:38px;height:46px;border-radius:8px;border:1px solid var(--border2);background:var(--card2);color:var(--text);font:700 16px system-ui;cursor:pointer}
+.wkb button.hit{background:var(--w-hit);color:#fff;border-color:var(--w-hit)}.wkb button.near{background:var(--w-near);color:#fff;border-color:var(--w-near)}
+.wkb button.miss{opacity:.35}.wkb button.wide{min-width:70px}
+.pbar{height:34px;border-radius:10px;background:var(--card2);overflow:hidden;position:relative;margin:12px 0}
+.pbar>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 2.2s cubic-bezier(.2,.7,.3,1)}
+.pbar>b{position:absolute;right:12px;top:6px;font:800 18px var(--mono)}
+/* ▶ Час: цела лекција како видео */
+.cls{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;padding:14px 20px 10px;gap:10px}
+.clshead{display:flex;align-items:center;gap:10px;min-height:34px}
+.clsstage{flex:1;min-height:0;background:#0a0c10;border-radius:var(--radius);overflow:hidden;display:flex;align-items:stretch;justify-content:center;position:relative}
+.clssay{display:flex;gap:22px;width:100%;padding:22px;align-items:stretch;min-height:0}
+.clspage{max-height:100%;max-width:46%;object-fit:contain;border-radius:8px;background:#fff;align-self:center;box-shadow:var(--shadow)}
+.clstext{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;color:#e8eaf0;overflow:auto}
+.clstext h2{margin:4px 0 14px;font-size:26px}
+.clstext .prose{font-size:21px;line-height:1.6;color:#e8eaf0}
+.clsclip{width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;padding:12px;color:#a2abbb}
+.clsclip #clsmedia{width:min(100%,calc((100vh - 230px) * 16 / 9))}
+.clsclip video,.clsclip iframe{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000;border-radius:8px}
+.clsclip .subline{font-size:19px;min-height:1.4em;color:#fff;text-align:center}
+.clswait{aspect-ratio:16/9;display:grid;place-items:center;background:#000;border-radius:8px;font-size:44px;color:#fff;cursor:pointer}
+.clsend{margin:auto;text-align:center;color:#e8eaf0;padding:30px}.clsend .big{font-size:54px}
+.clsbar{display:flex;align-items:center;gap:8px}
+.clstime{font:12.5px var(--mono);color:var(--muted);min-width:120px;text-align:center}
+.clsseek{flex:1;height:22px;position:relative;cursor:pointer;display:flex;align-items:center;touch-action:none}
+.clsseek .marks{position:absolute;left:0;right:0;height:8px;display:flex;border-radius:4px;overflow:hidden;gap:2px}
+.clsseek .marks i{height:100%;background:var(--border2);min-width:2px}.clsseek .marks i.mclip{background:color-mix(in srgb,var(--snip) 60%,var(--border2))}
+.clsbar .btn svg{width:16px;height:16px;fill:currentColor;display:block}
+.clsseek>b{position:absolute;left:0;height:8px;border-radius:4px;background:var(--accent);opacity:.85;pointer-events:none}
+.clsseek>u{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--accent);margin-left:-7px;pointer-events:none;text-decoration:none}
+.clsseek:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.clskeys{font-size:11.5px;text-align:center}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
 .app{display:grid;grid-template-columns:232px 1fr;grid-template-rows:64px 1fr;height:100vh}
 /* top bar */
@@ -232,6 +285,7 @@ kbd{font:11px var(--mono);border:1px solid var(--border2);border-bottom-width:2p
     <button data-v="analysis"><span class="ico">◈</span><span class="lbl">Анализа</span></button>
     <button data-v="schedule"><span class="ico">▦</span><span class="lbl">Распоред</span></button>
     <button data-v="chat"><span class="ico">✦</span><span class="lbl">Разговор</span></button>
+    <button data-v="games"><span class="ico">🎮</span><span class="lbl">Игри</span></button>
     <div class="sep"></div>
     <div class="mini" id="navmini"></div>
     <div class="grow"></div>
@@ -400,7 +454,7 @@ async function transcript(id) {
 }
 function clipsHtml(st) {
   if (!(st.video || []).length || !(S.lectures || []).length) return "";
-  return `<h4 class="faint" style="margin:20px 0 4px">🎬 Од предавањата</h4>` + st.video.map(c => `<div class="clip"><div class="bar"><b>Предавање ${esc(c.lecture)}</b><span>${esc(lectTitle(c.lecture))}</span><span class="grow"></span><span style="font-family:var(--mono)">${ts(c.start)}–${ts(c.end)}</span><button class="pill" data-lecture='${esc(JSON.stringify({id: c.lecture, at: c.start}))}'>Цело предавање ↗</button></div>${c.label ? `<div class="bar" style="padding-top:0">${esc(c.label)}</div>` : ""}${ytId(lectOf(c.lecture)) ? ytFrame(ytId(lectOf(c.lecture)), c.start, c.end) : `<video controls preload="metadata" src="${vsrc(c.lecture, c.start, c.end)}"></video>`}</div>`).join("");
+  return `<h4 class="faint" style="margin:20px 0 4px">🎬 Од предавањата</h4>` + st.video.map(c => `<div class="clip" data-cliplect="${esc(c.lecture)}"><div class="bar"><b>Предавање ${esc(c.lecture)}</b><span>${esc(lectTitle(c.lecture))}</span><span class="grow"></span><span style="font-family:var(--mono)">${ts(c.start)}–${ts(c.end)}</span><button class="pill" data-lecture='${esc(JSON.stringify({id: c.lecture, at: c.start}))}'>Цело предавање ↗</button></div>${c.label ? `<div class="bar" style="padding-top:0">${esc(c.label)}</div>` : ""}${ytId(lectOf(c.lecture)) ? ytFrame(ytId(lectOf(c.lecture)), c.start, c.end) : `<video controls preload="metadata" src="${vsrc(c.lecture, c.start, c.end)}"></video>`}</div>`).join("");
 }
 
 // ── chrome ──────────────────────────────────────────────────────────────────
@@ -454,6 +508,8 @@ let queued = [];
 function queueCmd(c) { queued.push(c); }
 function render(force) {
   if (!S) return;
+  applyA11y(); i18Check();
+  if (readJob && typeof readJob.step === "number" && (view !== "now" || (S.cursor ?? 0) !== readJob.step)) readStop();
   if (!S.job && queued.length) send(queued.shift());
   renderChrome(); tick();
   for (const b of $("#nav").querySelectorAll("button[data-v]")) b.classList.toggle("on", b.dataset.v === view);
@@ -463,7 +519,7 @@ function render(force) {
     view = "lectures"; localStorage.setItem("study.view", view); force = true;
   }
   const fn = {now: vNow, lessons: vLessons, toc: vToc, exams: vExams, lectures: vLectures, review: vReview, colloq: vColloq, settings: vSettings, schedule: vSchedule, chat: vChat,
-    library: vLibrary, store: vStore, profile: vProfile, analysis: vAnalysis, lit: vLit}[view] || vNow;
+    library: vLibrary, store: vStore, profile: vProfile, analysis: vAnalysis, lit: vLit, games: vGames}[view] || vNow;
   fn(force);
 }
 /** Replaces #view only when its key changes, so scroll, iframes and typing survive polling. */
@@ -539,6 +595,7 @@ function programHtml(P, kind) {   // kind: official | school | faculty — „П
 }
 function audKey() { const a = (S && S.subject) || {}; return [lvlOf(a), a.grade || "", a.register || 0].join(","); }
 function mount(key, html, after, force) {
+  setTimeout(() => { labelButtons(); attachSubs(); }, 0);
   key = ((S && S.subject && S.subject.slug) || "") + "|" + audKey() + "|" + key;
   const v = $("#view");
   if (!force && memo.key === key) return false;
@@ -559,6 +616,8 @@ function stepBlock(cur) {
   const bg = [...(S.script.background || []), ...(lesson.background || [])];
   return `
   <div class="stephead">${chipK(st.kind)}${exam}<span class="faint">Лекција ${li + 1} · ${esc(lesson.title)} · чекор ${si + 1}/${lesson.steps.length}</span><span class="grow"></span>
+    <button class="pill readbtn" data-clsopen="${li},${i}" title="▶ Час: лекцијата како видео, од овој чекор" aria-label="Час од овој чекор">▶</button>
+    <button class="pill readbtn ${readJob && readJob.step === i ? "on" : ""}" data-readstep="${i}" title="${readJob && readJob.step === i ? "Запри го читањето" : "Прочитај го чекорот на глас"}">${readJob && readJob.step === i ? "⏹" : "🔊"}</button>
     <button class="pill" data-open='${esc(JSON.stringify({file, page: st.page}))}'>📄 ${esc(String(file || "").split("/").pop())} стр. ${st.page}</button></div>
   <div class="steptitle">${esc(st.title)}</div>
   <div class="progressline"><i style="width:${total ? 100 * ndone / total : 0}%"></i></div>
@@ -619,7 +678,7 @@ function vLessons(force) {
     ${(S.script.exam_summary || []).length ? `<div class="callout exam"><b>🎯 Што паѓа на ${T("exams")}</b><div class="prose">${md(S.script.exam_summary.map(x => "- " + x).join("\n"))}</div></div>` : ""}
     ${S.script.lessons.map((l, li) => {
       const mine = steps.filter(s => s.li === li), n = mine.filter(s => done.has(s.i)).length, pct = mine.length ? Math.round(100 * n / mine.length) : 0;
-      return `<div class="card lesson"><div class="lh"><div class="ring" style="--p:${pct}"><span>${n}/${mine.length}</span></div><div style="flex:1"><div class="faint" style="font-size:12px;font-weight:700">ЛЕКЦИЈА ${li + 1}</div><h3>${esc(l.title)}</h3></div></div>
+      return `<div class="card lesson"><div class="lh"><div class="ring" style="--p:${pct}"><span>${n}/${mine.length}</span></div><div style="flex:1"><div class="faint" style="font-size:12px;font-weight:700">ЛЕКЦИЈА ${li + 1}</div><h3>${esc(l.title)}</h3></div><button class="pill" data-clsopen="${li}" title="Целата лекција како видео: гласот ги чита чекорите, меѓу нив исечоците од предавањата">▶ Час</button></div>
       <div class="steps">${mine.map(s => `<div class="st ${s.i === S.cursor ? "cur" : ""}" data-goto="${s.i}"><span class="box ${done.has(s.i) ? "on" : ""}" data-tick="${s.i}"></span>${chipK(s.st.kind)}<span class="t">${esc(s.st.title)}</span>${s.st.exam && s.st.exam.count ? `<span class="chip exam">🎯 ${s.st.exam.count}×</span>` : ""}${s.st.module ? `<span class="chip">✦ модул</span>` : ""}${stdIds(s.st.standard).length ? `<span class="chip" title="${esc(stdIds(s.st.standard).map(id => id + " " + ((stdIndex()[id] || {}).text || "")).join("\n"))}">📜 ${stdIds(s.st.standard).join(", ")}</span>` : ""}<span class="pg">стр. ${s.st.page}</span></div>`).join("")}</div></div>`;
     }).join("")}${historyHtml()}`;
   mount("lessons|" + raw.length + (S.done || []).join(",") + S.cursor + S.active + !!S.job, html, null, force);
@@ -795,8 +854,8 @@ function vColloq(force) {
 }
 function countdown(exam) {
   if (!exam.started || exam.submitted) return "";
-  const left = exam.duration_min * 60 - (nowSec() - exam.started);
-  return `<div class="timer ${left < 0 ? "" : "exam"}" style="padding:6px 14px"><span class="dot" style="background:var(--exam)"></span><div class="clock" id="excd" data-end="${exam.started + exam.duration_min * 60}">${left < 0 ? "-" : ""}${hms(Math.abs(left))}</div></div>`;
+  const left = examMin(exam) * 60 - (nowSec() - exam.started);
+  return `<div class="timer ${left < 0 ? "" : "exam"}" style="padding:6px 14px"><span class="dot" style="background:var(--exam)"></span><div class="clock" id="excd" data-end="${exam.started + examMin(exam) * 60}">${left < 0 ? "-" : ""}${hms(Math.abs(left))}</div></div>`;
 }
 async function drawExam(id, fresh) {
   const box = $("#exdetail"); if (!box) return;
@@ -805,11 +864,11 @@ async function drawExam(id, fresh) {
   const answers = (d.answers || []).map(n => /\.pdf$/i.test(n) ? `<a class="pill" href="/x/${encodeURIComponent(id)}/${encodeURIComponent(n)}?t=${TOKEN}" target="_blank">📄 ${esc(n)}</a>` : `<a href="/x/${encodeURIComponent(id)}/${encodeURIComponent(n)}?t=${TOKEN}" target="_blank"><img src="/x/${encodeURIComponent(id)}/${encodeURIComponent(n)}?t=${TOKEN}" style="height:120px;border-radius:10px;border:1px solid var(--border)"></a>`).join("");
   const tasks = (e.tasks || []).map(t => `<div class="callout"><b>Задача ${esc(t.n)} · ${t.points} поени${e.submitted && t.like ? ` · слична на: ${esc(t.like)}` : ""}${stdIds(t.standard).length ? ` · 📜 ${stdIds(t.standard).join(", ")}` : ""}</b><div class="prose">${md(t.text)}</div></div>`).join("");
   const reviewing = S.job && S.job.kind === "review" && S.job.exam === id;
-  let html = `<div class="card" style="padding:22px 26px"><div class="row"><div style="flex:1"><div class="faint" style="font-size:12px;font-weight:700">${e.kind === "past" ? "МИНАТ ИСПИТ" : "СИМУЛАЦИЈА"} · ${e.duration_min || 90} мин${e.max_points ? ` · ${e.max_points} поени` : ""}</div><h2 style="margin:2px 0 0;font-size:20px">${esc(e.title || T("Test"))}</h2></div>${countdown(e)}
+  let html = `<div class="card" style="padding:22px 26px"><div class="row"><div style="flex:1"><div class="faint" style="font-size:12px;font-weight:700">${e.kind === "past" ? "МИНАТ ИСПИТ" : "СИМУЛАЦИЈА"} · ${examMin(e)} мин${a11y().extratime ? " (продолжено време)" : ""}${e.max_points ? ` · ${e.max_points} поени` : ""}</div><h2 style="margin:2px 0 0;font-size:20px">${esc(e.title || T("Test"))}</h2></div>${countdown(e)}
     <button class="btn ghost" data-exdel="${esc(id)}" title="Избриши">🗑</button></div>`;
   if (!e.started && !e.submitted) {
     html += `<p class="muted" style="margin-top:14px">${e.kind === "past" ? `${T("PastOne")} е <b>${esc(e.source || "")}</b> — отвори го и реши го на хартија.` : !tasks ? "Claude уште го составува…" : e.mode === "oral" ? `<b>Усно испрашување:</b> прашањата ти се читаат на глас едно по едно, а ти одговараш со микрофон (говорот се препознава на македонски; одговорот можеш и да го поправиш). Прашањата се скриени додека не почнеш.` : "Задачите се скриени додека не почнеш."}</p>
-      <div class="row">${e.source ? `<button class="btn" data-open='${esc(JSON.stringify({file: e.source, page: 1}))}'>📄 Отвори</button>` : ""}<span class="grow"></span><button class="btn primary" data-exbegin="${esc(id)}" ${!tasks && !e.source ? "disabled" : ""}>▶ Почни${e.mode === "oral" ? " усно" : ""} (тајмер ${e.duration_min || 90} мин)</button></div>`;
+      <div class="row">${e.source ? `<button class="btn" data-open='${esc(JSON.stringify({file: e.source, page: 1}))}'>📄 Отвори</button>` : ""}<span class="grow"></span><button class="btn primary" data-exbegin="${esc(id)}" ${!tasks && !e.source ? "disabled" : ""}>▶ Почни${e.mode === "oral" ? " усно" : ""} (тајмер ${examMin(e)} мин)</button></div>`;
   } else if (e.mode === "oral") {
     html += oralHtml(id, e, d, reviewing);
   } else {
@@ -984,7 +1043,7 @@ async function oralSend(id, n, key, blob) {
 }
 async function say(text, next) {
   stopSpeech();
-  const body = t => ({method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({text: t})});
+  const body = t => ({method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({text: t, lang: uiLang()})});
   try {
     const r = await fetch("/api/tts", body(text));
     if (r.ok) {
@@ -1006,9 +1065,124 @@ function speakBrowser(t) {
   const v = ["mk", "sr", "bg", "hr", "ru"].map(l => voices.find(x => (x.lang || "").toLowerCase().startsWith(l))).find(Boolean);
   const u = new SpeechSynthesisUtterance(String(t).replace(/[$\\{}_^*#`]/g, " "));
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "mk-MK";
-  u.rate = 0.95; speechSynthesis.speak(u);
+  u.rate = 0.95 * (1 + (a11y().rate || 0) / 100); speechSynthesis.speak(u);
 }
 function stopSpeech() { if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; } if (window.speechSynthesis) speechSynthesis.cancel(); }
+// ── ♿ Пристапност и читање на глас (🔊 на чекорот, ▶ Час): по пасуси, следниот се вчитува однапред; никогаш само од себе ──
+const a11y = () => (S && S.settings && S.settings.a11y) || {};
+const examMin = e => Math.round((e.duration_min || 90) * (a11y().extratime ? 1.5 : 1));
+function applyA11y() {
+  const a = a11y(), h = document.documentElement;
+  h.classList.toggle("a11y-cb", !!a.colorblind); h.classList.toggle("a11y-easy", !!a.easy); h.classList.toggle("a11y-big", !!a.big);
+}
+// ── YouTube: тековно време од вградениот плеер (за титловите и за „Час“) ──
+const ytInfo = new Map();      // iframe → {time, state}
+window.addEventListener("message", ev => {
+  if (!/youtube/.test(ev.origin || "")) return;
+  let d; try { d = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
+  if (!d || (d.event !== "infoDelivery" && d.event !== "onStateChange")) return;
+  for (const f of document.querySelectorAll("iframe")) if (f.contentWindow === ev.source) {
+    const cur = ytInfo.get(f) || {};
+    if (d.info && typeof d.info.currentTime === "number") cur.time = d.info.currentTime;
+    if (d.info && typeof d.info.playerState === "number") cur.state = d.info.playerState;
+    if (d.event === "onStateChange" && typeof d.info === "number") cur.state = d.info;
+    cur.at = performance.now(); ytInfo.set(f, cur);
+    f.dispatchEvent(new CustomEvent("yttime", {detail: cur}));
+  }
+});
+function ytListen(f) {         // плеерот почнува да праќа време и состојба (како YouTube IFrame API)
+  const go = () => { try { f.contentWindow.postMessage(JSON.stringify({event: "listening", id: Math.random().toString(36).slice(2), channel: "widget"}), "*"); } catch (e) {} };
+  f.addEventListener("load", go); setTimeout(go, 1200); setTimeout(go, 3000);
+}
+// ── Титлови (Профил → ♿): од транскриптот, под исечоците ──
+const vttCache = {};
+async function vttUrl(id) {
+  if (vttCache[id]) return vttCache[id];
+  const t = await transcript(id), tt = x => { x = Math.max(0, x); const h = x / 3600 | 0, m = (x / 60 | 0) % 60, sec = x % 60; return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${sec.toFixed(3).padStart(6, "0")}`; };
+  const body = "WEBVTT\n\n" + (t.segments || []).map(g => `${tt(g.start)} --> ${tt(g.end)}\n${g.text}\n`).join("\n");
+  return (vttCache[id] = URL.createObjectURL(new Blob([body], {type: "text/vtt"})));
+}
+function subAt(segs, x) { const g = (segs || []).find(g => x >= g.start && x < g.end); return g ? g.text : ""; }
+async function attachSubs(root) {
+  if (!a11y().subtitles) return;
+  for (const c of (root || document).querySelectorAll("[data-cliplect]")) {
+    if (c.dataset.subs) continue; c.dataset.subs = "1";
+    const id = c.dataset.cliplect, v = c.querySelector("video"), f = c.querySelector("iframe");
+    if (v) { const tr = document.createElement("track"); tr.kind = "subtitles"; tr.srclang = "mk"; tr.label = "Македонски"; tr.default = true; tr.src = await vttUrl(id); v.appendChild(tr); }
+    else if (f) {
+      const line = document.createElement("div"); line.className = "subline"; f.after(line);
+      const t = await transcript(id); ytListen(f);
+      f.addEventListener("yttime", e => { line.textContent = subAt(t.segments, e.detail.time || 0); });
+    }
+  }
+}
+function labelButtons(root) {   // копчиња само со икона добиваат име за читачите на екран и гласовната контрола на Windows
+  for (const b of (root || document).querySelectorAll("button,a.pill,label.btn")) {
+    if (b.getAttribute("aria-label")) continue;
+    const txt = (b.textContent || "").trim();
+    if (b.title && !/[A-Za-zЀ-ӿ]{2}/.test(txt)) b.setAttribute("aria-label", b.title);
+  }
+}
+function readChunks(parts) {    // пасуси до ~500 знаци: гласот почнува брзо и се вчитува парче по парче
+  const out = [];
+  for (const p of parts.filter(Boolean).flatMap(x => String(x).split(/\n\s*\n/))) {
+    const t = p.trim(); if (!t) continue;
+    if (t.length <= 550) { out.push(t); continue; }
+    let cur = "";
+    for (const sent of t.match(/[^.!?…]+[.!?…]*\s*/g) || [t]) { if ((cur + sent).length > 500 && cur) { out.push(cur.trim()); cur = ""; } cur += sent; }
+    if (cur.trim()) out.push(cur.trim());
+  }
+  return out;
+}
+async function ttsFetch(text, lang) {     // lang = јазикот на лекцијата (гласот за тој јазик)
+  lang = lang || "mk";
+  try {
+    const r = await fetch("/api/tts", {method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({text, lang})});
+    if (r.ok) return {url: URL.createObjectURL(await r.blob()), text, lang};
+    const j = await r.json().catch(() => ({})); return {browser: j.text || text, text, lang};
+  } catch (e) { return {browser: text, text, lang}; }
+}
+function playOne(r, job) {      // → Promise што завршува кога ќе заврши парчето (или ако се запре)
+  return new Promise(res => {
+    if (job.cancel) return res();
+    if (r.url) { const a = new Audio(r.url); ttsAudio = a; job.audio = a; a.onended = () => { URL.revokeObjectURL(r.url); res(); }; a.onerror = () => res(); a.play().catch(() => res()); return; }
+    if (!window.speechSynthesis) return res();
+    const u = browserUtter(r.browser, r.lang); u.onend = () => res(); u.onerror = () => res(); speechSynthesis.speak(u);
+  });
+}
+function browserUtter(text, lang) {   // гласот на прелистувачот: јазикот на лекцијата, а за македонски и најблиските словенски
+  const u = new SpeechSynthesisUtterance(String(text).replace(/[$\\{}_^*#`]/g, " "));
+  const pref = {mk: ["mk", "sr", "bg", "hr"], rup: ["ro"], rom: ["bs", "hr", "sr"]}[lang || "mk"] || [lang];
+  const v = pref.map(l => speechSynthesis.getVoices().find(x => (x.lang || "").toLowerCase().startsWith(l))).find(Boolean);
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang && lang !== "mk" ? lang : "mk-MK";
+  u.rate = 0.95 * (1 + (a11y().rate || 0) / 100);
+  return u;
+}
+let readJob = null;
+function readStop() {
+  if (readJob) readJob.cancel = true; readJob = null; stopSpeech();
+  document.querySelectorAll("[data-readstep].on").forEach(b => { b.classList.remove("on"); b.textContent = "🔊"; b.title = "Прочитај го чекорот на глас"; });
+}
+async function readAloud(parts, step, lang) {
+  readStop();
+  const job = readJob = {cancel: false, step}, chunks = readChunks(parts);
+  const btn = document.querySelector(`[data-readstep="${step}"]`);
+  if (btn) { btn.classList.add("on"); btn.textContent = "⏹"; btn.title = "Запри го читањето"; }
+  let next = chunks.length ? ttsFetch(chunks[0], lang) : null;
+  for (let i = 0; i < chunks.length; i++) {
+    const cur = await next; if (job.cancel) return;
+    next = i + 1 < chunks.length ? ttsFetch(chunks[i + 1], lang) : null;
+    await playOne(cur, job); if (job.cancel) return;
+  }
+  if (readJob === job) readStop();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-readstep]"); if (!b) return;
+  const i = +b.dataset.readstep;
+  if (readJob && readJob.step === i) return readStop();
+  const s = flatSteps()[i]; if (!s) return;
+  readAloud([s.st.title + ".", s.st.note, s.st.explain], i, scriptLang());
+});
 document.addEventListener("input", e => { if (e.target.id === "oraltext") oralSave(e.target.dataset.key, e.target.dataset.n, e.target.value); });
 document.addEventListener("click", e => {
   const o = e.target.closest("[data-oralgo],[data-oralnav],[data-oralsay],[data-oralrec],[data-oralstop],[data-oralclear],[data-oralauto]");
@@ -1685,7 +1859,7 @@ function vProfile(force) {
     <span class="box ${on ? "on" : ""}" ${round ? 'style="border-radius:50%"' : ""}></span><div style="flex:1"><b>${title}</b><div class="faint" style="font-size:12.5px">${hint}</div></div>${extra || ""}</div>`;
   const pick = (key, val, title, hint, extra) => row(`data-profile='${esc(JSON.stringify({key, value: val}))}'`, u[key] === val, true, title, hint, extra);
   const check = (key, title, hint) => row(`data-profile='${esc(JSON.stringify({key, value: !u[key]}))}'`, !!u[key], false, title, hint, "");
-  mount("profile|" + JSON.stringify(u) + tot + S.vezilka + JSON.stringify(slotsOf()) + (window.Notification ? Notification.permission : "") + JSON.stringify(S.subjects || []).length, `<h1>Profile</h1><p class="sub">Важи за сите предмети.</p>
+  mount("profile|" + uiLang() + JSON.stringify(a11y()) + JSON.stringify(u) + tot + S.vezilka + JSON.stringify(slotsOf()) + (window.Notification ? Notification.permission : "") + JSON.stringify(S.subjects || []).length, `<h1>Profile</h1><p class="sub">Важи за сите предмети.</p>
     <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:1180px">
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="card"><h2>Ниво на образование</h2><p class="faint" style="margin:0 0 6px;font-size:12.5px">Ова е нивото за нови предмети; секој предмет има свое ниво и одделение (Лекции → За кого). Според нивото, делот за тестови нуди парцијални и завршен испит, или тромесечија, полугодија и годишен тест.</p>
@@ -1704,11 +1878,517 @@ function vProfile(force) {
         : `<p class="faint" style="margin:0">Постави цел за да го следиш напредокот низ сите предмети.</p>`}
         <p class="faint" style="margin:14px 0 0;font-size:12.5px">План по денови и што да повториш прво: <a href="#" data-go="analysis">Анализа</a>.</p></div>
       ${slotsCard(false)}
+      ${langCard()}
+      ${a11yCard()}
       <div class="card"><h2>Услови и приватност</h2>
         ${check("terms_accepted", "Ги прифаќам условите за користење", "Материјалите се користат само за учење; изворите што не се јавни не се споделуваат.")}
         ${check("consent_analytics", "Аналитика", "Се следи времето по лекција и чекор и грешките на писмените и усните испрашувања, за план и совети. Без ова се чува само напредокот.")}</div>
     </div></div>`, null, force);
 }
+
+// ── 🌐 Јазик на интерфејсот (Профил): се преведуваат само натписите на апликацијата; лекциите остануваат на јазикот на кој се направени ──
+const LANGS = [["mk", "Македонски"], ["en", "English"], ["sq", "Shqip"], ["sr", "Српски"], ["bs", "Bosanski"], ["tr", "Türkçe"], ["rup", "Armãneashti", 1], ["rom", "Romani", 1]];
+let i18 = null, i18On = "mk";
+const uiLang = () => (S && S.settings && S.settings.lang) || "mk";
+const scriptLang = () => (S && S.script && S.script.lang) || "mk";
+const I18_SKIP = ".prose,.steptitle,.clstext h2,#clsstep,.lesson h3,.st .t,textarea,input,code,pre,.katex,script,style,.msg,.bubble,[data-notr],.wkb,.wgrid";
+function i18Text(t) {           // натпис → превод (точно совпаѓање, па шаблоните со броеви); null ако нема
+  if (!i18 || !t) return null;
+  const s = String(t).replace(/\s+/g, " ").trim(); if (!s) return null;
+  const d = i18.dict[s]; if (d != null) return d;
+  for (const [re, tpl] of i18.pats) {
+    const m = s.match(re);
+    if (m) return tpl.replace(/\$(\d)/g, (_, k) => { const x = m[+k] || ""; return i18.latin ? x.replace(/(\d)ч/g, "$1h").replace(/(\d)м/g, "$1m") : x; });
+  }
+  return null;
+}
+function i18Node(n) {
+  if (n.nodeType === 3) {
+    const p = n.parentElement, v = n.nodeValue; if (!p || !/[A-Za-zЀ-ӿ]/.test(v) || p.closest(I18_SKIP)) return;
+    const tr = i18Text(v); if (tr == null || tr === v.trim()) return;
+    n.nodeValue = v.match(/^\s*/)[0] + tr + v.match(/\s*$/)[0];
+  } else if (n.nodeType === 1 && !n.closest(I18_SKIP)) {
+    for (const a of ["title", "aria-label", "placeholder"]) { const v = n.getAttribute(a); if (!v || !/[A-Za-zЀ-ӿ]/.test(v)) continue; const tr = i18Text(v); if (tr != null && tr !== v) n.setAttribute(a, tr); }
+  }
+}
+function i18Walk(root) {
+  if (!i18 || !root) return;
+  if (root.nodeType === 3) return i18Node(root);
+  if (root.nodeType !== 1 || root.closest(I18_SKIP)) return;
+  i18Node(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    {acceptNode: n => n.nodeType === 1 && n.matches(I18_SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  while (w.nextNode()) i18Node(w.currentNode);
+}
+async function i18Start(lang) {
+  i18On = lang; document.documentElement.lang = lang === "rup" ? "rup" : lang;
+  if (lang === "mk") return;
+  try {
+    const all = await (await fetch("/i18n.json")).json(), L = all[lang]; if (!L || i18On !== lang) return;
+    i18 = {dict: L.dict || {}, pats: (all.pats[lang] || []).map(([r, t]) => [new RegExp(r), t]), latin: !!L.latin};
+    i18Walk(document.body);
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === "childList") m.addedNodes.forEach(i18Walk); else i18Node(m.target); } })
+      .observe(document.body, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["title", "aria-label", "placeholder"]});
+    const c = window.confirm.bind(window), al = window.alert.bind(window);
+    window.confirm = m => c(i18Text(m) || m); window.alert = m => al(i18Text(m) || m);
+  } catch (e) {}
+}
+function i18Check() {           // јазикот од Профил: од македонски се преведува веднаш; назад или меѓу два превода — одново
+  const want = uiLang();
+  if (want === i18On) return;
+  try { localStorage.setItem("study.lang", want); } catch (e) {}
+  if (i18On !== "mk") return location.reload();
+  i18Start(want);
+}
+try { const l = localStorage.getItem("study.lang"); if (l && l !== "mk") i18Start(l); } catch (e) {}
+function langCard() {
+  const cur = uiLang();
+  return `<div class="card"><h2>🌐 Јазик</h2><p class="faint" style="margin:0 0 10px;font-size:12.5px">Менијата, копчињата и пораките на апликацијата. Постојните лекции остануваат на јазикот на кој се направени; новите лекции, тестовите и одговорите во разговорот се прават на избраниот јазик.</p>
+    <div class="seg" style="flex-wrap:wrap">${LANGS.map(([k, t, draft]) => `<button class="${cur === k ? "on" : ""}" data-uilang="${k}" lang="${k}" data-notr>${t}${draft ? "*" : ""}</button>`).join("")}</div>
+    <p class="faint" style="margin:8px 0 0;font-size:12px">* Влашки и ромски се нацрт: преводот е делумен, а гласот е најблискиот што постои.</p></div>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-uilang]"); if (b) send({cmd: "settings", key: "lang", value: b.dataset.uilang}); });
+
+// ── ▶ Час: целата лекција како едно видео — чекорите ги чита гласот (со страницата од книгата), меѓу нив исечоците од предавањата ──
+let cls = null;
+const CLS_CPS = 13.5;
+const CLS_ICO = {play: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>`, pause: `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>`,
+  prev: `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="2" height="10" rx=".8"/><path d="M13.5 3v10L5.5 8z"/></svg>`, next: `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="11.5" y="3" width="2" height="10" rx=".8"/><path d="M2.5 3v10l8-5z"/></svg>`};                         // знаци во секунда: проценка на времетраењето додека не стигне звукот
+const segDur = g => g.kind === "clip" ? Math.max(1, g.end - g.start) : g.durs.reduce((a, b) => a + b, 0);
+const sayCum = (g, k) => g.durs.slice(0, k).reduce((a, b) => a + b, 0);
+function clsBuild(li) {
+  const segs = [], rate = 1 + (a11y().rate || 0) / 100;
+  for (const s of flatSteps().filter(s => s.li === li)) {
+    const st = s.st, file = st.file || S.filePath || S.file;
+    const chunks = readChunks([st.title + ".", st.note, st.explain]);
+    if (chunks.length) segs.push({kind: "say", step: s.i, si: s.si, title: st.title, file, page: st.page, chunks, tts: [], known: chunks.map(() => false),
+      durs: chunks.map(c => Math.max(1.5, c.replace(/[$\\{}_^*#`|]/g, "").length / CLS_CPS / rate))});
+    for (const c of st.video || []) {
+      const l = lectOf(c.lecture), yt = ytId(l);
+      if (l && (yt || l.file) && c.end > c.start) segs.push({kind: "clip", step: s.i, si: s.si, title: st.title, lecture: c.lecture, start: +c.start, end: +c.end, label: c.label, yt});
+    }
+  }
+  return segs;
+}
+function clsTts(g, k) {                     // звукот на едно парче; кога ќе стигне, вистинското времетраење го заменува проценетото
+  if (!g.tts[k]) g.tts[k] = ttsFetch(g.chunks[k], cls ? cls.lang : "mk").then(r => new Promise(res => {
+    if (!r.url) return res(r);
+    if (cls) cls.urls.push(r.url);
+    const a = new Audio(); a.preload = "metadata";
+    a.onloadedmetadata = () => { if (isFinite(a.duration) && a.duration > 0) { g.durs[k] = a.duration; g.known[k] = true; if (cls) cls.durVer++; } res(r); };
+    a.onerror = () => res(r); a.src = r.url;
+  }));
+  return g.tts[k];
+}
+async function clsPrefetch(c) {             // во позадина, по ред од моменталниот чекор (за точна лента за премотување)
+  const order = [...c.segs.slice(c.i), ...c.segs.slice(0, c.i)];
+  for (const g of order) { if (g.kind !== "say") continue; for (let k = 0; k < g.chunks.length; k++) { if (cls !== c) return; await clsTts(g, k); } }
+}
+function clsTotal() { return cls.segs.reduce((a, g) => a + segDur(g), 0); }
+function clsStartOf(i) { let t = 0; for (let k = 0; k < i; k++) t += segDur(cls.segs[k]); return t; }
+function clsLocate(T) {
+  let t = 0; const n = cls.segs.length;
+  for (let k = 0; k < n; k++) { const d = segDur(cls.segs[k]); if (T < t + d || k === n - 1) return [k, Math.max(0, Math.min(d - 0.05, T - t))]; t += d; }
+  return [0, 0];
+}
+function clsChunkAt(g, off) { let t = 0; for (let k = 0; k < g.durs.length; k++) { if (off < t + g.durs[k] || k === g.durs.length - 1) return [k, Math.max(0, off - t)]; t += g.durs[k]; } return [0, 0]; }
+function clsPos() {                         // позиција во моменталниот сегмент (секунди)
+  const c = cls, g = c.segs[c.i];
+  if (!c.started) return c.pos;
+  if (g.kind === "say") {
+    const base = sayCum(g, c.k || 0);
+    if (c.audio) return base + (c.audio.currentTime || 0);
+    return c.t0 ? base + Math.min(g.durs[c.k || 0], (performance.now() - c.t0) / 1000) : c.pos;
+  }
+  if (c.vid) return Math.max(0, (c.vid.currentTime || g.start) - g.start);
+  if (c.wall) return c.base + (c.playing ? (performance.now() - c.t0) / 1000 : 0);
+  if (c.ytT != null) return Math.max(0, c.ytT - g.start);
+  return c.pos;
+}
+function clsHalt() {                        // запира сè што свири во моменталниот сегмент
+  const c = cls; if (!c) return;
+  c.gen++; c.started = false;
+  if (c.audio) { c.audio.pause(); c.audio = null; }
+  if (c.voice && window.speechSynthesis) speechSynthesis.cancel(); c.voice = false;
+  clearTimeout(c.timer); c.t0 = 0;
+  if (c.vid) { c.vid.pause(); c.vid = null; }
+  const f = $("#clsyt"); if (f) ytCmd(f, "pauseVideo");
+  if (c.done) { const d = c.done; c.done = null; d(); }
+}
+function clsGo(i, off) {                    // скок на сегмент i, од off секунди
+  const c = cls; clsHalt(); c.ended = false; c.i = Math.max(0, Math.min(c.segs.length - 1, i)); c.pos = off || 0;
+  clsStage(); clsSync();
+  if (c.playing) clsStart();
+  clsBar(true);
+}
+function clsStart() {
+  const c = cls, g = c.segs[c.i]; clsHalt(); c.started = true;
+  if (g.kind === "say") clsSay(c, c.gen); else clsClip(c, c.gen);
+}
+function clsNext(c, gen) {
+  if (cls !== c || gen !== c.gen) return;
+  if (c.i + 1 < c.segs.length) clsGo(c.i + 1, 0); else clsEnd();
+}
+async function clsSay(c, gen) {
+  const g = c.segs[c.i];
+  let [k, inner] = clsChunkAt(g, c.pos);
+  for (; k < g.chunks.length; k++, inner = 0) {
+    c.k = k; c.audio = null; c.t0 = 0; clsCaption(g, k);
+    const r = await clsTts(g, k); if (gen !== c.gen) return;
+    if (k + 1 < g.chunks.length) clsTts(g, k + 1); else { const n = c.segs[c.i + 1]; if (n && n.kind === "say") clsTts(n, 0); }
+    await clsChunk(c, gen, g, k, r, inner); if (gen !== c.gen) return;
+  }
+  clsNext(c, gen);
+}
+function clsChunk(c, gen, g, k, r, inner) {
+  return new Promise(res => {
+    c.done = res; if (gen !== c.gen) return res();
+    if (r.url) {
+      const a = new Audio(r.url); c.audio = a;
+      a.onloadedmetadata = () => { if (inner > 0.3 && inner < a.duration - 0.2) a.currentTime = inner; };
+      a.onended = () => res(); a.onerror = () => res();
+      a.play().catch(err => { if (err && err.name === "NotAllowedError" && gen === c.gen) { c.pos = sayCum(g, k) + inner; c.playing = false; clsHalt(); clsBar(true); } res(); });
+    } else if (window.speechSynthesis) {      // без звук од серверот: гласот на прелистувачот, од почетокот на парчето
+      const u = browserUtter(r.browser, r.lang); c.voice = true; c.t0 = performance.now();
+      u.onend = () => res(); u.onerror = () => res(); speechSynthesis.speak(u);
+    } else { c.t0 = performance.now(); c.timer = setTimeout(res, g.durs[k] * 1000); }
+  });
+}
+function clsClip(c, gen) {
+  const g = c.segs[c.i], box = $("#clsmedia"); if (!box) return;
+  c.ytT = null; c.ytState = null; c.wall = false; c.base = c.pos; c.t0 = performance.now(); c.nudge = performance.now();
+  if (g.yt) {
+    box.innerHTML = `<iframe id="clsyt" src="${ytEmbed(g.yt, g.start + c.pos, g.end)}&autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Предавање ${esc(g.lecture)}"></iframe>`;
+    const f = $("#clsyt"); ytListen(f);
+    f.addEventListener("yttime", e => {
+      if (gen !== c.gen) return; const d = e.detail;
+      if (typeof d.time === "number" && d.time > 0) { c.ytT = d.time; c.wall = false; }
+      if (typeof d.state === "number") c.ytState = d.state;
+      if (d.state === 0) clsNext(c, gen);
+    });
+    setTimeout(() => { if (gen === c.gen && c.ytT == null) { c.base = c.pos; c.t0 = performance.now(); c.wall = true; } }, 6000);   // плеерот не јавува време → по часовник
+  } else {
+    box.innerHTML = `<video id="clsv" playsinline preload="auto" src="/v/${encodeURIComponent(g.lecture)}?t=${TOKEN}"></video>`;
+    const v = c.vid = $("#clsv");
+    v.addEventListener("loadedmetadata", () => { if (gen !== c.gen) return; v.currentTime = g.start + c.pos; if (c.playing) v.play().catch(() => {}); }, {once: true});
+    v.addEventListener("timeupdate", () => { if (gen === c.gen && v.currentTime >= g.end - 0.15) { v.pause(); clsNext(c, gen); } });
+    v.addEventListener("ended", () => clsNext(c, gen));
+    v.addEventListener("error", () => { if (gen !== c.gen) return; c.vid = null; c.base = c.pos; c.t0 = performance.now(); c.wall = true; box.innerHTML = `<div class="clswait" style="font-size:15px">Снимката не може да се пушти — часот продолжува.</div>`; });
+  }
+}
+function clsCaption(g, k) {
+  const el = $("#clscap"); if (!el || el.dataset.k === String(k)) return;
+  el.dataset.k = k; el.innerHTML = md(g.chunks[k] || ""); typeset(el);
+}
+function clsStage() {
+  const c = cls, g = c.segs[c.i], el = $("#clsstage"); if (!el) return;
+  const n = flatSteps().filter(s => s.li === c.li).length;
+  if (g.kind === "say") {
+    const pdf = /\.pdf$/i.test(g.file || "") && g.page;
+    el.innerHTML = `<div class="clssay">${pdf ? `<img class="clspage" alt="Страница ${g.page} од книгата" src="/pg?path=${encodeURIComponent(g.file)}&page=${g.page}&w=1000&t=${TOKEN}">` : ""}
+      <div class="clstext"><div style="color:#a2abbb;font-size:13px">Чекор ${g.si + 1}/${n}${pdf ? ` · стр. ${g.page}` : ""}</div><h2>${esc(g.title)}</h2><div class="prose" id="clscap"></div></div></div>`;
+    const img = el.querySelector(".clspage"); if (img) img.addEventListener("error", () => img.remove());
+    clsCaption(g, clsChunkAt(g, c.pos)[0]);
+  } else {
+    el.innerHTML = `<div class="clsclip"><div id="clsmedia">${c.playing ? "" : `<div class="clswait" data-clsplay role="button" tabindex="0" aria-label="Пушти">${CLS_ICO.play.replace('aria-hidden="true"', 'aria-hidden="true" style="width:56px;height:56px;fill:#fff"')}</div>`}</div>
+      <div class="subline" id="clssub"></div>
+      <div style="font-size:13px">🎬 Предавање ${esc(g.lecture)} · ${esc(lectTitle(g.lecture))} · <span style="font-family:var(--mono)">${ts(g.start)}–${ts(g.end)}</span>${g.label ? ` · ${esc(g.label)}` : ""}</div></div>`;
+    if (a11y().subtitles && !g.subs) transcript(g.lecture).then(t => { g.subs = t.segments || []; });
+  }
+}
+function clsSync() {                         // апликацијата го следи часот: тековниот чекор станува активен
+  const c = cls, st = c.segs[c.i].step;
+  if (c.synced !== st) { c.synced = st; if ((S.cursor ?? 0) !== st) send({cmd: "goto", index: st}); }
+  const lab = $("#clsstep"); if (lab) lab.textContent = c.segs[c.i].title;
+}
+function clsBar(marks) {
+  const c = cls; if (!c) return;
+  const total = clsTotal(), T = c.ended ? total : clsStartOf(c.i) + Math.min(segDur(c.segs[c.i]), c.pos), pct = total ? 100 * T / total : 0;
+  const fill = $("#clsfill"), knob = $("#clsknob"), time = $("#clstime"), play = $("#clsplaybtn"), seek = $("#clsseek");
+  if (fill && !(seek && seek.dataset.drag)) { fill.style.width = pct + "%"; knob.style.left = pct + "%"; }
+  const approx = c.segs.some(g => g.kind === "say" && g.known.some(x => !x));
+  if (time) time.textContent = `${ts(T)} / ${approx ? "≈" : ""}${ts(total)}`;
+  if (seek) { seek.setAttribute("aria-valuenow", Math.round(T)); seek.setAttribute("aria-valuemax", Math.round(total)); seek.setAttribute("aria-valuetext", `${ts(T)} од ${ts(total)}`); }
+  if (play && play.dataset.st !== String(c.playing)) { play.dataset.st = c.playing; play.innerHTML = c.playing ? CLS_ICO.pause : CLS_ICO.play; play.setAttribute("aria-label", c.playing ? "Паузирај" : "Пушти"); play.title = c.playing ? "Пауза (Space)" : "Пушти (Space)"; }
+  if ((marks || c.drawn !== c.durVer) && $("#clsmarks")) {
+    c.drawn = c.durVer;
+    $("#clsmarks").innerHTML = c.segs.map(g => `<i class="m${g.kind}" style="flex:${segDur(g).toFixed(2)}" title="${esc((g.kind === "clip" ? "🎬 " : "") + g.title)}"></i>`).join("");
+  }
+  const g = c.segs[c.i], sub = $("#clssub");
+  if (sub && g.kind === "clip") sub.textContent = a11y().subtitles && g.subs ? subAt(g.subs, g.start + c.pos) : "";
+}
+function clsTick() {
+  const c = cls; if (!c || c.ended) return;
+  const g = c.segs[c.i]; c.pos = Math.max(0, Math.min(segDur(g), clsPos()));
+  if (g.kind === "clip" && c.started && c.playing && !c.vid && (c.wall || c.ytT != null) && c.pos >= segDur(g) - 0.35) return clsNext(c, c.gen);
+  if (g.kind === "clip" && g.yt && c.started && c.playing && (c.ytState === -1 || c.ytState === 5) && performance.now() - c.nudge > 3000) {   // autoplay не тргна
+    c.nudge = performance.now(); const f = $("#clsyt"); if (f) ytCmd(f, "playVideo");
+  }
+  clsBar();
+}
+function clsSeek(T) {
+  const c = cls; if (!c) return;
+  T = Math.max(0, Math.min(clsTotal() - 0.1, T));
+  const [i, off] = clsLocate(T), g = c.segs[i];
+  if (i === c.i && !c.ended && g.kind === "clip" && c.started) {   // во истиот исечок: премотај во плеерот
+    c.pos = off;
+    if (c.vid) c.vid.currentTime = g.start + off;
+    else if (c.wall) { c.base = off; c.t0 = performance.now(); }
+    else { const f = $("#clsyt"); if (f) ytCmd(f, "seekTo", [g.start + off, true]); c.ytT = g.start + off; }
+    return clsBar();
+  }
+  clsGo(i, off);
+}
+function clsToggle() {
+  const c = cls; if (!c) return;
+  if (c.ended) { c.playing = true; return clsGo(0, 0); }
+  const g = c.segs[c.i];
+  if (c.playing) {
+    c.pos = clsPos(); c.playing = false;
+    if (g.kind === "say" || !c.started) clsHalt();
+    else if (c.vid) c.vid.pause();
+    else { const f = $("#clsyt"); if (f) ytCmd(f, "pauseVideo"); if (c.wall) c.base = c.pos; }
+  } else {
+    c.playing = true;
+    if (!c.started) { if (g.kind === "clip") { const w = $("#clsmedia"); if (w) w.innerHTML = ""; } clsStart(); }
+    else if (c.vid) c.vid.play().catch(() => {});
+    else { const f = $("#clsyt"); if (f) ytCmd(f, "playVideo"); if (c.wall) c.t0 = performance.now(); }
+  }
+  clsBar();
+}
+function clsStep(dir) {                      // на почетокот на следниот / претходниот чекор
+  const c = cls, cur = c.segs[c.i].step;
+  let i = c.i;
+  if (dir > 0) { while (i < c.segs.length && c.segs[i].step === cur) i++; if (i >= c.segs.length) return clsEnd(); }
+  else {
+    while (i > 0 && c.segs[i - 1].step === cur) i--;
+    if (clsStartOf(c.i) + c.pos - clsStartOf(i) < 3 && i > 0) { const prev = c.segs[i - 1].step; i--; while (i > 0 && c.segs[i - 1].step === prev) i--; }
+  }
+  clsGo(i, 0);
+}
+function clsEnd() {
+  const c = cls; clsHalt(); c.ended = true; c.playing = false;
+  const el = $("#clsstage"), l = S.script.lessons[c.li] || {};
+  if (el) el.innerHTML = `<div class="clsend"><div class="big">🎉</div><h2>Крај на часот</h2><p style="color:#a2abbb">Лекција ${c.li + 1}: ${esc(l.title || "")}</p>
+    <div class="row" style="justify-content:center;gap:10px;margin-top:16px"><button class="btn primary" data-clsoral>🗣 Усно испрашување од лекцијата</button><button class="btn" data-clsplay>↻ Од почеток</button><button class="btn ghost" data-clsx>Затвори</button></div></div>`;
+  clsBar();
+}
+function clsOpen(li, fromStep) {
+  if (!S.script || !S.script.lessons[li]) return;
+  readStop(); stopSpeech(); clsClose();
+  const segs = clsBuild(li); if (!segs.length) return toast("Оваа лекција уште нема чекори.");
+  const l = S.script.lessons[li];
+  cls = {li, segs, i: 0, pos: 0, gen: 0, playing: true, started: false, durVer: 0, urls: [], back: document.activeElement, lang: scriptLang()};
+  const box = document.createElement("div"); box.id = "cls"; box.className = "cls"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Час: " + l.title);
+  box.innerHTML = `<div class="clshead"><b>▶ Час · Лекција ${li + 1}: ${esc(l.title)}</b><span class="faint" id="clsstep" style="font-size:13px;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span class="grow"></span><button class="pill" data-clsx title="Излез (Esc)" aria-label="Затвори го часот">✕</button></div>
+    <div class="clsstage" id="clsstage"></div>
+    <div class="clsbar"><button class="btn ghost" data-clsprev title="Претходен чекор (PgUp)" aria-label="Претходен чекор">${CLS_ICO.prev}</button><button class="btn primary" id="clsplaybtn" data-clsplay>${CLS_ICO.pause}</button><button class="btn ghost" data-clsnextstep title="Следен чекор (PgDn)" aria-label="Следен чекор">${CLS_ICO.next}</button>
+      <span class="clstime" id="clstime">0:00</span>
+      <div class="clsseek" id="clsseek" role="slider" tabindex="0" aria-label="Премотување на часот" aria-valuemin="0"><div class="marks" id="clsmarks"></div><b id="clsfill"></b><u id="clsknob"></u></div></div>
+    <div class="faint clskeys"><kbd>Space</kbd> пауза · <kbd>←</kbd> <kbd>→</kbd> 10 секунди · <kbd>PgUp</kbd> <kbd>PgDn</kbd> чекори · <kbd>Esc</kbd> излез · 🟧 исечок од предавање</div>`;
+  document.body.appendChild(box);
+  const seek = $("#clsseek"), at = e => { const r = seek.getBoundingClientRect(); return clsTotal() * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+  const show = e => { const p = 100 * at(e) / clsTotal() + "%"; $("#clsfill").style.width = p; $("#clsknob").style.left = p; };
+  seek.addEventListener("pointerdown", e => { try { seek.setPointerCapture(e.pointerId); } catch (x) {} seek.dataset.drag = "1"; show(e); });
+  seek.addEventListener("pointermove", e => { if (seek.dataset.drag) show(e); });
+  seek.addEventListener("pointerup", e => { if (!seek.dataset.drag) return; delete seek.dataset.drag; clsSeek(at(e)); });
+  const i0 = fromStep != null ? segs.findIndex(g => g.step === fromStep) : 0;
+  cls.tick = setInterval(clsTick, 250);
+  clsGo(Math.max(0, i0), 0); clsPrefetch(cls);
+  $("#clsplaybtn").focus();
+}
+function clsClose() {
+  const c = cls; if (!c) return;
+  clsHalt(); clearInterval(c.tick); cls = null;
+  const box = $("#cls"); if (box) box.remove();
+  setTimeout(() => c.urls.forEach(u => URL.revokeObjectURL(u)), 1000);
+  if (c.back && c.back.isConnected && c.back.focus) try { c.back.focus(); } catch (e) {}
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-clsopen],[data-clsx],[data-clsplay],[data-clsprev],[data-clsnextstep],[data-clsoral]"); if (!b) return;
+  const d = b.dataset;
+  if (d.clsopen != null) { const [li, st] = String(d.clsopen).split(","); return clsOpen(+li, st !== undefined && st !== "" ? +st : null); }
+  if (!cls) return;
+  if (d.clsx != null) return clsClose();
+  if (d.clsplay != null) return clsToggle();
+  if (d.clsprev != null) return clsStep(-1);
+  if (d.clsnextstep != null) return clsStep(1);
+  if (d.clsoral != null) {
+    const l = S.script.lessons[cls.li] || {}; clsClose();
+    examType = "topics"; localStorage.setItem("study.extype", examType); examSel = null; view = "colloq"; localStorage.setItem("study.view", view);
+    send({cmd: "exam_mock", type: "topics", topics: [], topic: l.title || "", oral: true}); render(true);
+  }
+});
+window.addEventListener("keydown", e => {    // додека е отворен часот, тастатурата е негова (не ги менува чекорите позади)
+  if (!cls) return;
+  const k = e.key, onBtn = e.target && e.target.closest && e.target.closest("button,[role=button]");
+  if (k === "Tab" || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.stopImmediatePropagation();
+  if (k === " " || k === "Enter") { if (onBtn) return; e.preventDefault(); clsToggle(); }     // на копче: копчето само си го прави своето
+  else if (k === "ArrowLeft" || k === "ArrowRight") { e.preventDefault(); clsSeek(clsStartOf(cls.i) + cls.pos + (k === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 30 : 10)); }
+  else if (k === "PageUp" || k === "PageDown") { e.preventDefault(); clsStep(k === "PageUp" ? -1 : 1); }
+  else if (k === "Home") { e.preventDefault(); clsSeek(0); }
+  else if (k === "Escape") { e.preventDefault(); clsClose(); }
+}, true);
+
+// ── 🎮 Игри: Wordle со поимите од курсот и „Без поени“ (најретко паѓан, а точен одговор) ──
+let game = {mode: null};
+const WKB = [["љ","њ","е","р","т","ѕ","у","и","о","п","ш","ѓ"], ["а","с","д","ф","г","х","ј","к","л","ч","ќ","ж"], ["⌫","з","џ","ц","в","б","н","м","↵"]];
+const LAT = {q:"љ",w:"њ",e:"е",r:"р",t:"т",y:"ѕ",u:"у",i:"и",o:"о",p:"п","[":"ш","]":"ѓ",a:"а",s:"с",d:"д",f:"ф",g:"г",h:"х",j:"ј",k:"к",l:"л",";":"ч","'":"ќ","\\":"ж",z:"з",x:"џ",c:"ц",v:"в",b:"б",n:"н",m:"м"};
+const MKL = "абвгдѓежзѕијклљмнњопрстќуфхцчџш";
+function gstem(w) { w = w.toLowerCase(); return w.length <= 4 ? w : w.slice(0, Math.max(4, w.length - 2)); }
+function gwords(t) { return (String(t || "").toLowerCase().match(new RegExp(`[${MKL}]+`, "g")) || []).filter(w => w.length >= 3); }
+async function gameLoad(kind) {
+  game = {mode: kind, busy: true}; render(true);
+  try {
+    const r = await fetch(kind === "wordle" ? "/api/games/words" : "/api/games/pointless?n=5", {headers: {"X-Token": TOKEN}});
+    const j = await r.json();
+    if (kind === "wordle") { game.pool = j.words || []; wordleNew(); }
+    else { game.rounds = j.rounds || []; game.why = j.why; game.i = 0; game.total = 0; game.log = []; game.input = ""; game.res = null; }
+  } catch (e) { game.err = "Не можам да ги вчитам поимите."; }
+  game.busy = false; render(true);
+}
+function wordleNew() {
+  const pool = game.pool || [];
+  if (!pool.length) { game.word = null; return; }
+  const top = pool.slice(0, Math.max(12, Math.ceil(pool.length / 3))), pick = top[Math.floor(Math.random() * top.length)];
+  Object.assign(game, {word: pick.word, hint: pick.hint, goto: pick.goto, rows: [], cur: "", over: false, won: false});
+}
+function wordleMarks(guess, word) {     // класичното правило со повторени букви
+  const res = Array(word.length).fill("miss"), left = {};
+  for (let i = 0; i < word.length; i++) if (guess[i] === word[i]) res[i] = "hit"; else left[word[i]] = (left[word[i]] || 0) + 1;
+  for (let i = 0; i < word.length; i++) if (res[i] !== "hit" && left[guess[i]]) { res[i] = "near"; left[guess[i]]--; }
+  return res;
+}
+function wordleKey(k) {
+  if (game.mode !== "wordle" || !game.word || game.over) return;
+  const L = game.word.length;
+  if (k === "⌫" || k === "Backspace") game.cur = game.cur.slice(0, -1);
+  else if (k === "↵" || k === "Enter") {
+    if (game.cur.length !== L) return toast(`Зборот има ${L} букви.`);
+    game.rows.push(game.cur); game.won = game.cur === game.word; game.over = game.won || game.rows.length >= 6; game.cur = "";
+  } else {
+    const c = (LAT[k] || k || "").toLowerCase();
+    if (c.length === 1 && MKL.includes(c) && game.cur.length < L) game.cur += c;
+  }
+  render(true);
+}
+document.addEventListener("keydown", e => {
+  if (view !== "games" || game.mode !== "wordle" || e.ctrlKey || e.metaKey || e.altKey || /input|textarea/i.test(e.target.tagName)) return;
+  if (e.key === "Enter" || e.key === "Backspace" || e.key.length === 1) { e.preventDefault(); wordleKey(e.key); }
+});
+function wordleHtml() {
+  if (!game.word) return `<div class="card"><p>Уште нема доволно поими. Направи барем една лекција во овој предмет, па пробај пак.</p></div>`;
+  const L = game.word.length, rows = [...game.rows, ...(game.over ? [] : [game.cur])];
+  while (rows.length < 6) rows.push("");
+  const used = {};
+  for (const g of game.rows) wordleMarks(g, game.word).forEach((m, i) => { const c = g[i]; if (used[c] !== "hit") used[c] = m === "hit" ? "hit" : (used[c] === "near" ? "near" : m); });
+  const grid = rows.map((g, ri) => { const done = ri < game.rows.length, marks = done ? wordleMarks(g, game.word) : [];
+    return `<div class="wrow" style="grid-template-columns:repeat(${L},52px)">${Array.from({length: L}, (_, i) => `<div class="wcell ${done ? marks[i] : g[i] ? "f" : ""}" aria-label="${g[i] || "празно"}${done ? " " + {hit: "точно место", near: "има ја, друго место", miss: "ја нема"}[marks[i]] : ""}">${g[i] || ""}</div>`).join("")}</div>`; }).join("");
+  const kb = WKB.map(r => `<div>${r.map(k => `<button class="${k.length > 1 || k === "⌫" || k === "↵" ? "wide" : ""} ${used[k] || ""}" data-wkey="${k}" aria-label="${k === "⌫" ? "Избриши" : k === "↵" ? "Провери" : k}">${k === "↵" ? "Провери" : k}</button>`).join("")}</div>`).join("");
+  const hintOn = game.rows.length >= 3 || game.over;
+  return `<div class="card" style="max-width:760px">
+    <div class="row"><h2 style="margin:0">🟩 Wordle — поим од курсот</h2><span class="grow"></span><span class="chip">${L} букви</span><button class="pill" data-gnew>Нов збор</button></div>
+    <p class="faint" style="margin:6px 0 0;font-size:12.5px">${hintOn ? `💡 Навестување: од „${esc(game.hint || "")}“` : "Навестување по третиот обид. Пиши со тастатура (и латиница: q=љ, w=њ, y=ѕ, x=џ…) или со копчињата долу."}</p>
+    <div class="wgrid">${grid}</div>
+    ${game.over ? `<div class="callout" style="text-align:center">${game.won ? `<b>Браво! 🎉</b> Погоди за ${game.rows.length}/6.` : `<b>Зборот беше: ${esc(game.word.toUpperCase())}</b>`}
+      <div style="margin-top:6px">Од: ${esc(game.hint || "")} ${game.goto != null ? `<button class="pill" data-goto="${game.goto}">Учи →</button>` : ""}</div>
+      <button class="btn primary" data-gnew style="margin-top:10px">Уште еден</button></div>` : `<div class="wkb">${kb}</div>`}</div>`;
+}
+function pmatch(input, answers) {       // одговорот се совпаѓа со поим ако сите негови зборови се ист корен со зборови од поимот
+  const iw = gwords(input).map(gstem); if (!iw.length) return null;
+  let best = null;
+  for (const a of answers) {
+    const aw = gwords(a.key || a.answer).map(gstem);
+    const ok = iw.every(x => aw.some(y => y.startsWith(x) || x.startsWith(y)));
+    if (ok && (!best || Math.abs(aw.length - iw.length) < Math.abs(gwords(best.key).length - iw.length))) best = a;
+  }
+  return best;
+}
+function pointlessAnswer() {
+  const r = game.rounds[game.i], inp = ($("#pinput") || {}).value || game.input || ""; if (!inp.trim() || game.res) return;
+  const m = pmatch(inp, r.answers), score = m ? m.score : 100;
+  game.res = {input: inp, m, score}; game.total += score; game.log.push({topic: r.topic, input: inp, score, m});
+  render(true);
+  requestAnimationFrame(() => setTimeout(() => { const i = $("#pbarfill"); if (i) i.style.width = score + "%"; }, 60));
+}
+const exWord = (def) => lvlOf(S && S.subject) === "faculty" ? (def ? "испитите" : "испит") : (def ? "тестовите" : "тест");
+function pointlessHtml() {
+  if (!(game.rounds || []).length) return `<div class="card"><p>${esc(game.why || "Нема доволно поими за игра. Направи лекција и додај тестови и литература во предметот, па пробај пак.")}</p></div>`;
+  if (game.i >= game.rounds.length) {
+    const best = localStorage.getItem("study.pointless." + ((S.subject || {}).slug || "")), better = best == null || game.total < +best;
+    if (better) localStorage.setItem("study.pointless." + ((S.subject || {}).slug || ""), game.total);
+    return `<div class="card" style="max-width:820px"><h2 style="margin-top:0">Крај: ${game.total} поени ${better ? "· 🏆 нов рекорд" : `· рекорд ${best}`}</h2>
+      <p class="faint">Помалку е подобро. 0 = одговор што речиси никогаш не паѓал на ${exWord()}, а е точен — тоа значи дека го знаеш материјалот, не само тоа што паѓа.</p>
+      ${game.log.map(l => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--border)"><span style="flex:1">${esc(l.topic)}</span><span class="faint">${esc(l.input)}</span><b style="font-family:var(--mono);min-width:44px;text-align:right">${l.score}</b></div>`).join("")}
+      <button class="btn primary" data-gpoint style="margin-top:14px">Нова игра</button></div>`;
+  }
+  const r = game.rounds[game.i], res = game.res;
+  return `<div class="card" style="max-width:820px">
+    <div class="row"><h2 style="margin:0">🎯 Без поени</h2><span class="grow"></span><span class="chip">Рунда ${game.i + 1}/${game.rounds.length}</span><span class="chip" style="font-family:var(--mono)">${game.total} поени</span></div>
+    <p class="faint" style="font-size:12.5px;margin:6px 0 12px">Кажи точен поим поврзан со темата. Колку <b>поретко</b> паѓал на ${exWord(1)} и се спомнува во материјалите, толку помалку поени. Целта е <b>0</b>. Погрешен одговор = 100.</p>
+    <div class="callout"><b>Тема:</b> ${esc(r.topic)}<div class="faint" style="font-size:12.5px">${esc(r.lesson)}</div></div>
+    ${res ? `<div class="pbar"><i id="pbarfill" style="width:100%"></i><b>${res.score}</b></div>
+      <p>${res.m ? `<b>${esc(res.m.answer)}</b> — на ${exWord(1)} ${res.m.exam}×, во материјалите ${res.m.mat}×. ${res.score === 0 ? "<b>Без поени! 🎉</b>" : res.score <= 10 ? "Многу ретко — одлично." : ""}` : `„${esc(res.input)}“ не е меѓу поимите за оваа тема во материјалите → 100.`}</p>
+      <details ${res.m ? "" : "open"}><summary style="cursor:pointer">Сите одговори од материјалите (${r.answers.length})</summary>
+        ${r.answers.map(a => `<div class="row" style="padding:4px 0;flex-wrap:nowrap"><span style="flex:1">${esc(a.answer)}</span><span class="faint" style="font-size:12px">${lvlOf(S && S.subject) === "faculty" ? "испити" : "тестови"} ${a.exam} · материјали ${a.mat}</span><b style="font-family:var(--mono);min-width:40px;text-align:right;color:${a.score <= 5 ? "var(--practice)" : "inherit"}">${a.score}</b>${a.goto != null ? `<button class="pill" data-goto="${a.goto}">Учи →</button>` : ""}</div>`).join("")}</details>
+      <button class="btn primary" data-gnext style="margin-top:12px">${game.i + 1 < game.rounds.length ? "Следна тема →" : "Крај"}</button>`
+    : `<div class="row" style="margin-top:12px"><input class="search" id="pinput" placeholder="Твојот одговор…" autocomplete="off" style="flex:1"><button class="btn primary" data-ganswer>Одговори</button></div>`}</div>`;
+}
+function vGames(force) {
+  const head = `<h1>Игри</h1><p class="sub">Повторување на наученото преку игра — од поимите на овој предмет.</p>`;
+  let body;
+  if (game.busy) body = `<div class="card"><span class="spin"></span> ${game.mode === "pointless" ? "Ги броам појавувањата во тестовите и литературата (првиот пат трае подолго)…" : "Ги собирам поимите…"}</div>`;
+  else if (game.err) body = `<div class="card"><p>${esc(game.err)}</p></div>`;
+  else if (game.mode === "wordle") body = wordleHtml();
+  else if (game.mode === "pointless") body = pointlessHtml();
+  else body = `<div class="grid2" style="grid-template-columns:repeat(2,minmax(0,360px));gap:16px">
+    <div class="card"><h2 style="margin-top:0">🟩 Wordle</h2><p class="faint">Погоди поим од курсот во 6 обиди. Зелено — точно место, жолто — ја има буквата.</p><button class="btn primary" data-gwordle>Играј</button></div>
+    <div class="card"><h2 style="margin-top:0">🎯 Без поени</h2><p class="faint">Кажи поим поврзан со темата што <b>најретко</b> паѓал на ${exWord(1)} и се спомнува во материјалите. Хардкор — за тие што учат за да знаат, не само за да положат.</p><button class="btn primary" data-gpoint>Играј</button></div></div>`;
+  const back = game.mode && !game.busy ? `<button class="pill" data-gback style="margin-bottom:12px">← Игри</button>` : "";
+  mount("games|" + JSON.stringify([game.mode, game.busy, game.rows, game.cur, game.over, game.word, game.i, game.res && game.res.score, (game.rounds || []).length, game.err]), head + back + body, () => {
+    const i = $("#pinput"); if (i) { i.focus(); i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); pointlessAnswer(); } }; }
+  }, force);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-gwordle],[data-gpoint],[data-gback],[data-gnew],[data-wkey],[data-ganswer],[data-gnext]"); if (!b) return;
+  const d = b.dataset;
+  if (d.gwordle != null) return gameLoad("wordle");
+  if (d.gpoint != null) return gameLoad("pointless");
+  if (d.gback != null) { game = {mode: null}; return render(true); }
+  if (d.gnew != null) { wordleNew(); return render(true); }
+  if (d.wkey) return wordleKey(d.wkey);
+  if (d.ganswer != null) return pointlessAnswer();
+  if (d.gnext != null) { game.i++; game.res = null; game.input = ""; return render(true); }
+});
+
+// ── ♿ Пристапност во Профил: сè е исклучено додека корисникот не вклучи; за другите апликацијата е иста ──
+function a11yCard() {
+  const a = a11y(), rate = a.rate || 0;
+  const tog = (k, title, hint) => `<div class="row" style="padding:11px 4px;border-bottom:1px solid var(--border);cursor:pointer;flex-wrap:nowrap" data-a11y='${esc(JSON.stringify({[k]: !a[k]}))}' role="switch" aria-checked="${!!a[k]}" aria-label="${esc(title)}">
+    <span class="box ${a[k] ? "on" : ""}"></span><div style="flex:1"><b>${title}</b><div class="faint" style="font-size:12.5px">${hint}</div></div></div>`;
+  return `<div class="card"><h2>♿ Пристапност</h2><p class="faint" style="margin:0 0 8px;font-size:12.5px">Сè е исклучено по стандард. Вклучи го само тоа што ти помага.</p>
+    <div class="row" style="gap:10px;padding:6px 4px 10px;flex-wrap:wrap"><b style="min-width:70px">Глас</b>
+      <div class="seg">${[["marija", "Марија"], ["aleksandar", "Александар"]].map(([k, t]) => `<button class="${(a.voice || "marija") === k ? "on" : ""}" data-a11y='${esc(JSON.stringify({voice: k}))}'>${t}</button>`).join("")}</div>
+      <button class="pill" data-a11ytry title="Пробај го гласот">▶ Пробај</button></div>
+    <div class="row" style="gap:10px;padding:0 4px 12px;border-bottom:1px solid var(--border)"><b style="min-width:70px">Брзина</b>
+      <input type="range" id="a11yrate" min="-40" max="40" step="5" value="${rate}" style="flex:1" aria-label="Брзина на гласот">
+      <span class="chip" id="a11yratev" style="font-family:var(--mono)">${(1 + rate / 100).toFixed(2)}×</span></div>
+    ${tog("easy", "Лесно читање", "Поголеми букви и растојание меѓу буквите и редовите, редот под глувчето се означува — за дислексија.")}
+    ${tog("colorblind", "Бои за далтонисти", "Сина и портокалова наместо зелена и црвена; ✓ и ✗ остануваат.")}
+    ${tog("big", "Поголеми копчиња", "Полесно со глувче, допир или контрола со очи (Windows Eye Control).")}
+    ${tog("extratime", "Продолжено време на тестовите", "Тајмерот на тестовите и симулациите е 1,5 пати подолг.")}
+    ${tog("subtitles", "Титлови на видеата", "Текстот од транскриптот се прикажува под исечоците и во „Час“.")}
+    <p class="faint" style="margin:10px 0 0;font-size:12px">🔊 на секој чекор ја чита лекцијата на глас — само кога ќе кликнеш.</p></div>`;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-a11ytry]");
+  if (t) { const hi = "Здраво! Ова е гласот и брзината со која ќе ти ги читам лекциите и прашањата."; readAloud([i18Text(hi) || hi], "try", uiLang()); return; }
+  const b = e.target.closest("[data-a11y]"); if (!b) return;
+  send({cmd: "settings", key: "a11y", value: JSON.parse(b.dataset.a11y)});
+});
+document.addEventListener("input", e => { if (e.target.id === "a11yrate") { const v = $("#a11yratev"); if (v) v.textContent = (1 + e.target.value / 100).toFixed(2) + "×"; } });
+document.addEventListener("change", e => { if (e.target.id === "a11yrate") send({cmd: "settings", key: "a11y", value: {rate: +e.target.value}}); });
 
 // ── термини за учење + потсетник 5 мин пред почеток (додека е отворена апликацијата) ──
 const DAYS = ["Понеделник", "Вторник", "Среда", "Четврток", "Петок", "Сабота", "Недела"];
