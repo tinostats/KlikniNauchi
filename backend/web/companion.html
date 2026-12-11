@@ -1733,7 +1733,7 @@ document.addEventListener("click", e => {
 
 // ── литература: сите материјали на предметот, избор на книгата за содржината, скриени/јавни ──
 let litData = null, litQ = "", litStamp = "";
-const LIT_GROUPS = [["literature", "Литература", "книги, скрипти, збирки"], ["slides", "Презентации", "од предавањата"], ["test", "", ""], ["other", "Друго", "слики и останато"]];
+const LIT_GROUPS = [["literature", "Литература", "книги, скрипти, збирки"], ["slides", "Презентации", "од предавањата"], ["test", "", ""], ["recording", "Снимки од предавања", "видео или аудио · 🔒 само ти, додека не кликнеш 🌐 Јавна"], ["other", "Друго", "слики и останато"]];
 function litZones() {   // истите четири дела како кај „Додај предмет“, и по креирањето
   const fac = lvlOf(S.subject) === "faculty";
   return `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px">${NS_ZONES.map(z => { const [n, h] = zoneText(z, fac); return `
@@ -1787,7 +1787,7 @@ function vLit(force) {
   const items = litData.items, q = litQ.trim().toLowerCase();
   const main = items.find(x => x.main), tests = items.filter(x => x.kind === "test").length, recs = items.filter(x => x.kind === "recording").length;
   const row = x => `<div class="row" style="padding:10px 4px;border-bottom:1px solid var(--border);gap:12px">
-      <span style="font-size:20px;width:26px;text-align:center">${x.ext === "pdf" ? "📄" : /^(jpe?g|png)$/.test(x.ext) ? "🖼" : /^pptx?$/.test(x.ext) ? "📊" : "📎"}</span>
+      <span style="font-size:20px;width:26px;text-align:center">${x.ext === "pdf" ? "📄" : /^(jpe?g|png)$/.test(x.ext) ? "🖼" : /^pptx?$/.test(x.ext) ? "📊" : x.kind === "recording" ? "🎬" : "📎"}</span>
       <div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.path)}">${esc(x.title)}</div>
         <div class="row" style="gap:6px;margin-top:3px;flex-wrap:wrap"><span class="faint" style="font-size:12px">${esc([x.folder, x.ext.toUpperCase(), litSize(x.size)].filter(Boolean).join(" · "))}</span>
           ${x.main ? `<span class="chip" style="color:var(--accent2);border-color:var(--accent)">★ ${tocMode() === "program" ? "книга за посебни лекции" : "содржина"}</span>` : ""}

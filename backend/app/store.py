@@ -4,6 +4,7 @@
 Со лекцијата одат модулите, предавањата и материјалите на кои се повикува; со предметот сите лекции, предавања и материјали, содржината
 и програмата. Секогаш само материјалите што се 🌐 јавни во Литература: за скриените останува само „книга, стр. N“.
 """
+import json
 import os
 import re
 import secrets
@@ -174,6 +175,36 @@ def _copy_lectures(conn, sid, lectures):
     return nums
 
 
+def _revideo(conn, author_lesson, copy_lesson, nums):
+    """Исечоците во чекорите на копијата одново од авторовата лекција: само предавањата што се споделуваат (nums).
+    Се менува само `video`, по ист број и наслов на чекорот; напредокот, картичките и одговорите остануваат."""
+    for idx, title, video in conn.execute("SELECT idx, title, video FROM steps WHERE lesson_id = ?", (author_lesson,)).fetchall():
+        try:
+            clips = json.loads(video or "[]")
+        except ValueError:
+            continue
+        clips = [dict(v, lecture=nums[str(v.get("lecture"))]) for v in _dicts(clips) if str(v.get("lecture")) in nums]
+        conn.execute("UPDATE steps SET video = ? WHERE lesson_id = ? AND idx = ? AND title = ?", (study.dumps(clips), copy_lesson, idx, title))
+
+
+def _refresh(conn, src, subj, lesson, store_id):
+    """Веќе земена лекција или предмет: новите 🌐 јавни материјали и снимки на авторот, и исечоците во чекорите."""
+    if lesson:
+        public, _, lectures = _sources(conn, src, study.load_script(conn, lesson))
+        pairs = [(lesson["id"], r[0]) for r in conn.execute("SELECT id FROM lessons WHERE subject_id = ? AND store_id = ?", (subj["id"], store_id))]
+    else:
+        public, _, lectures = _sources(conn, src)
+        pairs = [(l["id"], r[0]) for l in _lessons(conn, src["id"]) if l["store_id"]
+                 for r in conn.execute("SELECT id FROM lessons WHERE subject_id = ? AND store_id = ?", (subj["id"], l["store_id"])).fetchall()]
+    for m in public:
+        _place(study.safe_abs(src, m["path"]), study.abs_path(subj, m["path"]))
+        conn.execute("INSERT OR IGNORE INTO materials (subject_id, kind, path, title, citation, public) VALUES (?, ?, ?, ?, ?, 1)",
+                     (subj["id"], m["kind"], m["path"], m["title"], m["citation"]))
+    nums = _copy_lectures(conn, subj["id"], lectures)
+    for author_lesson, copy_lesson in pairs:
+        _revideo(conn, author_lesson, copy_lesson, nums)
+
+
 def _copy_modules(conn, src_id, sid, names, store_id):
     """→ {име кај авторот: име кај корисникот}; друг модул со исто име останува."""
     out = {}
@@ -215,6 +246,9 @@ def take(conn, user_id, store_id):
     mine = conn.execute("SELECT s.slug, l.id FROM lessons l JOIN subjects s ON s.id = l.subject_id WHERE l.store_id = ? AND s.owner_id = ?" if lesson else
                         "SELECT slug FROM subjects WHERE store_id = ? AND owner_id = ?", (store_id, user_id)).fetchone()
     if mine:                             # своја, или веќе земена: само се отвора (лекцијата и ако е во архива)
+        copy = row(conn.execute("SELECT * FROM subjects WHERE slug = ?", (mine[0],)).fetchone())
+        if copy["id"] != src["id"]:      # земена порано: она што авторот во меѓувреме го направил 🌐 јавно стигнува и тука
+            _refresh(conn, src, copy, lesson, store_id)
         study.command(conn, user_id, {"cmd": "subject", "slug": mine[0]})
         if lesson:
             study.command(conn, user_id, {"cmd": "archive_reopen", "id": mine[1]})
@@ -252,6 +286,10 @@ def take(conn, user_id, store_id):
             conn.execute("UPDATE subjects SET main_file = ? WHERE id = ? AND main_file IS NULL", (m["path"], sid))
     standards = not lesson and _copy_frame(conn, src, sid, public)
     nums = _copy_lectures(conn, sid, lectures)
+    if not lesson:                       # лекциите што веќе ги има од истиот предмет: и нивните исечоци се освежуваат
+        for l in _lessons(conn, src["id"]):
+            for (copy_id,) in conn.execute("SELECT id FROM lessons WHERE subject_id = ? AND store_id = ?", (sid, l["store_id"])).fetchall():
+                _revideo(conn, l["id"], copy_id, nums)
 
     from .generate import insert_lesson
     for lesson_store_id, script in reversed(scripts):      # првата лекција последна: таа останува активна, а во архивата се по ред

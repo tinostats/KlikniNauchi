@@ -82,6 +82,29 @@ assert study.module_html(conn, boris, "m.html") == "<b>1</b>"
 assert lessons_in(conn, boris)[0]["have"] and store.take(conn, boris, l["id"]) == kaj_boris
 conn.commit()
 assert conn.execute("SELECT COUNT(*) FROM lessons WHERE author_id = ?", (ana,)).fetchone()[0] == 1, "двапати земена е една копија"
+
+# авторот подоцна ја прави снимката 🌐 јавна: кај тој што веќе ја зел стигнува со „Отвори“ (иста копија, ист напредок)
+rel, _ = study.add_material(conn, predmet, "x.mp4", lambda p: p.write_bytes(b"video"), "recording")
+conn.execute("UPDATE lectures SET file = ? WHERE subject_id = ? AND num = '02'", (rel, sid))
+study.command(conn, boris, {"cmd": "tick", "index": 0})
+conn.commit()
+assert store.take(conn, boris, l["id"]) == kaj_boris
+conn.commit()
+st2 = study.snapshot(conn, boris)
+assert st2["lesson"]["id"] == st["lesson"]["id"] and st2["done"] == [0], "иста копија, напредокот останува"
+assert [v["lecture"] for v in st2["script"]["lessons"][0]["steps"][0]["video"]] == ["01", "02"], "снимката стигна во чекорот"
+assert {x["lecture"]: x["title"] for x in st2["lectures"]} == {"01": "Линк", "02": "Скриена снимка"}
+assert study.lecture_path(conn, boris, "02").read_bytes() == b"video"
+study.command(conn, ana, {"cmd": "material_public", "path": rel, "public": False})    # пак скриена: исечокот се трга
+conn.commit()
+assert store.take(conn, boris, l["id"]) == kaj_boris
+conn.commit()
+assert [v["lecture"] for v in study.snapshot(conn, boris)["script"]["lessons"][0]["steps"][0]["video"]] == ["01"]
+conn.execute("UPDATE lectures SET file = 'x.mp4' WHERE subject_id = ? AND num = '02'", (sid,))          # назад како на почетокот
+conn.execute("DELETE FROM materials WHERE subject_id IN (?, ?) AND path = ?", (sid, subj(kaj_boris)["id"], rel))
+conn.execute("DELETE FROM lectures WHERE subject_id = ? AND num = '02' OR subject_id = ? AND file = ?", (subj(kaj_boris)["id"], sid, rel))
+study.command(conn, boris, {"cmd": "tick", "index": 0})
+conn.commit()
 assert store.take(conn, ana, l["id"]) == predmet, "своја лекција не се копира"
 conn.commit()
 
