@@ -817,7 +817,7 @@ function stepBlock(cur) {
   const module = st.module ? `<div class="module"><div class="bar">✦ Интерактивен модул<span class="grow"></span><a class="pill" href="/m/${encodeURI(st.module)}?t=${TOKEN}" target="_blank">Цел екран ↗</a></div><iframe sandbox="allow-scripts allow-popups" src="/m/${encodeURI(st.module)}?t=${TOKEN}" loading="lazy"></iframe></div>` : "";
   const bg = [...(S.script.background || []), ...(lesson.background || [])];
   return `
-  <div class="stephead">${chipK(st.kind)}${exam}<span class="faint">Лекција ${li + 1} · ${esc(lesson.title)} · чекор ${si + 1}/${lesson.steps.length}</span><span class="grow"></span>
+  <div class="stephead">${chipK(st.kind)}${exam}<span class="faint">Лекција ${li + 1} · ${esc(lesson.title)} · чекор ${si + 1}/${lesson.steps.length}</span>${mistakeChip(lesson.mistakes)}<span class="grow"></span>
     <button class="pill readbtn" data-clsopen="${li},${i}" title="▶ Час: лекцијата како видео, од овој чекор" aria-label="Час од овој чекор">▶</button>
     <button class="pill readbtn ${readJob && readJob.step === i ? "on" : ""}" data-readstep="${i}" title="${readJob && readJob.step === i ? "Запри го читањето" : "Прочитај го чекорот на глас"}">${readJob && readJob.step === i ? "⏹" : "🔊"}</button>
     <button class="pill" data-open='${esc(JSON.stringify({file, page: st.page}))}'>📄 ${esc(String(file || "").split("/").pop())} стр. ${st.page}</button></div>
@@ -882,11 +882,12 @@ function vLessons(force) {
     ${(S.script.exam_summary || []).length ? `<div class="callout exam"><b>🎯 Што паѓа на ${T("exams")}</b><div class="prose">${md(S.script.exam_summary.map(x => "- " + x).join("\n"))}</div></div>` : ""}
     ${S.script.lessons.map((l, li) => {
       const mine = steps.filter(s => s.li === li), n = mine.filter(s => done.has(s.i)).length, pct = mine.length ? Math.round(100 * n / mine.length) : 0;
-      return `<div class="card lesson"><div class="lh"><div class="ring" style="--p:${pct}"><span>${n}/${mine.length}</span></div><div style="flex:1"><div class="faint" style="font-size:12px;font-weight:700">ЛЕКЦИЈА ${li + 1}</div><h3>${esc(l.title)}</h3></div><button class="pill" data-clsopen="${li}" title="Целата лекција како видео: гласот ги чита чекорите, меѓу нив исечоците од предавањата">▶ Час</button></div>
+      return `<div class="card lesson"><div class="lh"><div class="ring" style="--p:${pct}"><span>${n}/${mine.length}</span></div><div style="flex:1"><div class="faint" style="font-size:12px;font-weight:700">ЛЕКЦИЈА ${li + 1}</div><h3>${esc(l.title)}</h3></div>${mistakeChip(l.mistakes)}<button class="pill" data-clsopen="${li}" title="Целата лекција како видео: гласот ги чита чекорите, меѓу нив исечоците од предавањата">▶ Час</button></div>
       <div class="steps">${mine.map(s => `<div class="st ${s.i === S.cursor ? "cur" : ""}" data-goto="${s.i}"><span class="box ${done.has(s.i) ? "on" : ""}" data-tick="${s.i}"></span>${chipK(s.st.kind)}<span class="t">${esc(s.st.title)}</span>${s.st.exam && s.st.exam.count ? `<span class="chip exam">🎯 ${esc(s.st.exam.count)}×</span>` : ""}${s.st.module ? `<span class="chip">✦ модул</span>` : ""}${stdIds(s.st.standard).length ? `<span class="chip" title="${esc(stdIds(s.st.standard).map(id => id + " " + ((stdIndex()[id] || {}).text || "")).join("\n"))}">📜 ${stdIds(s.st.standard).join(", ")}</span>` : ""}<span class="pg">стр. ${s.st.page}</span></div>`).join("")}</div></div>`;
     }).join("")}${historyHtml()}`;
-  mount("lessons|" + raw.length + (S.done || []).join(",") + S.cursor + S.active + !!S.job, html, null, force);
+  mount("lessons|" + raw.length + (S.done || []).join(",") + S.cursor + S.active + !!S.job + S.script.lessons.map(l => l.mistakes), html, null, force);
 }
+const mistakeChip = pct => pct == null ? `<span class="chip" title="Уште нема одговори на прашањата, или лекцијата не е објавена">Процент на грешки: —</span>` : `<span class="chip" title="Колку од сите одговори на прашањата биле погрешни, кај сите што ја учат лекцијата">Процент на грешки: ${pct}%</span>`;
 function pubBtn(path, published, copied) {     // path: lessons/<id> | subjects/<slug>; земено од Store не се објавува
   return copied ? "" : published ? `<button class="btn ghost" data-pub="${esc(path)}" title="Објавено е; кликни за да го уредиш или повлечеш">⊞ Објавено ✓</button>`
     : `<button class="btn ghost" data-pub="${esc(path)}" title="Другите корисници ќе можат да го земат">⊞ Објави</button>`;
@@ -2075,7 +2076,7 @@ function lessonCard(l) {
   return `<article class="card" data-storeopen="${esc(l.id)}" style="${coverOf(l.subject)};border-top:3px solid var(--c)"><div class="in">
     <div>${storeTitle(l)}<div class="by">${esc(l.subject)} · ${esc(audLabel(l))} · од ${esc(l.author)}</div></div>
     ${storeAbout(l) || `<div class="clamp muted" title="${esc(parts.join("\n"))}">${esc(parts.join(" · "))}</div>`}
-    <div class="row" style="gap:6px"><span class="chip">☰ ${nOf(l.steps, "чекор", "чекори")}</span>${l.tasks ? `<span class="chip">⌨ ${nOf(l.tasks, "задача", "задачи")} со код</span>` : ""}${l.modules ? `<span class="chip">✦ ${nOf(l.modules, "модул", "модули")}</span>` : ""}</div>
+    <div class="row" style="gap:6px"><span class="chip">☰ ${nOf(l.steps, "чекор", "чекори")}</span>${l.tasks ? `<span class="chip">⌨ ${nOf(l.tasks, "задача", "задачи")} со код</span>` : ""}${l.modules ? `<span class="chip">✦ ${nOf(l.modules, "модул", "модули")}</span>` : ""}${mistakeChip(l.mistakes)}</div>
     <div class="foot">${takeBtn(l)}</div></div></article>`;
 }
 function storeSection(title, sub, L, card, empty) {
@@ -2099,7 +2100,7 @@ function storeInsideHtml(x) {
       <div class="in"><div><h1>${esc(x.title)}</h1><div class="by">${x.subject ? esc(x.subject) + " · " : ""}од ${esc(x.author)}</div></div>${x.about ? `<div style="white-space:pre-line;overflow-wrap:anywhere">${esc(x.about)}</div>` : ""}
       <div class="foot"><span class="faint">${nOf(x.steps, "чекор", "чекори")}</span>${takeBtn(x)}</div></div></article></div>
     ${!d ? `<p class="faint">Се вчитува…</p>` : `<div class="card inside" style="margin-bottom:16px"><h2>☰ ${d.lessons.length === 1 ? "Што има во лекцијата" : "Лекции"}</h2>
-      ${d.lessons.map(l => `<details ${d.lessons.length === 1 ? "open" : ""}><summary><span style="flex:1;min-width:0">${esc(l.title)}</span><span class="chip">${nOf(steps(l), "чекор", "чекори")}</span></summary>
+      ${d.lessons.map(l => `<details ${d.lessons.length === 1 ? "open" : ""}><summary><span style="flex:1;min-width:0">${esc(l.title)}</span>${mistakeChip(l.mistakes)}<span class="chip">${nOf(steps(l), "чекор", "чекори")}</span></summary>
         ${l.parts.map(p => `${p.title ? `<h4>${esc(p.title)}</h4>` : ""}${p.steps.map(s => `<div class="st">${chipK(s.kind)}<span class="t" title="${esc(s.title)}">${esc(s.title)}</span></div>`).join("")}`).join("")}</details>`).join("")}</div>
       ${names("📚", "Фајлови", d.files)}${names("▶", "Предавања", d.lectures)}`}`;
 }

@@ -116,7 +116,10 @@ assert answers() == [(prva, 0, "Друго?", 1, 0), (prva, 0, "Што е рек
 assert study.answer_rates(conn, study.active_lesson(conn, sid)) == {(0, "Друго?"): "100% точни (од 1)", (0, "Што е рекурзија?"): "33% точни (од 3)", (1, ""): "0% точни (од 1)"}
 for who in (ana, boris):                 # ист процент кај авторот и во копијата
     assert study.snapshot(conn, who)["script"]["lessons"][0]["steps"][1]["code"]["rate"] == "0% точни (од 1)"
+    assert study.snapshot(conn, who)["script"]["lessons"][0]["mistakes"] == 60, "3 погрешни од 5 одговори"
     assert study.module_html(conn, who, "m.html").startswith("<b>1</b>") and "33% " in study.module_html(conn, who, "m.html")
+assert lessons_in(conn, boris)[0]["mistakes"] == 60 and store.inside(conn, lessons_in(conn, boris)[0]["id"])["lessons"][0]["mistakes"] == 60
+assert study.mistake_pct([]) is None, "без одговори нема процент"
 conn.execute("UPDATE steps SET module = 'm.html' WHERE lesson_id = ? AND idx = 1", (prva,))
 assert '"": ' not in study.module_html(conn, ana, "m.html"), "процентот на задачата со код не оди во модулот од истиот чекор"
 conn.execute("UPDATE steps SET module = NULL WHERE lesson_id = ? AND idx = 1", (prva,))

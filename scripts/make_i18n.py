@@ -5,11 +5,11 @@ import json
 from pathlib import Path
 
 ROWS = r"""
-Сега учам|Studying now|Po mësoj tani|Сада учим|Sada učim|Şimdi çalışıyorum
+Продолжи со учење|Continue studying|Vazhdo mësimin|Настави учење|Nastavi učenje|Çalışmaya devam et
 Лекции|Lessons|Mësimet|Лекције|Lekcije|Dersler
 Содржина|Contents|Përmbajtja|Садржај|Sadržaj|İçindekiler
 Литература|Materials|Literatura|Литература|Literatura|Kaynaklar
-Паѓа|On the exam|Bie në provim|Пада на испиту|Pada na ispitu|Sınavda çıkan
+Претходни Прашања|Past questions|Pyetje të mëparshme|Претходна питања|Prethodna pitanja|Geçmiş sorular
 Предавања|Lectures|Ligjëratat|Предавања|Predavanja|Video dersler
 Повторување|Review|Përsëritje|Понављање|Ponavljanje|Tekrar
 Колоквиум|Midterm|Kolokium|Колоквијум|Kolokvij|Ara sınav
@@ -18,16 +18,16 @@ ROWS = r"""
 Тестови|Tests|Teste|Тестови|Testovi|Testler
 Анализа|Analysis|Analiza|Анализа|Analiza|Analiz
 Распоред|Schedule|Orari|Распоред|Raspored|Takvim
-Разговор|Chat|Bisedë|Разговор|Razgovor|Sohbet
+Прашај ВИ|Ask AI|Pyet IA-në|Питај ВИ|Pitaj AI|Yapay zekâya sor
 Игри|Games|Lojëra|Игре|Igre|Oyunlar
-Library||Biblioteka|Библиотека|Biblioteka|Kütüphane
-Store||Dyqani|Продавница|Trgovina|Mağaza
-Profile||Profili|Профил|Profil|Profil
+Теми|Subjects|Lëndët|Предмети|Predmeti|Dersler
+Пребарај|Browse|Kërko|Претражи|Pretraži|Keşfet
+Профил|Profile|Profili|Профил|Profil|Profil
 Поставки|Settings|Cilësimet|Подешавања|Postavke|Ayarlar
 Учам|Study|Mësoj|Учим|Učim|Çalışma
 Задачи|Practice|Ushtrime|Задаци|Zadaci|Alıştırma
 Пауза|Pause|Pauzë|Пауза|Pauza|Mola
-Тема|Theme|Tema|Тема|Tema|Tema
+Изглед|Appearance|Pamja|Изглед|Izgled|Görünüm
 ◐ Систем|◐ System|◐ Sistemi|◐ Систем|◐ Sistem|◐ Sistem
 ☾ Темна|☾ Dark|☾ E errët|☾ Тамна|☾ Tamna|☾ Koyu
 ☀ Светла|☀ Light|☀ E çelët|☀ Светла|☀ Svijetla|☀ Açık
@@ -61,9 +61,10 @@ Profile||Profili|Профил|Profil|Profil
 Запри го читањето|Stop reading|Ndalo leximin|Заустави читање|Zaustavi čitanje|Okumayı durdur
 Час од овој чекор|Class from this step|Ora nga ky hap|Час од овог корака|Čas od ovog koraka|Bu adımdan ders
 ▶ Час: лекцијата како видео, од овој чекор|▶ Class: the lesson as a video, from this step|▶ Ora: mësimi si video, nga ky hap|▶ Час: лекција као видео, од овог корака|▶ Čas: lekcija kao video, od ovog koraka|▶ Ders: bu adımdan itibaren video gibi
-Study mode е исклучен — вклучи го за да тече тајмерот за учење.|Study mode is off — turn it on so the study timer runs.|Study mode është i fikur — ndize që të ecë kohëmatësi.|Study mode је искључен — укључи га да тајмер ради.|Study mode je isključen — uključi ga da tajmer radi.|Study mode kapalı — çalışma sayacı için aç.
+Режимот за учење е исклучен — вклучи го за да тече тајмерот за учење.|Study mode is off — turn it on so the study timer runs.|Mënyra e mësimit është e fikur — ndize që të ecë kohëmatësi.|Режим за учење је искључен — укључи га да тајмер ради.|Režim za učenje je isključen — uključi ga da tajmer radi.|Çalışma modu kapalı — çalışma sayacı için aç.
 ▶ Вклучи|▶ Turn on|▶ Ndize|▶ Укључи|▶ Uključi|▶ Aç
-■ Стоп study mode|■ Stop study mode|■ Ndalo study mode|■ Заустави study mode|■ Zaustavi study mode|■ Study mode'u durdur
+■ Исклучи режим за учење|■ Turn off study mode|■ Fik mënyrën e mësimit|■ Искључи режим за учење|■ Isključi režim za učenje|■ Çalışma modunu kapat
+▶ Режим за учење|▶ Study mode|▶ Mënyra e mësimit|▶ Режим за учење|▶ Režim za učenje|▶ Çalışma modu
 Нов разговор|New chat|Bisedë e re|Нови разговор|Novi razgovor|Yeni sohbet
 Прати ↵|Send ↵|Dërgo ↵|Пошаљи ↵|Pošalji ↵|Gönder ↵
 Прашај нешто за материјалот… (Enter праќа, Shift+Enter нов ред)|Ask something about the material… (Enter sends, Shift+Enter new line)|Pyet diçka për materialin… (Enter dërgon, Shift+Enter rresht i ri)|Питај нешто о материјалу… (Enter шаље, Shift+Enter нови ред)|Pitaj nešto o materijalu… (Enter šalje, Shift+Enter novi red)|Materyal hakkında bir şey sor… (Enter gönderir, Shift+Enter yeni satır)
@@ -165,8 +166,8 @@ Study mode е исклучен — вклучи го за да тече тајм
 Ги собирам поимите…|Collecting the terms…|Po mbledh termat…|Скупљам појмове…|Skupljam pojmove…|Kavramları topluyorum…
 Ниво на образование|Education level|Niveli arsimor|Ниво образовања|Nivo obrazovanja|Eğitim seviyesi
 Модел|Model|Modeli|Модел|Model|Model
-Македонски модели на VEZILKA: текст, говор, OCR. Бесплатно.|Macedonian VEZILKA models: text, speech, OCR. Free.|Modelet maqedonase VEZILKA: tekst, zë, OCR. Falas.|Македонски модели VEZILKA: текст, говор, OCR. Бесплатно.|Makedonski modeli VEZILKA: tekst, govor, OCR. Besplatno.|Makedonca VEZILKA modelleri: metin, konuşma, OCR. Ücretsiz.
-Најдобри лекции, тестови и ривјуа. Во демото: Claude Code на овој компјутер.|Best lessons, tests and reviews. In the demo: Claude Code on this computer.|Mësimet, testet dhe vlerësimet më të mira. Në demo: Claude Code në këtë kompjuter.|Најбоље лекције, тестови и прегледи. У демоу: Claude Code на овом рачунару.|Najbolje lekcije, testovi i pregledi. U demu: Claude Code na ovom računaru.|En iyi dersler, testler ve değerlendirmeler. Demoda: bu bilgisayarda Claude Code.
+Македонски модели на VEZILKA: текст, говор, препознавање текст од слики. Бесплатно.|Macedonian VEZILKA models: text, speech, text recognition from images. Free.|Modelet maqedonase VEZILKA: tekst, zë, njohje teksti nga fotot. Falas.|Македонски модели VEZILKA: текст, говор, препознавање текста са слика. Бесплатно.|Makedonski modeli VEZILKA: tekst, govor, prepoznavanje teksta sa slika. Besplatno.|Makedonca VEZILKA modelleri: metin, konuşma, görsellerden metin tanıma. Ücretsiz.
+Најдобри лекции, тестови и прегледи. Во демото: Claude Code на овој компјутер.|Best lessons, tests and reviews. In the demo: Claude Code on this computer.|Mësimet, testet dhe vlerësimet më të mira. Në demo: Claude Code në këtë kompjuter.|Најбоље лекције, тестови и прегледи. У демоу: Claude Code на овом рачунару.|Najbolje lekcije, testovi i pregledi. U demu: Claude Code na ovom računaru.|En iyi dersler, testler ve değerlendirmeler. Demoda: bu bilgisayarda Claude Code.
 Моделите на Claude за секоја задача се во|Claude models for each task are in|Modelet e Claude për çdo detyrë janë te|Моделе Claude за сваки задатак су у|Modeli Claude za svaki zadatak su u|Her görev için Claude modelleri:
 ⚙ Поставки|⚙ Settings|⚙ Cilësimet|⚙ Подешавања|⚙ Postavke|⚙ Ayarlar
 Неделна цел|Weekly goal|Qëllimi javor|Недељни циљ|Sedmični cilj|Haftalık hedef
@@ -233,10 +234,10 @@ Study mode е исклучен — вклучи го за да тече тајм
 Лекции и колоквиуми|Lessons and midterms|Mësime dhe kolokiume|Лекције и колоквијуми|Lekcije i kolokviji|Dersler ve ara sınavlar
 Лекции и тестови|Lessons and tests|Mësime dhe teste|Лекције и тестови|Lekcije i testovi|Dersler ve testler
 Најтешката работа: читање на сè, анализа на старите тестови. Најдобро: opus.|The hardest work: reading everything, analysing old tests. Best: opus.|Puna më e vështirë: leximi i gjithçkaje, analiza e testeve të vjetra. Më mirë: opus.|Најтежи посао: читање свега, анализа старих тестова. Најбоље: opus.|Najteži posao: čitanje svega, analiza starih testova. Najbolje: opus.|En zor iş: her şeyi okumak, eski testleri analiz etmek. En iyisi: opus.
-Ривју на колоквиум|Midterm review|Vlerësimi i kolokiumit|Преглед колоквијума|Pregled kolokvija|Ara sınav değerlendirmesi
-Ривју на тест|Test review|Vlerësimi i testit|Преглед теста|Pregled testa|Test değerlendirmesi
+Преглед на колоквиум|Midterm review|Vlerësimi i kolokiumit|Преглед колоквијума|Pregled kolokvija|Ara sınav değerlendirmesi
+Преглед на тест|Test review|Vlerësimi i testit|Преглед теста|Pregled testa|Test değerlendirmesi
 Читање рачно пишување и бодување. Најдобро: opus.|Reading handwriting and grading. Best: opus.|Leximi i shkrimit me dorë dhe vlerësimi. Më mirë: opus.|Читање рукописа и бодовање. Најбоље: opus.|Čitanje rukopisa i bodovanje. Najbolje: opus.|El yazısını okuma ve puanlama. En iyisi: opus.
-Разговор, резимеа, содржина|Chat, summaries, contents|Bisedë, përmbledhje, përmbajtje|Разговор, резимеи, садржај|Razgovor, sažeci, sadržaj|Sohbet, özetler, içindekiler
+Прашај ВИ, резимеа, содржина|Ask AI, summaries, contents|Pyet IA-në, përmbledhje, përmbajtje|Питај ВИ, резимеи, садржај|Pitaj AI, sažeci, sadržaj|Yapay zekâya sor, özetler, içindekiler
 Брзо и поштедливо со лимитите: sonnet.|Fast and easy on limits: sonnet.|Shpejt dhe me kursim të limiteve: sonnet.|Брзо и штедљиво са лимитима: sonnet.|Brzo i štedljivo s limitima: sonnet.|Hızlı ve limitlere dost: sonnet.
 Календар|Calendar|Kalendari|Календар|Kalendar|Takvim
 Покажувај ги сите предмети (не само овој)|Show all subjects (not only this one)|Shfaq të gjitha lëndët (jo vetëm këtë)|Приказуј све предмете (не само овај)|Prikazuj sve predmete (ne samo ovaj)|Tüm dersleri göster (sadece bunu değil)
@@ -249,9 +250,6 @@ Study mode е исклучен — вклучи го за да тече тајм
 ОТВОРЕН|OPEN|I HAPUR|ОТВОРЕН|OTVOREN|AÇIK
 Продолжи →|Continue →|Vazhdo →|Настави →|Nastavi →|Devam →
 Сега:|Now:|Tani:|Сада:|Sada:|Şimdi:
-Наскоро|Coming soon|Së shpejti|Ускоро|Uskoro|Yakında
-Извори и авторски права|Sources and copyright|Burimet dhe të drejtat e autorit|Извори и ауторска права|Izvori i autorska prava|Kaynaklar ve telif hakları
-Готови предмети со проверени материјали: учебници, снимки од часови, презентации, тестови, работни листови и збирки од професори и наставници.|Ready subjects with checked materials: textbooks, class recordings, slides, tests, worksheets and workbooks from professors and teachers.|Lëndë të gatshme me materiale të verifikuara: tekste, regjistrime orësh, prezantime, teste, fletë pune dhe përmbledhje nga profesorë e mësues.|Готови предмети са провереним материјалима: уџбеници, снимци часова, презентације, тестови, радни листови и збирке професора и наставника.|Gotovi predmeti s provjerenim materijalima: udžbenici, snimci časova, prezentacije, testovi, radni listovi i zbirke profesora i nastavnika.|Doğrulanmış materyallerle hazır dersler: ders kitapları, ders kayıtları, sunumlar, testler, çalışma kâğıtları ve öğretmenlerden soru kitapları.
 + Литература|+ Materials|+ Literaturë|+ Литература|+ Literatura|+ Kaynak
 + Колоквиуми и испити|+ Midterms and exams|+ Kolokiume dhe provime|+ Колоквијуми и испити|+ Kolokviji i ispiti|+ Ara sınavlar ve sınavlar
 + Тестови|+ Tests|+ Teste|+ Тестови|+ Testovi|+ Testler
@@ -305,7 +303,7 @@ Study mode е исклучен — вклучи го за да тече тајм
 Избери колоквиум од листата.|Pick a midterm from the list.|Zgjidh një kolokium nga lista.|Изабери колоквијум са листе.|Izaberi kolokvij s liste.|Listeden bir ara sınav seç.
 Избери тест од листата.|Pick a test from the list.|Zgjidh një test nga lista.|Изабери тест са листе.|Izaberi test s liste.|Listeden bir test seç.
 Ист формат и исти или многу слични задачи како на минатите.|Same format and the same or very similar tasks as in past ones.|I njëjti format dhe detyra të njëjta ose shumë të ngjashme si më parë.|Исти формат и исти или веома слични задаци као на прошлим.|Isti format i isti ili vrlo slični zadaci kao na prošlim.|Geçmiştekilerle aynı biçim ve aynı ya da çok benzer sorular.
-Реши, прикачи слики од решенијата, и добиј ривју задача по задача со оценка.|Solve, upload photos of your solutions, and get a task-by-task review with a grade.|Zgjidh, ngarko foto të zgjidhjeve dhe merr vlerësim detyrë për detyrë me notë.|Реши, окачи слике решења и добиј преглед задатак по задатак са оценом.|Riješi, prikači slike rješenja i dobij pregled zadatak po zadatak s ocjenom.|Çöz, çözümlerinin fotoğraflarını yükle ve not ile soru soru değerlendirme al.
+Реши, прикачи слики од решенијата, и добиј преглед задача по задача со оценка.|Solve, upload photos of your solutions, and get a task-by-task review with a grade.|Zgjidh, ngarko foto të zgjidhjeve dhe merr vlerësim detyrë për detyrë me notë.|Реши, окачи слике решења и добиј преглед задатак по задатак са оценом.|Riješi, prikači slike rješenja i dobij pregled zadatak po zadatak s ocjenom.|Çöz, çözümlerinin fotoğraflarını yükle ve not ile soru soru değerlendirme al.
 Прашањата се читаат на глас, а ти одговараш со микрофон|The questions are read aloud and you answer with the microphone|Pyetjet lexohen me zë dhe ti përgjigjesh me mikrofon|Питања се читају наглас, а ти одговараш микрофоном|Pitanja se čitaju naglas, a ti odgovaraš mikrofonom|Sorular sesli okunur, sen mikrofonla cevaplarsın
 не е почнат|not started|nuk ka filluar|није почет|nije počet|başlamadı
 Не најдов минати од овој тип по име — Claude ќе ги бара и по содржина.|I didn't find past ones of this type by name — Claude will also search by content.|Nuk gjeta të kaluara të këtij lloji sipas emrit — Claude do t'i kërkojë edhe sipas përmbajtjes.|Нисам нашао прошле овог типа по имену — Claude ће их тражити и по садржају.|Nisam našao prošle ovog tipa po imenu — Claude će ih tražiti i po sadržaju.|Bu türde geçmiş sınav adıyla bulunamadı — Claude içeriğe göre de arayacak.
@@ -331,6 +329,9 @@ Study mode е исклучен — вклучи го за да тече тајм
 Каде губиш време|Where you lose time|Ku humbet kohë|Где губиш време|Gdje gubiš vrijeme|Nerede zaman kaybediyorsun
 Последни 14 дена|Last 14 days|14 ditët e fundit|Последњих 14 дана|Posljednjih 14 dana|Son 14 gün
 Слаби картички|Weak cards|Karta të dobëta|Слабе картице|Slabe kartice|Zayıf kartlar
+Колку од сите одговори на прашањата биле погрешни, кај сите што ја учат лекцијата|How many of all answers to the questions were wrong, among everyone studying the lesson|Sa nga të gjitha përgjigjet ishin të gabuara, te të gjithë që mësojnë mësimin|Колико је од свих одговора на питања било погрешно, код свих који уче лекцију|Koliko je od svih odgovora na pitanja bilo pogrešno, kod svih koji uče lekciju|Dersi çalışan herkesin verdiği tüm cevapların ne kadarı yanlıştı
+Процент на грешки: —|Mistakes: —|Përqindja e gabimeve: —|Проценат грешака: —|Procenat grešaka: —|Hata oranı: —
+Уште нема одговори на прашањата, или лекцијата не е објавена|No answers to the questions yet, or the lesson is not published|Ende nuk ka përgjigje, ose mësimi nuk është publikuar|Још нема одговора на питања, или лекција није објављена|Još nema odgovora na pitanja, ili lekcija nije objavljena|Henüz sorulara cevap yok ya da ders yayımlanmadı
 Грешки од колоквиумите|Mistakes from midterms|Gabime nga kolokiumet|Грешке са колоквијума|Greške s kolokvija|Ara sınav hataları
 Резултати на колоквиуми|Midterm results|Rezultatet e kolokiumeve|Резултати колоквијума|Rezultati kolokvija|Ara sınav sonuçları
 Колоквиуми (последни 3)|Midterms (last 3)|Kolokiume (3 të fundit)|Колоквијуми (последња 3)|Kolokviji (posljednja 3)|Ara sınavlar (son 3)
@@ -350,7 +351,7 @@ Study mode е исклучен — вклучи го за да тече тајм
 Ова е нивото за нови предмети; секој предмет има свое ниво и одделение (Лекции → За кого). Според нивото, делот за тестови нуди парцијални и завршен испит, или тромесечија, полугодија и годишен тест.|This is the level for new subjects; each subject has its own level and grade (Lessons → For whom). Depending on the level, the tests section offers midterms and a final exam, or terms, semesters and a year test.|Ky është niveli për lëndët e reja; çdo lëndë ka nivelin dhe klasën e vet (Mësimet → Për kë). Sipas nivelit, pjesa e testeve ofron kolokiume dhe provim përfundimtar, ose tremujorë, gjysmëvjetorë dhe test vjetor.|Ово је ниво за нове предмете; сваки предмет има свој ниво и разред (Лекције → За кога). Према нивоу, део за тестове нуди колоквијуме и завршни испит, или тромесечја, полугодишта и годишњи тест.|Ovo je nivo za nove predmete; svaki predmet ima svoj nivo i razred (Lekcije → Za koga). Prema nivou, dio za testove nudi kolokvije i završni ispit, ili tromjesečja, polugodišta i godišnji test.|Bu, yeni dersler için seviyedir; her dersin kendi seviyesi ve sınıfı var (Dersler → Kimin için). Seviyeye göre test bölümü ara sınav ve final ya da dönem, yarıyıl ve yıl sonu testi sunar.
 Серверот не одговара (|The server is not responding (|Serveri nuk përgjigjet (|Сервер не одговара (|Server ne odgovara (|Sunucu yanıt vermiyor (
 ). Се обидувам повторно…|). Retrying…|). Po provoj përsëri…|). Покушавам поново…|). Pokušavam ponovo…|). Tekrar deniyorum…
-🔒 / 🌐 — кога предметот ќе се објави во Store, се споделува само јавната литература; за скриената лекциите покажуваат само „книга, стр. N“.|🔒 / 🌐 — when the subject is published in the Store, only public materials are shared; for hidden ones the lessons show only “book, p. N”.|🔒 / 🌐 — kur lënda publikohet në Store, ndahet vetëm literatura publike; për të fshehurën mësimet tregojnë vetëm “libri, f. N”.|🔒 / 🌐 — кад се предмет објави у Store, дели се само јавна литература; за скривену лекције показују само „књига, стр. N“.|🔒 / 🌐 — kad se predmet objavi u Store, dijeli se samo javna literatura; za skrivenu lekcije pokazuju samo „knjiga, str. N“.|🔒 / 🌐 — ders Mağaza'da yayımlanınca sadece herkese açık kaynaklar paylaşılır; gizli olanlar için derslerde sadece “kitap, s. N” görünür.
+🔒 / 🌐 — кога предметот ќе се објави во „Пребарај“, се споделува само јавната литература; за скриената лекциите покажуваат само „книга, стр. N“.|🔒 / 🌐 — when the subject is published in “Browse”, only public materials are shared; for hidden ones the lessons show only “book, p. N”.|🔒 / 🌐 — kur lënda publikohet te “Kërko”, ndahet vetëm literatura publike; për të fshehurën mësimet tregojnë vetëm “libri, f. N”.|🔒 / 🌐 — кад се предмет објави у „Претражи“, дели се само јавна литература; за скривену лекције показују само „књига, стр. N“.|🔒 / 🌐 — kad se predmet objavi u „Pretraži“, dijeli se samo javna literatura; za skrivenu lekcije pokazuju samo „knjiga, str. N“.|🔒 / 🌐 — ders “Keşfet”te yayımlanınca sadece herkese açık kaynaklar paylaşılır; gizli olanlar için derslerde sadece “kitap, s. N” görünür.
 Презентации|Slides|Prezantime|Презентације|Prezentacije|Sunumlar
 од предавањата|from the lectures|nga ligjëratat|са предавања|sa predavanja|derslerden
 Друго|Other|Tjetër|Друго|Drugo|Diğer
@@ -365,7 +366,7 @@ PATS = {
            ["^🎯 паѓа (\\d+)×$", "🎯 came up $1×"], ["^Предавање (\\S+)$", "Lecture $1"], ["^🧠 Позадински белешки \\((\\d+)\\)$", "🧠 Background notes ($1)"],
            ["^денес · учење (.+) · задачи (.+)$", "today · study $1 · practice $2"], ["^Основно · (\\d)\\. одделение$", "Primary · grade $1"],
            ["^Средно · (I|II|III|IV) година$", "Secondary · year $1"], ["^испити (\\d+) · материјали (\\d+)$", "exams $1 · materials $2"], ["^тестови (\\d+) · материјали (\\d+)$", "tests $1 · materials $2"],
-           ["^Рунда (\\d+)/(\\d+)$", "Round $1/$2"], ["^(\\d+) поени$", "$1 points"],
+           ["^Рунда (\\d+)/(\\d+)$", "Round $1/$2"], ["^(\\d+) поени$", "$1 points"], ["^Процент на грешки: (\\d+)%$", "Mistakes: $1%"],
            ["^(\\d+) букви$", "$1 letters"], ["^Зборот беше: (.+)$", "The word was: $1"], ["^Погоди за (\\d)/6\\.$", "Got it in $1/6."],
            ["^Чекор (\\d+)/(\\d+) · стр\\. (\\d+)$", "Step $1/$2 · p. $3"], ["^Чекор (\\d+)/(\\d+)$", "Step $1/$2"],
            ["^▶ Час · Лекција (\\d+): (.+)$", "▶ Class · Lesson $1: $2"], ["^Час: (.+)$", "Class: $1"],
@@ -396,6 +397,7 @@ MONTHS = {"mk": "Јануари Февруари Март Април Мај Ју
 # Истите шаблони на другите јазици: (en шаблон) → превод
 PAT_TR = {
     "sq": {"$1 of $2 mastered": "$1 nga $2 të zotëruara", "LESSON $1": "MËSIMI $1", "p. $1": "f. $1", "· p. $1": "· f. $1",
+           "Mistakes: $1%": "Përqindja e gabimeve: $1%",
            "Lesson $1 · $2 · step $3/$4": "Mësimi $1 · $2 · hapi $3/$4", "🎯 came up $1×": "🎯 ka rënë $1×", "Lecture $1": "Ligjërata $1",
            "🧠 Background notes ($1)": "🧠 Shënime në sfond ($1)", "today · study $1 · practice $2": "sot · mësim $1 · ushtrime $2",
            "Primary · grade $1": "Fillore · klasa $1", "Secondary · year $1": "E mesme · viti $1", "Round $1/$2": "Raundi $1/$2", "$1 points": "$1 pikë",
@@ -412,6 +414,7 @@ PAT_TR = {
            "When you studied, practised and took midterms — $1.": "Kur ke mësuar, ushtruar dhe dhënë kolokiume — $1.",
            "$1 steps in the lessons": "$1 hapa në mësime", "$1 headings in the contents": "$1 tituj në përmbajtje", "💡 Hint: from “$1”": "💡 Ndihmë: nga “$1”"},
     "sr": {"$1 of $2 mastered": "$1 од $2 савладано", "LESSON $1": "ЛЕКЦИЈА $1", "p. $1": "стр. $1", "· p. $1": "· стр. $1",
+           "Mistakes: $1%": "Проценат грешака: $1%",
            "Lesson $1 · $2 · step $3/$4": "Лекција $1 · $2 · корак $3/$4", "🎯 came up $1×": "🎯 падало $1×", "Lecture $1": "Предавање $1",
            "🧠 Background notes ($1)": "🧠 Позадинске белешке ($1)", "today · study $1 · practice $2": "данас · учење $1 · задаци $2",
            "Primary · grade $1": "Основна · $1. разред", "Secondary · year $1": "Средња · $1 година", "Round $1/$2": "Рунда $1/$2", "$1 points": "$1 поена",
@@ -428,6 +431,7 @@ PAT_TR = {
            "When you studied, practised and took midterms — $1.": "Када си учио, решавао задатке и колоквијуме — $1.",
            "$1 steps in the lessons": "$1 корака у лекцијама", "$1 headings in the contents": "$1 наслова у садржају", "💡 Hint: from “$1”": "💡 Наговештај: из „$1“"},
     "bs": {"$1 of $2 mastered": "$1 od $2 savladano", "LESSON $1": "LEKCIJA $1", "p. $1": "str. $1", "· p. $1": "· str. $1",
+           "Mistakes: $1%": "Procenat grešaka: $1%",
            "Lesson $1 · $2 · step $3/$4": "Lekcija $1 · $2 · korak $3/$4", "🎯 came up $1×": "🎯 padalo $1×", "Lecture $1": "Predavanje $1",
            "🧠 Background notes ($1)": "🧠 Pozadinske bilješke ($1)", "today · study $1 · practice $2": "danas · učenje $1 · zadaci $2",
            "Primary · grade $1": "Osnovna · $1. razred", "Secondary · year $1": "Srednja · $1 godina", "Round $1/$2": "Runda $1/$2", "$1 points": "$1 bodova",
@@ -444,6 +448,7 @@ PAT_TR = {
            "When you studied, practised and took midterms — $1.": "Kada si učio, rješavao zadatke i kolokvije — $1.",
            "$1 steps in the lessons": "$1 koraka u lekcijama", "$1 headings in the contents": "$1 naslova u sadržaju", "💡 Hint: from “$1”": "💡 Nagovještaj: iz „$1“"},
     "tr": {"$1 of $2 mastered": "$2 adımdan $1 öğrenildi", "LESSON $1": "DERS $1", "p. $1": "s. $1", "· p. $1": "· s. $1",
+           "Mistakes: $1%": "Hata oranı: %$1",
            "Lesson $1 · $2 · step $3/$4": "Ders $1 · $2 · adım $3/$4", "🎯 came up $1×": "🎯 $1× çıktı", "Lecture $1": "Ders videosu $1",
            "🧠 Background notes ($1)": "🧠 Arka plan notları ($1)", "today · study $1 · practice $2": "bugün · çalışma $1 · alıştırma $2",
            "Primary · grade $1": "İlkokul · $1. sınıf", "Secondary · year $1": "Lise · $1. yıl", "Round $1/$2": "Tur $1/$2", "$1 points": "$1 puan",
@@ -472,18 +477,18 @@ for _l, _d in {'sq': {'📄 $1 p. $2': '📄 $1 f. $2', '$1 p. $2': '$1 f. $2', 
 
 # Нацрт: влашки (армански) и ромски — само главните натписи.
 DRAFT = {
-    "rup": {"Сега учам": "Tora nvets", "Лекции": "Lecții", "Содржина": "Cuprinsu", "Литература": "Literaturã", "Паѓа": "Cadi la exam",
+    "rup": {"Продолжи со учење": "Tora nvets", "Лекции": "Lecții", "Содржина": "Cuprinsu", "Литература": "Literaturã", "Претходни Прашања": "Cadi la exam",
             "Предавања": "Prelegeri", "Повторување": "Repetari", "Колоквиум": "Colocviu", "Тест": "Test", "Анализа": "Analizã", "Распоред": "Program",
-            "Разговор": "Zburari", "Игри": "Gioaci", "Поставки": "Setãri", "Учам": "Nvets", "Задачи": "Exerțiți", "Пауза": "Pauzã",
+            "Прашај ВИ": "Zburari", "Игри": "Gioaci", "Поставки": "Setãri", "Учам": "Nvets", "Задачи": "Exerțiți", "Пауза": "Pauzã",
             "Следно →": "Ma nãinte →", "← Назад": "← Nãpoi", "Совладано": "Nvițat", "✨ Направи лекција": "✨ Fã lecție", "Нема активна лекција": "Nu ari lecție activã",
             "▶ Час": "▶ Orã", "Играј": "Gioacã", "🌐 Јазик": "🌐 Limbã", "♿ Пристапност": "♿ Accesibilitate", "Глас": "Boatse", "Брзина": "Agonjie",
             "Отвори": "Dișcl'ide", "Затвори": "Ncl'ide", "Пушти": "Ascultã", "Паузирај": "Pauzã", "Крај на часот": "Bitisi ora", "← Игри": "← Gioaci",
             "Нов збор": "Zbor nou", "Провери": "Verificã", "Одговори": "Apãndãsã", "Нова игра": "Gioc nou", "Тема:": "Tema:", "Колку го знаеш?": "Cât u știi?",
             "Знаев": "Știam", "Делумно": "Ma puțãn", "Накратко": "Pi scurtu", "Поврзано": "Ligat", "Нов разговор": "Zburari nauã", "Прати ↵": "Pitreați ↵",
             "Факултет": "Facultate", "Основно": "Școalã primarã", "Средно": "Liceu", "Архива": "Arhivã"},
-    "rom": {"Сега учам": "Akana sikljovav", "Лекции": "Lekcie", "Содржина": "Andrutnipe", "Литература": "Literatura", "Паѓа": "Perel ko ispiti",
+    "rom": {"Продолжи со учење": "Akana sikljovav", "Лекции": "Lekcie", "Содржина": "Andrutnipe", "Литература": "Literatura", "Претходни Прашања": "Perel ko ispiti",
             "Предавања": "Predavanja", "Повторување": "Palsikljovipe", "Колоквиум": "Kolokvium", "Тест": "Testo", "Анализа": "Analiza", "Распоред": "Raspored",
-            "Разговор": "Vakeripe", "Игри": "Khelja", "Поставки": "Thovipa", "Учам": "Sikljovav", "Задачи": "Buća", "Пауза": "Pauza",
+            "Прашај ВИ": "Vakeripe", "Игри": "Khelja", "Поставки": "Thovipa", "Учам": "Sikljovav", "Задачи": "Buća", "Пауза": "Pauza",
             "Следно →": "Pal oda →", "← Назад": "← Palpale", "Совладано": "Sikljilem", "✨ Направи лекција": "✨ Ker lekcija", "Нема активна лекција": "Nane aktivno lekcija",
             "▶ Час": "▶ Časo", "Играј": "Khel", "🌐 Јазик": "🌐 Čhib", "♿ Пристапност": "♿ Resipe", "Глас": "Glaso", "Брзина": "Sigipe",
             "Отвори": "Phrav", "Затвори": "Phand", "Пушти": "Mek", "Паузирај": "Pauza", "Крај на часот": "Agor e časoske", "← Игри": "← Khelja",

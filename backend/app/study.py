@@ -254,6 +254,11 @@ def snapshot(conn, user_id, job=None):
     for i, st in enumerate(st for l in (script or {}).get("lessons", []) for st in l["steps"]):
         if st["code"]:
             st["code"] = dict(coding.public(st["code"]), rate=rates.get((i, "")))
+    counts, first = answer_counts(conn, lesson) if lesson else {}, 0
+    for l in (script or {}).get("lessons", []):
+        end = first + len(l["steps"])
+        l["mistakes"] = mistake_pct(c for (i, _), c in counts.items() if first <= i < end)
+        first = end
     cursor = flat_index(script, lesson.get("cursor")) if script else None
     done = sorted(r[0] for r in conn.execute(
         "SELECT step_idx FROM progress WHERE user_id = ? AND lesson_id = ?", (user_id, lesson["id"]))) if lesson else []
@@ -1181,13 +1186,25 @@ def answers_lesson(conn, lesson):
     return origin[0] if origin else lesson["id"]
 
 
-def answer_rates(conn, lesson):
-    """{(чекор, прашање): „62% точни (од 13)“} за јавна лекција: објавена, од објавен предмет или земена од Store; за приватна {}."""
+def answer_counts(conn, lesson):
+    """{(чекор, прашање): (точни, погрешни)} за јавна лекција: објавена, од објавен предмет или земена од Store; за приватна {}."""
     if not (lesson["store"] or lesson["author_id"]
             or conn.execute("SELECT 1 FROM subjects WHERE id = ? AND store IS NOT NULL", (lesson["subject_id"],)).fetchone()):
         return {}
-    return {(i, q): f"{round(100 * n / (n + wrong))}% точни (од {n + wrong})" for i, q, n, wrong in conn.execute(
+    return {(i, q): (n, wrong) for i, q, n, wrong in conn.execute(
         "SELECT step_idx, question, n_right, n_wrong FROM answers WHERE lesson_id = ?", (answers_lesson(conn, lesson),))}
+
+
+def answer_rates(conn, lesson):
+    """{(чекор, прашање): „62% точни (од 13)“}, како `answer_counts`."""
+    return {k: f"{round(100 * n / (n + wrong))}% точни (од {n + wrong})" for k, (n, wrong) in answer_counts(conn, lesson).items()}
+
+
+def mistake_pct(counts):
+    """Колку е тешка лекцијата: процент погрешни од сите одговори, од (точни, погрешни) по прашање; None ако никој не одговорил."""
+    counts = list(counts)
+    total = sum(n + wrong for n, wrong in counts)
+    return round(100 * sum(wrong for _, wrong in counts) / total) if total else None
 
 
 def count_answer(conn, lesson, index, question, right):

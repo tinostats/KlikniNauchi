@@ -107,6 +107,8 @@ def listing(conn, user_id):
         " ORDER BY json_extract(l.store, '$.at') DESC, l.id DESC"))
     for l in lessons:
         l["parts"] = [p.get("title", "") for p in l["parts"] or []]
+        l["mistakes"] = study.mistake_pct(conn.execute("SELECT a.n_right, a.n_wrong FROM answers a JOIN lessons o ON o.id = a.lesson_id"
+                                                       " WHERE o.store_id = ? AND o.author_id IS NULL", (l["id"],)))
     have_libs = {r[0] for r in conn.execute("SELECT store_id FROM subjects WHERE owner_id = ? AND from_subject_id IS NOT NULL", (user_id,))}
     libraries = []
     for s in rows(conn.execute("SELECT s.*, u.name AS author FROM subjects s JOIN users u ON u.id = s.owner_id WHERE s.store IS NOT NULL"
@@ -131,10 +133,11 @@ def inside(conn, store_id):
     lesson, src = _published(conn, store_id)
     if not src:
         return None
-    scripts = [dict(study.load_script(conn, l), title=(l["store"] if lesson else l)["title"])
+    scripts = [dict(study.load_script(conn, l), title=(l["store"] if lesson else l)["title"],
+                    mistakes=study.mistake_pct(study.answer_counts(conn, l).values()))
                for l in ([lesson] if lesson else _lessons(conn, src["id"]))]
     public, _, lectures = _sources(conn, src, scripts[0] if lesson else None)
-    return {"lessons": [{"title": s["title"], "parts": [{"title": p["title"], "steps": [{"title": st["title"], "kind": st["kind"]} for st in p["steps"]]}
+    return {"lessons": [{"title": s["title"], "mistakes": s["mistakes"], "parts": [{"title": p["title"], "steps": [{"title": st["title"], "kind": st["kind"]} for st in p["steps"]]}
                                                         for p in s["lessons"]]} for s in scripts],
             "files": [Path(m["path"]).name for m in public if m["kind"] != "recording"], "lectures": [l["title"] for l in lectures]}
 
