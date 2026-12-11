@@ -16,7 +16,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import config, study
+from . import coding, config, study
 from .db import connect, row, rows
 from .providers import JOBS, Job, extract_json, run_claude, vezilka_chat, vezilka_ready
 
@@ -336,7 +336,7 @@ def lesson_prompt(folder, work, current_file, scopes, aud):
 ЧЕКОР 1 — Запознај го предметот:
 - Glob `**/*` низ ЦЕЛАТА папка на предметот и сите подпапки. {find}
 - Прочитај `{work}/history.jsonl` (што е изучено), `{work}/lesson.json` ако постои (тековната скрипта) и `{work}/notes.md` (мои позадински белешки). Не повторувај.
-- PDF-овите читај ги со Read (по страници) или со PdfCraft MCP ако го има (`doc_open`, `text_extract`, `page_render` за формули и слики).
+- PDF-овите читај ги со Read (по страници) или со PdfCraft MCP ако го има (`doc_open`, `text_extract`, `page_render` за формули и слики). Ако Read со `pages` јави грешка (нема pdftoppm), повикај Read БЕЗ `pages`: го враќа целиот PDF. Ако и тоа не успее, НЕ пишувај лекција напамет: запри и кажи кој PDF не се отвора.
 
 {step2}
 
@@ -346,7 +346,8 @@ def lesson_prompt(folder, work, current_file, scopes, aud):
 - {explain};
 - {exam};
 - `links` = поврзани задачи и дефиниции од СИТЕ подпапки (file релативно на папката на предметот + page);
-- `module` (за 2–5 клучни чекори) = име на фајл во `{work}/modules/` каде што ќе напишеш ИНТЕРАКТИВЕН МОДУЛ: {module}
+- `module` (за 2–5 клучни чекори) = име на фајл во `{work}/modules/` каде што ќе напишеш ИНТЕРАКТИВЕН МОДУЛ: {module} Ако модулот поставува прашања (квиз), при секој одговор на ученикот повикај `parent.postMessage({{question: "текстот на прашањето, ист како на екранот", right: true}}, "*")` (`right: false` ако е погрешно): така се брои колку е тешко и на прашањето се прикажува процентот точни одговори.
+- `code` (САМО ако предметот е програмирање; тогаш за 3–6 чекори со `kind` exercise) = задача што се решава во едитор и се проверува автоматски: {{"language": "java|cpp|c|python" (јазикот од предавањата), "starter": почетен код што се компајлира, со празно место за решението, "solution": целосно точно решение, "tests": ТОЧНО 3 × {{"input": "влез преку stdin", "output": "точниот излез"}}}}. Првите два теста се примери што се гледаат, третиот е СКРИЕН и проверува граничен случај. Програмата чита само од стандарден влез и пишува само на стандарден излез (без пораки како „Внеси број:“, без датотеки, без случајни броеви); во Java класата е `public class Main`, без package. Во `explain` на таков чекор стави ги задачата, форматот на влезот и излезот и насоки, а НЕ решението; во него не го споменувај скриениот тест. Наместо `module`, не заедно со него.
 
 ЧЕКОР 3б — СНИМКИ ОД ПРЕДАВАЊАТА: ако постои `{work}/lectures.json`, прочитај го и транскриптите во `{work}/transcripts/NN.txt` (редови `[мм:сс] текст`; транскрипцијата е автоматска и греши кај формули). За секој чекор најди каде {teacher} го објаснува или решава и додај `video` = 1–2 исечоци `{{"lecture": "05", "start": секунди, "end": секунди, "label": "што објаснува таму"}}` (почни 5–10 с пред објаснувањето, траење обично 2–10 мин). Ако на предавањето кажал нешто важно што го нема во скриптата (пример, совет за {"тестот" if school(aud) else "испит"}), стави го во `explain` под „Од предавањата“.
 
@@ -524,7 +525,7 @@ def _launch(ctx, kind, runner, exam=None, data=None, status=None):
             runner(j)
         except Exception as e:                    # noqa: BLE001 — грешката оди во лентата горе, не во празно
             traceback.print_exc()
-            _finish(j, "", f"Грешка: {e}")
+            _finish(j, "", "Нешто тргна наопаку. Обиди се пак; деталите се во терминалот на серверот.")
     return JOBS.start(job, safe)
 
 
@@ -701,7 +702,7 @@ def continue_job(ctx):
             runner(j)
         except Exception as e:                    # noqa: BLE001
             traceback.print_exc()
-            _finish(j, "", f"Грешка: {e}")
+            _finish(j, "", "Нешто тргна наопаку. Обиди се пак; деталите се во терминалот на серверот.")
     return JOBS.start(job, safe)
 
 
@@ -825,6 +826,8 @@ def ingest_lesson(conn, job, started):
     data = _read_json(work / "lesson.json", started)
     if not isinstance(data, dict) or not any((l.get("steps") for l in data.get("lessons") or [] if isinstance(l, dict))):
         return False
+    for s in (s for l in data["lessons"] if isinstance(l, dict) for s in l.get("steps") or [] if isinstance(s, dict)):
+        s["code"] = coding.verified(s.get("code"))         # пред првото запишување: не ја држи базата додека чека интернет
     subj = row(conn.execute("SELECT * FROM subjects WHERE id = ?", (job.subject_id,)).fetchone())
     old = study.active_lesson(conn, subj["id"])
     if old:
@@ -878,10 +881,10 @@ def insert_lesson(conn, subj, data, main_file, origin, lang=None):
         except (TypeError, ValueError):
             page = 1
         conn.execute(
-            "INSERT INTO steps (lesson_id, idx, part, title, kind, file, page, note, explain, links, module, video, exam, standard, topic_id)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO steps (lesson_id, idx, part, title, kind, file, page, note, explain, links, module, code, video, exam, standard, topic_id)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (lid, idx, part, str(s.get("title") or f"Чекор {idx + 1}"), s.get("kind"), file, page, s.get("note"), s.get("explain"),
-             study.dumps(s.get("links") or []), s.get("module"), study.dumps(s.get("video") or []), study.dumps(s.get("exam")),
+             study.dumps(s.get("links") or []), s.get("module"), study.dumps(s.get("code")), study.dumps(s.get("video") or []), study.dumps(s.get("exam")),
              ", ".join(study.STD_ID.findall(str(s.get("standard") or ""))) or None,
              study.topic_for(conn, subj["id"], file, page)))
     study.update_topic_exam_counts(conn, subj["id"])
@@ -1041,7 +1044,7 @@ def run_review(job):
     if d["provider"] == "vezilka" and not d.get("resume"):
         answers = ed / "answers.json"
         if not answers.exists():
-            return _finish(job, "", "Ривју на слики од рачно пишување засега прави Claude (VEZILKA е за усни и текстуални одговори).")
+            return _finish(job, "", "Преглед на слики од рачно пишување засега прави Claude (VEZILKA е за усни и текстуални одговори).")
         exam = json.loads((ed / "exam.json").read_text(encoding="utf-8"))
         key = json.loads((ed / "key.json").read_text(encoding="utf-8")) if (ed / "key.json").exists() else None
         data, err = _vezilka_json(job, SYSTEM_JSON,
@@ -1062,14 +1065,14 @@ def run_review(job):
             return _finish(job, "", err)
     review = _read_json(ed / "review.json", started)
     if not isinstance(review, dict) or "tasks" not in review:
-        return _finish(job, "Не е напишано ривју (review.json).")
+        return _finish(job, "Прегледот не е напишан (review.json).")
     conn = connect()
     try:
         ingest_review(conn, job, review)
         conn.commit()
     finally:
         conn.close()
-    _finish(job, f"Ривјуто е готово: {review.get('score', '?')} / {review.get('max', '?')} поени, оценка {review.get('grade', '?')}.")
+    _finish(job, f"Прегледот е готов: {review.get('score', '?')} / {review.get('max', '?')} поени, оценка {review.get('grade', '?')}.")
 
 
 def ingest_review(conn, job, review):

@@ -7,6 +7,9 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS users (
     id            INTEGER PRIMARY KEY,
     name          TEXT NOT NULL,
+    username      TEXT,                              -- за најава, со мали букви; празно = уште нема сметка (корисникот од увозот)
+    password      TEXT,                              -- „сол$scrypt“, хексадецимално
+    email         TEXT,                              -- само се чува
     level         TEXT NOT NULL DEFAULT 'faculty',   -- faculty | high | primary
     consent_analytics INTEGER NOT NULL DEFAULT 0,
     provider      TEXT NOT NULL DEFAULT 'vezilka',   -- vezilka | claude
@@ -17,6 +20,12 @@ CREATE TABLE IF NOT EXISTS users (
     weekly_goal_min INTEGER NOT NULL DEFAULT 0,
     settings      TEXT,                              -- JSON: lesson_model, chat_model, review_model, calendar_all
     activity      TEXT                               -- JSON: тајмерот што тече {kind, start, tz, subject_id, exam}
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash    TEXT PRIMARY KEY,                  -- SHA-256 од токенот во колачето
+    user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at    INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS subjects (
@@ -32,6 +41,9 @@ CREATE TABLE IF NOT EXISTS subjects (
     style_rules   TEXT,                              -- notes.md: правила, мапа на извори, испити
     program       TEXT,                              -- JSON: прочитаната наставна програма (БРО) или силабус: подрачја → содржини → стандарди
     toc_mode      TEXT,                              -- содржината: program (по програмата) | lit (по литературата); празно = по нивото
+    from_subject_id INTEGER,                         -- направен со земање од Store: предметот на авторот
+    store_id      TEXT,                              -- иста за објавениот предмет (Library) и сите негови копии од Store (store.py)
+    store         TEXT,                              -- JSON {title, about, at}: објавен е; празно = не е
     created_at    INTEGER NOT NULL
 );
 
@@ -72,6 +84,10 @@ CREATE TABLE IF NOT EXISTS lessons (
     total_steps   INTEGER NOT NULL,
     complete      INTEGER NOT NULL DEFAULT 0,        -- 1 = завршена до крај, 0 = оставена настрана
     cursor        TEXT,                              -- JSON {lesson, step}
+    lang          TEXT,                              -- јазикот на лекцијата (study.LANGS); празно = македонски
+    store_id      TEXT,                              -- иста за лекцијата и сите нејзини копии од Store (store.py)
+    store         TEXT,                              -- JSON {title, about, at}: објавена е; празно = не е
+    author_id     INTEGER REFERENCES users(id),      -- само за копија од Store: кој ја направил (за своја: subjects.owner_id)
     created_at    INTEGER,
     finished_at   INTEGER
 );
@@ -89,6 +105,7 @@ CREATE TABLE IF NOT EXISTS steps (
     explain       TEXT,                              -- markdown + LaTeX
     links         TEXT,                              -- JSON [{label, file, page}]
     module        TEXT,                              -- име на интерактивен модул
+    code          TEXT,                              -- JSON задача со код {language, starter, solution, tests: 3 × {input, output}}; третиот тест е скриен
     video         TEXT,                              -- JSON [{lecture, start, end, label}]
     exam          TEXT,                              -- JSON {count, note, refs}
     standard      TEXT,                              -- стандарди од програмата што ги покрива: „1.4.2, 1.4.3“
@@ -102,6 +119,16 @@ CREATE TABLE IF NOT EXISTS progress (
     step_idx      INTEGER NOT NULL,
     done_at       INTEGER,
     PRIMARY KEY (user_id, lesson_id, step_idx)
+);
+
+-- Колку пати прашањето е погодено и згрешено, кај сите што ја учат лекцијата; без податок кој одговорил.
+CREATE TABLE IF NOT EXISTS answers (
+    lesson_id     INTEGER NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,   -- лекцијата на авторот, и за одговори во копиите
+    step_idx      INTEGER NOT NULL,
+    question      TEXT NOT NULL DEFAULT '',          -- прашањето од квизот во модулот; празно = задачата со код на чекорот
+    n_right       INTEGER NOT NULL DEFAULT 0,
+    n_wrong       INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (lesson_id, step_idx, question)
 );
 
 CREATE TABLE IF NOT EXISTS modules (
@@ -221,6 +248,7 @@ CREATE TABLE IF NOT EXISTS subject_state (
     PRIMARY KEY (user_id, subject_id)
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username);
 CREATE INDEX IF NOT EXISTS idx_chats_subject ON chats(user_id, subject_id, id);
 CREATE INDEX IF NOT EXISTS idx_steps_lesson   ON steps(lesson_id, idx);
 CREATE INDEX IF NOT EXISTS idx_events_user    ON events(user_id, start_at);

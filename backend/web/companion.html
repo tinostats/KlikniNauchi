@@ -121,7 +121,6 @@ html.a11y-big .box{width:24px;height:24px}
 .nav button{display:flex;align-items:center;gap:11px;border:0;background:transparent;text-align:left;padding:9px 12px;border-radius:10px;color:var(--muted);font-weight:600;font-size:13.5px}
 .nav button:hover{background:var(--card2);color:var(--text)}
 .nav button.on{background:var(--accent-soft);color:var(--accent2)}
-.nav .ico{width:20px;text-align:center;font-size:15px}
 .nav .badge{margin-left:auto;font-size:11px;background:var(--card2);color:var(--muted);border-radius:999px;padding:1px 8px}
 .nav .sep{height:1px;background:var(--border);margin:10px 6px}
 .nav .mini{padding:10px 12px;color:var(--faint);font-size:12px}
@@ -135,7 +134,7 @@ h2{font-size:16px;margin:0 0 10px}
 .sub{color:var(--muted);margin:0 0 18px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
-@media (max-width:1180px){.grid2{grid-template-columns:1fr}.app{grid-template-columns:74px 1fr}.nav button span.lbl,.nav .badge,.nav .mini,.brand small,.brand .name{display:none}.brand{min-width:auto}}
+@media (max-width:1180px){.grid2{grid-template-columns:1fr}.app{grid-template-columns:auto 1fr}.nav .badge,.nav .mini,.brand small,.brand .name{display:none}.brand{min-width:auto}}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--card2);color:var(--muted);white-space:nowrap}
 .chip.k{color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
 .chip.exam{color:#ff9f43;background:rgba(255,159,67,.14)}
@@ -169,6 +168,10 @@ h2{font-size:16px;margin:0 0 10px}
 .module{margin:18px 0;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--card)}
 .module .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card2);border-bottom:1px solid var(--border);color:var(--muted);font-size:12.5px;font-weight:600}
 .module iframe{display:block;width:100%;height:560px;border:0;background:var(--card);resize:vertical}
+.code textarea{display:block;width:100%;min-height:320px;border:0;outline:0;padding:12px;background:#212121;color:#eee;font:13.5px/1.55 var(--mono);resize:vertical;tab-size:4}
+.code .CodeMirror{height:auto;min-height:320px;font:13.5px/1.55 var(--mono)}.code .CodeMirror-scroll{min-height:320px}
+.code pre{margin:4px 0 0;padding:8px 10px;background:var(--card2);border-radius:8px;font:12.5px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+.code .pad{padding:12px 14px}.code .io{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;font-size:12.5px}
 .navrow{display:flex;align-items:center;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
 .check{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
 .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--border2);display:grid;place-items:center;flex:none;transition:.15s}
@@ -225,6 +228,25 @@ video{display:block;width:100%;background:#000;max-height:62vh}
 .toc .l0 .t{font-weight:700}.toc .l1{padding-left:28px}.toc .l2{padding-left:48px;color:var(--muted)}
 .toc .pg{font:12px var(--mono);color:var(--faint);min-width:40px;text-align:right}
 .toc .mk{opacity:0;transition:.15s}.toc .it:hover .mk{opacity:1}
+/* store */
+.store{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px;margin-bottom:34px}
+.store article{display:flex;flex-direction:column;gap:10px;padding:0;overflow:hidden;transition:border-color .15s}
+.store article[data-storeopen]{cursor:pointer}.store article[data-storeopen]:hover{border-color:var(--c)}
+.store h3 button{border:0;padding:0;background:none;font:inherit;text-align:left}.store article:hover h3 button{color:var(--accent2)}
+.inside summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px 4px;border-bottom:1px solid var(--border);font-weight:650;list-style:none}
+.inside summary::before{content:"▸";color:var(--faint)}.inside details[open]>summary::before{content:"▾"}
+.inside h4{margin:14px 4px 4px;font-size:13px;color:var(--muted)}.inside .st{cursor:default;padding:6px 4px}.inside .st:hover{background:none}
+.store h3{margin:0;font-size:16.5px;line-height:1.35;overflow-wrap:anywhere}
+.store .cover{display:flex;align-items:flex-end;justify-content:space-between;height:92px;padding:12px 18px;color:#fff;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 45%,#10131a))}
+.store .cover b{font-size:46px;line-height:1;opacity:.92}.store .cover span{font-size:12px;font-weight:700;background:rgba(0,0,0,.28);border-radius:999px;padding:3px 10px}
+.store .in{display:flex;flex-direction:column;gap:10px;flex:1;padding:16px 18px}
+.store .cover+.in{padding-top:6px}
+.store .by{font-size:12.5px;color:var(--muted);margin-top:3px}
+.store .clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:13.5px;overflow-wrap:anywhere}
+.store ul{margin:0;padding:0;list-style:none;font-size:13px;color:var(--muted)}
+.store li{padding:5px 0;border-top:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.store .foot{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:4px}
+.store .foot .btn{margin-left:auto;flex:none}
 /* exams */
 .ex{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 4px;border-bottom:1px solid var(--border)}
 .ex .n{font:800 22px var(--mono);color:#ff9f43;text-align:center;line-height:1.1}
@@ -249,17 +271,21 @@ video{display:block;width:100%;background:#000;max-height:62vh}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--border2);box-shadow:var(--shadow);padding:10px 16px;border-radius:12px;font-size:13px;max-width:70vw;z-index:9}
 .offline{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);z-index:20;font-size:15px}
 .offline.on{display:grid}
+.login{width:min(380px,92vw);color:var(--text);box-shadow:var(--shadow);padding:22px}
+.login [hidden],.login p:empty{display:none}
+.login::backdrop{background:rgba(0,0,0,.55)}
+.login form{display:flex;flex-direction:column;gap:12px}.login label{font-size:12.5px;font-weight:600;color:var(--muted)}.login :is(input,textarea){margin-top:4px}.login textarea{resize:vertical}
 kbd{font:11px var(--mono);border:1px solid var(--border2);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand" data-go="library" style="cursor:pointer" title="Library"><div class="logo">∑</div><div><span class="name">Кликни Научи</span><small id="subject">—</small></div></div>
+    <div class="brand" data-go="library" style="cursor:pointer" title="Теми"><div class="logo">∑</div><div><span class="name">Кликни Научи</span><small id="subject">—</small></div></div>
     <div class="where" id="where"></div>
     <div class="grow"></div>
     <div id="job"></div>
-    <button class="btn ghost" id="theme" title="Тема"></button>
+    <button class="btn ghost" id="theme" title="Изглед"></button>
     <div class="timer" id="timer">
       <span class="dot"></span>
       <div><div class="clock" id="clock">00:00:00</div><div class="today" id="today">денес —</div></div>
@@ -267,32 +293,53 @@ kbd{font:11px var(--mono);border:1px solid var(--border2);border-bottom-width:2p
         <button data-a="study">Учам</button><button data-a="practice">Задачи</button><button data-a="">Пауза</button>
       </div>
     </div>
+    <button class="btn" id="auth" style="flex:none;white-space:nowrap"></button>
   </header>
   <nav class="nav" id="nav">
-    <button data-v="library"><span class="ico">▤</span><span class="lbl">Library</span><span class="badge" id="b-lib"></span></button>
-    <button data-v="store"><span class="ico">⊞</span><span class="lbl">Store</span></button>
-    <button data-v="profile"><span class="ico">☺</span><span class="lbl">Profile</span></button>
+    <button data-v="library"><span class="lbl">Теми</span><span class="badge" id="b-lib"></span></button>
+    <button data-v="store"><span class="lbl">Пребарај</span></button>
+    <button data-v="profile"><span class="lbl">Профил</span></button>
     <div class="sep"></div>
     <div class="mini" id="navsubj" style="flex:none;padding:2px 12px 6px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
-    <button data-v="now"><span class="ico">◉</span><span class="lbl">Сега учам</span></button>
-    <button data-v="lessons"><span class="ico">☰</span><span class="lbl">Лекции</span><span class="badge" id="b-lessons"></span></button>
-    <button data-v="toc"><span class="ico">§</span><span class="lbl">Содржина</span></button>
-    <button data-v="lit"><span class="ico">📚</span><span class="lbl">Литература</span></button>
-    <button data-v="exams"><span class="ico">🎯</span><span class="lbl">Паѓа</span><span class="badge" id="b-exams"></span></button>
-    <button data-v="lectures"><span class="ico">▶</span><span class="lbl">Предавања</span><span class="badge" id="b-lect"></span></button>
-    <button data-v="review"><span class="ico">↻</span><span class="lbl">Повторување</span><span class="badge" id="b-rev"></span></button>
-    <button data-v="colloq"><span class="ico">✎</span><span class="lbl">Колоквиум</span><span class="badge" id="b-col"></span></button>
-    <button data-v="analysis"><span class="ico">◈</span><span class="lbl">Анализа</span></button>
-    <button data-v="schedule"><span class="ico">▦</span><span class="lbl">Распоред</span></button>
-    <button data-v="chat"><span class="ico">✦</span><span class="lbl">Разговор</span></button>
-    <button data-v="games"><span class="ico">🎮</span><span class="lbl">Игри</span></button>
+    <button data-v="now"><span class="lbl">Продолжи со учење</span></button>
+    <button data-v="lessons"><span class="lbl">Лекции</span><span class="badge" id="b-lessons"></span></button>
+    <button data-v="toc"><span class="lbl">Содржина</span></button>
+    <button data-v="lit"><span class="lbl">Литература</span></button>
+    <button data-v="exams"><span class="lbl">Претходни Прашања</span><span class="badge" id="b-exams"></span></button>
+    <button data-v="lectures"><span class="lbl">Предавања</span><span class="badge" id="b-lect"></span></button>
+    <button data-v="review"><span class="lbl">Повторување</span><span class="badge" id="b-rev"></span></button>
+    <button data-v="colloq"><span class="lbl">Колоквиум</span><span class="badge" id="b-col"></span></button>
+    <button data-v="analysis"><span class="lbl">Анализа</span></button>
+    <button data-v="schedule"><span class="lbl">Распоред</span></button>
+    <button data-v="chat"><span class="lbl">Прашај ВИ</span></button>
+    <button data-v="games"><span class="lbl">Игри</span></button>
     <div class="sep"></div>
     <div class="mini" id="navmini"></div>
     <div class="grow"></div>
-    <button data-v="settings"><span class="ico">⚙</span><span class="lbl">Поставки</span></button>
+    <button data-v="settings"><span class="lbl">Поставки</span></button>
   </nav>
   <main class="main"><div class="view" id="view"></div></main>
 </div>
+<dialog class="card login" id="login" aria-labelledby="logintitle"><form>
+  <div class="row"><h2 id="logintitle" style="flex:1;margin:0"></h2><button type="button" class="btn ghost" id="loginx" aria-label="Затвори">✕</button></div>
+  <p class="muted" id="loginmsg" style="margin:0"></p>
+  <label>Корисничко име<input class="search" name="username" autocomplete="username" required minlength="3" maxlength="40"></label>
+  <label id="loginemail">Е-пошта<input class="search" name="email" type="email" autocomplete="email" required maxlength="254"></label>
+  <label>Лозинка<input class="search" name="password" type="password" required maxlength="200"></label>
+  <p id="loginerr" role="alert" style="margin:0;color:var(--danger)"></p>
+  <button class="btn primary" id="logingo" style="justify-content:center"></button>
+  <button type="button" class="btn ghost" id="loginmode" style="justify-content:center"></button>
+</form></dialog>
+<dialog class="card login" id="pub" aria-labelledby="pubtitle" style="width:min(480px,92vw)"><form>
+  <div class="row"><h2 id="pubtitle" style="flex:1;margin:0"></h2><button type="button" class="btn ghost" id="pubx" aria-label="Затвори">✕</button></div>
+  <label>Име<input class="search" name="title" required maxlength="120"></label>
+  <label>Опис (по желба)<textarea class="search" name="about" rows="3" maxlength="500" placeholder="За кого е и што се учи"></textarea></label>
+  <div id="pubinfo" style="font-size:13px"></div>
+  <p id="pubask" style="margin:0;font-weight:600"></p>
+  <p id="puberr" role="alert" style="margin:0;color:var(--danger)"></p>
+  <div class="row"><button type="button" class="btn ghost" id="pubdel" style="color:var(--danger)">Повлечи од „Пребарај“</button><span class="grow"></span>
+    <button type="button" class="btn" id="pubno">Откажи</button><button class="btn primary" id="pubgo"></button></div>
+</form></dialog>
 <div class="offline" id="offline"><div class="card">Серверот не одговара (<code>bash backend/run.sh</code>). Се обидувам повторно…</div></div>
 <script>
 "use strict";
@@ -308,6 +355,7 @@ document.getElementById("theme").onclick = () => { theme = THEMES[(THEMES.indexO
 const TOKEN = new URLSearchParams(location.search).get("t") || "";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const errText = e => /[а-ш]/i.test(e.message) ? e.message : "Серверот не одговара.";      // „Failed to fetch“ и слични од прелистувачот се на англиски
 const KIND = {definition:"Дефиниција",theorem:"Теорема",proof:"Доказ",example:"Пример",exercise:"Задача",note:"Белешка",highlight:"Важно"};
 const kindOf = k => KIND[k] ? k : "highlight";
 const KIND_SCHOOL = {definition: "Поим", theorem: "Правило", exercise: "Вежба"};       // училиште: истите бои, зборови за учениците
@@ -317,7 +365,7 @@ const hms = s => [s/3600|0, (s/60|0)%60, s%60].map(v => String(v).padStart(2,"0"
 const MONTHS = ["Јануари","Февруари","Март","Април","Мај","Јуни","Јули","Август","Септември","Октомври","Ноември","Декември"];
 
 let jobLogOpen = false;
-let S = null, raw = "", view = location.hash.slice(1) || localStorage.getItem("study.view") || "library", lastSubject = null;
+let S = null, raw = "", view = location.hash.slice(1).split("/")[0] || localStorage.getItem("study.view") || "library", lastSubject = null;
 let calMonth = null, calDay = null, lastNow = 0, clockBase = 0;
 const memo = {};
 
@@ -348,15 +396,71 @@ async function poll() {
     const text = await r.text();
     $("#offline").classList.remove("on");
     if (text !== raw) {
-      raw = text; S = JSON.parse(text); clockBase = performance.now(); lastNow = S.now;
+      const was = S; raw = text; S = JSON.parse(text);
+      if (was && was.user.id !== S.user.id) return location.reload();   // најава, одјава или друг корисник: ништо од претходниот да не остане
+      clockBase = performance.now(); lastNow = S.now;
       const sk = S.subject ? S.subject.slug : "";
       if (sk !== lastSubject) { if (lastSubject !== null) resetSubject(); lastSubject = sk; }
-      render();
+      if (!was && history.state && history.state.view) setRoute(history.state); else render();
     }
   } catch (e) { $("#offline").classList.add("on"); }
 }
 setInterval(poll, 700);
 poll();
+
+// ── најава: без неа се гледаат само Library и Store; сè друго прво бара најава ──
+const GUEST_VIEWS = ["library", "store"];
+const loginBox = $("#login"), loginForm = $("#login form");
+let registering = false;
+function loginMode(reg) {
+  registering = reg;
+  $("#logintitle").textContent = reg ? "Нова сметка" : "Најава";
+  $("#logingo").textContent = reg ? "Регистрирај се" : "Најави се";
+  $("#loginmode").textContent = reg ? "Веќе имаш сметка? Најави се" : "Немаш сметка? Регистрирај се";
+  $("#loginerr").textContent = "";
+  $("#loginemail").hidden = loginForm.email.disabled = !reg;      // disabled: скриено задолжително поле инаку ја блокира најавата
+  loginForm.password.autocomplete = reg ? "new-password" : "current-password";
+  loginForm.password.minLength = reg ? 8 : 0;
+  loginForm.password.placeholder = reg ? "најмалку 8 знаци" : "";
+}
+function openLogin(msg) {
+  if (loginBox.open) return;
+  loginMode(false); $("#loginmsg").textContent = msg || ""; $("#loginx").hidden = !!S.login_first;
+  loginBox.showModal(); loginForm.username.focus();
+}
+loginBox.addEventListener("close", () => { if (S.guest && S.login_first) openLogin(); });   // Esc не ја заобиколува почетната најава
+$("#loginx").onclick = () => loginBox.close();
+$("#loginmode").onclick = () => loginMode(!registering);
+loginForm.onsubmit = async e => {
+  e.preventDefault();
+  const go = $("#logingo"); go.disabled = true; $("#loginerr").textContent = "";
+  try {
+    const r = await fetch(registering ? "/api/register" : "/api/login", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({username: loginForm.username.value, email: loginForm.email.value, password: loginForm.password.value})});
+    if (r.ok) return location.reload();
+    $("#loginerr").textContent = (await r.json()).detail;
+  } catch (err) { $("#loginerr").textContent = "Серверот не одговара."; }
+  go.disabled = false;
+};
+// Балончињата за празно или погрешно поле инаку се на јазикот на прелистувачот
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.form) for (const f of b.form.elements) f.setCustomValidity(""); }, true);
+document.addEventListener("invalid", e => {
+  const f = e.target, v = f.validity;
+  f.setCustomValidity(v.valueMissing ? "Пополни го ова поле." : v.typeMismatch ? "Внеси исправна е-пошта." : `Внеси најмалку ${f.minLength} знаци.`);
+}, true);
+$("#auth").onclick = async () => {
+  if (!S) return;
+  if (S.guest) return openLogin();
+  try { if ((await fetch("/api/logout", {method: "POST"})).ok) return location.reload(); } catch (e) {}
+  toast("Одјавата не успеа. Обиди се пак.");
+};
+window.addEventListener("click", e => {   // на window и во capture: пред сите други кликови
+  if (!S || !S.guest) return;
+  const el = e.target.closest("button,a,[data-nsopen]");
+  if (!el || el.closest("#login,#auth,#theme") || GUEST_VIEWS.includes(el.dataset.v) || "storeopen" in el.dataset) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  openLogin("Најави се за да го користиш ова.");
+}, true);
 
 /** A PDF from the subject's materials, in a new tab at its page. */
 function openFile(file, page) {
@@ -439,8 +543,10 @@ function dow(key) { return (new Date(key + "T00:00:00Z").getUTCDay() + 6) % 7; }
 const ts = t => { t = Math.max(0, t | 0); const h = t / 3600 | 0, m = (t / 60 | 0) % 60, s = t % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
 const lectTitle = id => ((S.lectures || []).find(l => l.lecture === id) || {}).title || "";
 const lectOf = id => (S.lectures || []).find(l => l.lecture === id);
-const ytId = l => l && !l.file && /youtu/.test(l.source || "") ? ((l.source.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/) || [])[1] || null) : null;
-const ytEmbed = (v, a, b) => `https://www.youtube-nocookie.com/embed/${v}?enablejsapi=1&rel=0&modestbranding=1${a != null ? `&start=${Math.floor(a)}` : ""}${b ? `&end=${Math.ceil(b)}` : ""}`;
+const BBB = /^https?:\/\/[\w.:-]+\/playback\/presentation\/[\d.]+\/(?:playback\.html\?meetingId=)?[0-9a-f]{40}-\d{13}$/;   // снимка од BigBlueButton
+const bbbEmbed = (v, a) => v + (a != null ? `${v.includes("?") ? "&" : "?"}t=${a / 3600 | 0}h${(a / 60 | 0) % 60}m${(a | 0) % 60}s` : "");
+const ytId = l => l && !l.file && BBB.test(l.source || "") ? l.source : l && !l.file && /youtu/.test(l.source || "") ? ((l.source.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/) || [])[1] || null) : null;
+const ytEmbed = (v, a, b) => BBB.test(v) ? bbbEmbed(v, a) : `https://www.youtube-nocookie.com/embed/${v}?enablejsapi=1&hl=mk&rel=0&modestbranding=1${a != null ? `&start=${Math.floor(a)}` : ""}${b ? `&end=${Math.ceil(b)}` : ""}`;
 const ytFrame = (v, a, b, id) => `<iframe ${id ? `id="${id}"` : ""} src="${ytEmbed(v, a, b)}" style="width:100%;aspect-ratio:16/9;border:0;display:block;background:#000" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
 function ytCmd(frame, func, args) { try { frame.contentWindow.postMessage(JSON.stringify({event: "command", func, args: args || []}), "*"); } catch (e) {} }
 const vsrc = (id, a, b) => `/v/${encodeURIComponent(id)}?t=${TOKEN}` + (a != null ? `#t=${Math.floor(a)}${b ? "," + Math.ceil(b) : ""}` : "");
@@ -466,27 +572,28 @@ function tick() {
   const d = byDay()[todayKey()] || [0, 0];
   $("#today").textContent = `денес · учење ${hm(d[0])} · задачи ${hm(d[1])}`;
   for (const b of $("#seg").children) { const on = (a ? a.kind : "") === b.dataset.a; b.className = (on ? "on " : "") + b.dataset.a; }
-  if (S.job) $("#job .secs") && ($("#job .secs").textContent = `${S.job.secs + Math.floor((performance.now() - clockBase) / 1000)}s`);
+  if (S.job) $("#job .secs") && ($("#job .secs").textContent = `${S.job.secs + Math.floor((performance.now() - clockBase) / 1000)} с`);
 }
 setInterval(tick, 1000);
-$("#seg").onclick = e => { const b = e.target.closest("button"); if (b) send({cmd:"activity", kind: b.dataset.a || null}); };
-$("#nav").onclick = e => { const b = e.target.closest("button[data-v]"); if (b) { view = b.dataset.v; localStorage.setItem("study.view", view); render(true); } };
+$("#seg").onclick = e => { const b = e.target.closest("button"); if (b) S && !S.subject ? toast("Прво додај предмет во „Теми“.") : send({cmd:"activity", kind: b.dataset.a || null}); };
+$("#nav").onclick = e => { const b = e.target.closest("button[data-v]"); if (b) { view = b.dataset.v; storeOpen = ""; localStorage.setItem("study.view", view); render(true); } };
 
 function renderChrome() {
+  $("#auth").textContent = S.guest ? "Најави се" : "Одјави се"; $("#auth").title = S.guest ? "" : `Најавен корисник: ${S.user.name}`;
   $("#subject").textContent = S.rootName || "—";
   $("#where").innerHTML = S.file ? `<b>${esc(S.file)}</b> · стр. ${S.page}${S.pages ? " / " + S.pages : ""}` : "";
   $("#b-lib").textContent = (S.subjects || []).length || "";
   $("#navsubj").textContent = S.rootName || "";
-  const jobs = {chat:"Claude пишува", lesson:"Лекција", toc:"Содржина", exam: T("Test"), review:"Ривју", key:"Клуч", program:"Програма"};
+  const jobs = {chat:"Claude пишува", lesson:"Лекција", toc:"Содржина", exam: T("Test"), review:"Преглед", key:"Клуч", program:"Програма"};
   const colLbl = $('#nav button[data-v="colloq"] .lbl'); if (colLbl && colLbl.textContent !== T("Test")) colLbl.textContent = T("Test");
   const jkey = JSON.stringify([S.job && [S.job.kind, S.job.exam, jobLogOpen ? S.job.progress : (S.job.progress || []).slice(0, 1)], S.paused, S.status, jobLogOpen]);
-  const secsEl = $("#job .secs"); if (S.job && secsEl) secsEl.textContent = S.job.secs + "s";
+  const secsEl = $("#job .secs"); if (S.job && secsEl) secsEl.textContent = S.job.secs + " с";
   if ($("#job").dataset.key !== jkey) {
     $("#job").dataset.key = jkey;
     const prog = S.job ? (S.job.progress || []) : [];
     const last = prog.length ? prog[0][1] : "почнувам…";
     const log = jobLogOpen && prog.length ? `<div class="joblog">${prog.map(([t, x]) => `<div class="ln"><span>${hms(Math.max(0, t - (S.now - S.job.secs)))}</span><span>${esc(x)}</span></div>`).join("")}</div>` : "";
-    $("#job").innerHTML = S.job ? `<div class="jobwrap"><div class="job" data-joblog="1" style="cursor:pointer" title="Што прави Claude"><span class="spin"></span><b>${jobs[S.job.kind] || "Работам"}:</b> <span style="max-width:28vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(last)}</span> <span class="secs">${S.job.secs}s</span></div>
+    $("#job").innerHTML = S.job ? `<div class="jobwrap"><div class="job" data-joblog="1" style="cursor:pointer" title="Што прави Claude"><span class="spin"></span><b>${jobs[S.job.kind] || "Работам"}:</b> <span style="max-width:28vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(last)}</span> <span class="secs">${S.job.secs} с</span></div>
         <button class="stopbtn" data-cmd="job_stop" title="${S.job.kind !== "chat" ? "Го гаси моделот веднаш; „▶ Продолжи“ подоцна продолжува од тука" : "Го гаси моделот веднаш"}">■ Стоп</button>${log}</div>`
       : S.paused ? `<div class="job" style="background:var(--card2)">Запрено: ${jobs[S.paused] || ""} <button class="btn primary" data-cmd="job_continue" style="padding:4px 10px">▶ Продолжи</button></div>`
       : (S.status ? `<div class="job" style="background:var(--card2)">${esc(S.status).slice(0, 140)}</div>` : "");
@@ -511,7 +618,9 @@ function render(force) {
   applyA11y(); i18Check();
   if (readJob && typeof readJob.step === "number" && (view !== "now" || (S.cursor ?? 0) !== readJob.step)) readStop();
   if (!S.job && queued.length) send(queued.shift());
+  if (S.guest && !GUEST_VIEWS.includes(view)) view = "library";
   renderChrome(); tick();
+  if (S.guest && S.login_first) openLogin();
   for (const b of $("#nav").querySelectorAll("button[data-v]")) b.classList.toggle("on", b.dataset.v === view);
   if (S.play && S.play.seq > lastPlay) {
     lastPlay = S.play.seq; localStorage.setItem("study.play", lastPlay);
@@ -520,10 +629,43 @@ function render(force) {
   }
   const fn = {now: vNow, lessons: vLessons, toc: vToc, exams: vExams, lectures: vLectures, review: vReview, colloq: vColloq, settings: vSettings, schedule: vSchedule, chat: vChat,
     library: vLibrary, store: vStore, profile: vProfile, analysis: vAnalysis, lit: vLit, games: vGames}[view] || vNow;
-  fn(force);
+  (S.subject || NO_SUBJECT.includes(view) ? fn : vNoSubject)(force);
+  record();
+}
+// ── Назад / Напред во прелистувачот: секој екран, со отворениот тест, предавање или картичка од Store, е запис во историјата ──
+const NO_SUBJECT = ["library", "store", "profile", "settings"];
+let routed = false, routing = false;      // routed: следната промена е нов запис; инаку го заменува тековниот
+function record() {
+  if (routing) return;
+  const sub = {store: storeOpen, colloq: examSel, lectures: lectSel}[view] || "", slug = S.subject ? S.subject.slug : "", was = history.state || {};
+  const same = was.view === view && was.sub === sub;
+  if (!same || was.slug !== slug) history[routed && !same ? "pushState" : "replaceState"]({view, sub, slug}, "", `#${view}${sub ? "/" + encodeURIComponent(sub) : ""}`);
+  routed = true;
+}
+function setRoute(st) {
+  clsClose();                              // „Назад“ додека е отворен ▶ Час: да не свири над друг екран
+  view = st.view; localStorage.setItem("study.view", view);
+  if (view === "colloq") examSel = st.sub || null;
+  if (view === "lectures") { lectSel = st.sub || null; lectAt = null; }
+  if (view === "store") openStore(st.sub || ""); else render(true);
+}
+window.addEventListener("popstate", async () => {
+  const route = () => history.state || {view: location.hash.slice(1).split("/")[0] || "library"}, st = route();
+  if (!S) return;
+  routed = false;                          // ако записот повеќе го нема (избришан тест, повлечено од Store), се заменува, а не се додава нов
+  if (st.slug && S.subject && st.slug !== S.subject.slug && !NO_SUBJECT.includes(st.view)) {      // екранот беше од друг предмет
+    routing = true;
+    await send({cmd: "subject", slug: st.slug});
+    for (let i = 0; i < 5 && S.subject && S.subject.slug !== st.slug; i++) { await new Promise(ok => setTimeout(ok, 150)); await poll(); }
+    routing = false;
+  }
+  setRoute(route());
+});
+function vNoSubject(force) {     // нова сметка: деловите на предметот немаат што да покажат
+  mount("nosubject", `<div class="card empty"><div><div class="big">▤</div><b>Уште немаш предмет</b><p class="faint" style="margin:6px 0 14px">Додај го првиот предмет за да го користиш овој дел.</p><button class="btn primary" data-go="library">Кон Теми →</button></div></div>`, null, force);
 }
 /** Replaces #view only when its key changes, so scroll, iframes and typing survive polling. */
-// ── Терминологија по нивото на отворениот предмет: колоквиум/испит за факултет, тест за училиште; „Паѓа“ за сите ──
+// ── Терминологија по нивото на отворениот предмет: колоквиум/испит за факултет, тест за училиште; „Претходни Прашања“ за сите ──
 const TERMS = {
   faculty: {Test: "Колоквиум", test: "колоквиум", testDef: "колоквиумот", tests: "колоквиуми", testsDef: "колоквиумите", Tests: "Колоквиуми",
     exam: "испит", exams: "испити и колоквиуми", pastOne: "минат испит", PastOne: "Испитот", testMat: "Колоквиуми и испити", olds: "минатите испити и колоквиуми"},
@@ -571,7 +713,7 @@ function stdLine(st) {   // „📜 По програмата (БРО): …“ �
   return `<div class="callout" style="margin:10px 0 0;padding:9px 14px;border-color:var(--accent)"><b style="font-size:12px;letter-spacing:.4px">📜 ${fac ? "ПО ПРОГРАМАТА НА ПРЕДМЕТОТ" : "ПО НАСТАВНАТА ПРОГРАМА (БРО)"}</b>
     ${ids.map(id => `<div style="font-size:13.5px;margin-top:3px"><span class="faint" style="font-family:var(--mono)">${id}</span> ${esc((I[id] || {}).text || "")}${I[id] ? ` <span class="faint">· ${esc(I[id].content)}</span>` : ""}</div>`).join("")}</div>`;
 }
-function programHtml(P, kind) {   // kind: official | school | faculty — „Паѓа“: што бара програмата, со ✓ за изученото и провереното
+function programHtml(P, kind) {   // kind: official | school | faculty — „Претходни Прашања“: што бара програмата, со ✓ за изученото и провереното
   P = P === undefined ? S.program : P; kind = kind || (lvlOf(S.subject) === "faculty" ? "faculty" : "official");
   const fac = kind === "faculty";
   if (!P) return fac || kind === "school" ? "" : `<div class="card" style="margin-bottom:16px;border:2px dashed var(--accent);display:flex;gap:14px;align-items:center"><span style="font-size:26px">📜</span>
@@ -605,12 +747,72 @@ function mount(key, html, after, force) {
   return true;
 }
 
+// ── задача со код: едитор, 2 видливи + 1 скриен тест (серверот компајлира еднаш, преку godbolt.org или wandbox.org) ──
+const CODE_LANG = {java: ["Java", "text/x-java"], cpp: ["C++", "text/x-c++src"], c: ["C", "text/x-csrc"], python: ["Python", "python"]};
+const codeRuns = {};      // клуч → {busy} | {res} | {err}
+const codeKey = i => `study.code.${S.subject.slug}.${S.script.title}.${i}`;
+function codeHtml(task, i) {
+  const pre = x => `<pre>${esc(x) || `<span class="faint">(празно)</span>`}</pre>`;
+  return `<div class="module code"><div class="bar">⌨ Реши ја задачата · ${CODE_LANG[task.language][0]}${task.rate ? `<span class="chip" title="Колку од сите обиди биле точни, кај сите што ја учат лекцијата">${esc(task.rate)}</span>` : ""}<span class="grow"></span><button class="pill" id="codereset">↺ Од почеток</button></div>
+    <div class="pad">${task.tests.map((t, n) => `<div class="io" style="margin-bottom:10px"><div><b>Пример ${n + 1} · влез</b>${pre(t.input)}</div><div><b>Очекуван излез</b>${pre(t.output)}</div></div>`).join("")}
+      <span class="faint" style="font-size:12.5px">+ 1 скриен тест</span></div>
+    <textarea id="codeed" data-step="${i}" aria-label="Код" spellcheck="false" autocapitalize="off">${esc(localStorage.getItem(codeKey(i)) ?? task.starter)}</textarea>
+    <div class="pad"><div class="row"><button class="btn primary" id="coderun">▶ Провери</button><span class="faint" style="font-size:12px">Ctrl+Enter · кодот се извршува на godbolt.org или wandbox.org</span></div><div id="coderes" aria-live="polite"></div></div></div>`;
+}
+function codeResult(key) {
+  const r = codeRuns[key] || {}, box = $("#coderes"), b = $("#coderun");
+  if (!box || codeKey(+$("#codeed").dataset.step) !== key) return;         // во меѓувреме е отворен друг чекор
+  b.disabled = !!r.busy; b.innerHTML = r.busy ? `<span class="spin"></span> Се проверува…` : "▶ Провери";
+  const T3 = (r.res || {}).tests, ok = T3 && T3.filter(t => t.ok).length;
+  box.innerHTML = r.err ? `<p style="color:var(--danger)">⚠ ${esc(r.err)}</p>`
+    : r.res && r.res.error ? `<p style="color:var(--danger);margin-bottom:0"><b>Кодот не се компајлира</b></p><pre>${esc(r.res.error)}</pre>`
+    : T3 ? `<p><b>${ok === T3.length ? "✅ Точно! Сите тестови поминаа." : `Поминаа ${ok} од ${T3.length} теста.`}</b></p>` + T3.map((t, n) => `<div style="margin-top:8px"><b>${t.ok ? "✓" : "✗"} ${t.hidden ? "Скриен тест" : `Пример ${n + 1}`}</b>
+        <span class="faint">${t.ok ? "" : t.timeout ? "— програмата трае предолго (бесконечен циклус?)" : t.crash ? "— програмата прекина со грешка" : "— излезот не е ист"}</span>
+        ${t.ok || t.hidden ? "" : `<div class="faint" style="font-size:12.5px;margin-top:4px">Твојот излез</div><pre>${esc(t.got) || "(празно)"}</pre>${t.stderr ? `<pre style="color:var(--danger)">${esc(t.stderr)}</pre>` : ""}`}</div>`).join("") : "";
+}
+let cmLoading = null;
+function loadCodeMirror() {           // боење на кодот и загради; без интернет останува обичното поле
+  const CDN = "https://cdn.jsdelivr.net/npm/codemirror@5.65.18/";
+  const js = f => new Promise((yes, no) => { const s = document.createElement("script"); s.src = CDN + f; s.onload = yes; s.onerror = no; document.head.append(s); });
+  const css = f => new Promise((yes, no) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = CDN + f; l.onload = yes; l.onerror = no; document.head.append(l); });
+  return cmLoading = cmLoading || Promise.all([js("lib/codemirror.js"), css("lib/codemirror.css"), css("theme/material-darker.css")])
+    .then(() => Promise.all(["mode/clike/clike.js", "mode/python/python.js", "addon/edit/closebrackets.js", "addon/edit/matchbrackets.js"].map(js)))
+    .catch(e => { cmLoading = null; throw e; });
+}
+function wireCode(task) {
+  const ta = $("#codeed"); if (!ta) return;
+  const i = +ta.dataset.step, key = codeKey(i);
+  let cm = null;
+  const value = () => cm ? cm.getValue() : ta.value, keep = () => localStorage.setItem(key, value());
+  const run = async () => {
+    if ((codeRuns[key] || {}).busy) return;
+    codeRuns[key] = {busy: true}; codeResult(key);
+    try {
+      const r = await fetch("/api/code/run", {method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({step: i, code: value()})});
+      const j = await r.json(); if (!r.ok) throw new Error(j.detail || "не успеа");
+      codeRuns[key] = {res: j};
+    } catch (e) { codeRuns[key] = {err: errText(e)}; }
+    codeResult(key);
+  };
+  ta.oninput = keep;
+  ta.onkeydown = e => { if (e.key === "Enter" && e.ctrlKey) { e.preventDefault(); run(); } };
+  $("#coderun").onclick = run;
+  $("#codereset").onclick = () => { if (!confirm("Да го избришам твојот код и да почнеш од почеток?")) return; if (cm) cm.setValue(task.starter); else ta.value = task.starter; localStorage.removeItem(key); delete codeRuns[key]; codeResult(key); };
+  codeResult(key);
+  loadCodeMirror().then(() => {
+    if (!document.body.contains(ta)) return;
+    cm = CodeMirror.fromTextArea(ta, {mode: CODE_LANG[task.language][1], theme: "material-darker", lineNumbers: true, indentUnit: 4, autoCloseBrackets: true, matchBrackets: true, viewportMargin: Infinity,
+      extraKeys: {"Ctrl-Enter": run, Tab: c => c.somethingSelected() ? c.indentSelection("add") : c.replaceSelection("    ", "end")}});
+    cm.on("change", keep);
+  }).catch(() => {});
+}
+
 function stepBlock(cur) {
   const {st, li, si, i, lesson} = cur; const done = (S.done || []).includes(i);
   const total = flatSteps().length, ndone = Math.min((S.done || []).length, total);
   const exam = st.exam && st.exam.count > 0 ? `<span class="chip exam">🎯 паѓа ${st.exam.count}×</span>` : "";
   const file = st.file || S.filePath || S.file;
-  const links = (st.links || []).map(l => `<button class="pill" data-open='${esc(JSON.stringify({file: l.file || file, page: l.page}))}'>↗ ${esc(l.label)} <span class="faint">${esc(l.file ? l.file.split("/").pop() : "")} стр. ${l.page}</span></button>`).join("");
+  const links = (st.links || []).map(l => `<button class="pill" data-open='${esc(JSON.stringify({file: l.file || file, page: l.page}))}'>↗ ${esc(l.label)} <span class="faint">${esc(l.file ? l.file.split("/").pop() : "")} стр. ${esc(l.page)}</span></button>`).join("");
   const examRefs = st.exam && (st.exam.refs || []).length ? (st.exam.refs || []).map(l => `<button class="pill" data-open='${esc(JSON.stringify({file: l.file || file, page: l.page}))}'>📄 ${esc(l.label)}</button>`).join("") : "";
   const module = st.module ? `<div class="module"><div class="bar">✦ Интерактивен модул<span class="grow"></span><a class="pill" href="/m/${encodeURI(st.module)}?t=${TOKEN}" target="_blank">Цел екран ↗</a></div><iframe sandbox="allow-scripts allow-popups" src="/m/${encodeURI(st.module)}?t=${TOKEN}" loading="lazy"></iframe></div>` : "";
   const bg = [...(S.script.background || []), ...(lesson.background || [])];
@@ -629,6 +831,7 @@ function stepBlock(cur) {
   ${st.explain && st.note ? `<div class="callout"><b>Накратко</b><div class="prose">${md(st.note)}</div></div>` : ""}
   ${st.exam && st.exam.count > 0 ? `<div class="callout exam"><b>🎯 Паѓа на ${T("exams")}</b><div class="prose">${md(st.exam.note || "")}</div><div class="row">${examRefs}</div></div>` : ""}
   ${clipsHtml(st)}
+  ${st.code ? codeHtml(st.code, i) : ""}
   ${module}
   ${links ? `<h4 class="faint" style="margin:18px 0 8px">Поврзано</h4><div class="row">${links}</div>` : ""}
   ${bg.length ? `<details class="bg"><summary>🧠 Позадински белешки (${bg.length})</summary><div class="prose" style="margin-top:8px">${md(bg.map(b => "- " + b).join("\n"))}</div></details>` : ""}
@@ -638,7 +841,7 @@ function stepBlock(cur) {
     <span class="faint" style="font-size:12px;margin-left:8px">Колку го знаеш?</span>
     <button class="btn ghost" data-ratestep='${i},0' title="Не знаев — повторно утре">✗</button><button class="btn ghost" data-ratestep='${i},1' title="Делумно">~</button><button class="btn ghost" data-ratestep='${i},2' title="Знаев">✓</button>
     <span class="grow"></span>
-    <span class="faint" style="font-size:12px"><kbd>←</kbd> <kbd>→</kbd> чекори · <kbd>Space</kbd> совладано</span>
+    <span class="faint" style="font-size:12px"><kbd>←</kbd> <kbd>→</kbd> чекори · <kbd>празно место</kbd> совладано</span>
     <button class="btn primary" data-cmd="next">${i + 1 >= total ? "Заврши ✔" : "Следно →"}</button>
   </div>`;
 }
@@ -649,7 +852,7 @@ function vNow(force) {
     return mount("now-empty" + !!S.job, `
       <div class="empty card" style="padding:70px 30px"><div><div class="big">✦</div><h1>Нема активна лекција</h1>
       <p class="sub" style="max-width:520px;margin:6px auto 22px">Claude ги чита сите материјали од предметот (<b>${esc(S.rootName || "")}</b>), ${T("olds")},
-      и прави скрипта од 3–4 лекции со објаснувања, интерактивни модули и checkpoints. Може да трае и подолго — додека чекаш, решавај задачи.</p>
+      и прави скрипта од 3–4 лекции со објаснувања, интерактивни модули и контролни точки. Може да трае и подолго — додека чекаш, решавај задачи.</p>
       <div class="row" style="justify-content:center;margin:0 0 18px">${audHtml()}</div>
       <div class="row" style="justify-content:center"><button class="btn primary" data-cmd="lesson" ${S.job ? "disabled" : ""}>✨ Направи лекција</button>
       <button class="btn" data-go="toc">Избери дел од содржината</button></div></div></div>`, null, force);
@@ -659,37 +862,42 @@ function vNow(force) {
   const changed = mount(key, `
     <div class="grid2">
       <section class="card" style="padding:24px 28px">
-        ${S.active ? "" : `<div class="callout" style="margin:0 0 16px;display:flex;align-items:center;gap:12px"><span>Study mode е исклучен — вклучи го за да тече тајмерот за учење.</span><span class="grow"></span><button class="btn primary" data-cmd="start">▶ Вклучи</button></div>`}
+        ${S.active ? "" : `<div class="callout" style="margin:0 0 16px;display:flex;align-items:center;gap:12px"><span>Режимот за учење е исклучен — вклучи го за да тече тајмерот за учење.</span><span class="grow"></span><button class="btn primary" data-cmd="start">▶ Вклучи</button></div>`}
         ${cur ? stepBlock(cur) : ""}
       </section>
       <aside class="card chat" id="chatbox">${chatHtml(true)}</aside>
-    </div>`, wireChat, force);
+    </div>`, v => { wireChat(v); if (cur && cur.st.code) wireCode(cur.st.code); }, force);
   if (!changed) updateChat();
 }
 
 function vLessons(force) {
   if (!S.script) return mount("lessons-empty", `<h1>Лекции</h1><p class="sub">Нема активна скрипта.</p><div class="card" style="margin-bottom:16px;padding:12px 16px">${audHtml()}</div><button class="btn primary" data-cmd="lesson" ${S.job ? "disabled" : ""}>✨ Направи лекција</button>${historyHtml()}`, null, force);
   const steps = flatSteps(), done = new Set(S.done || []);
-  const html = `<div class="row" style="margin-bottom:16px"><div><h1>${esc(S.script.title || "Лекции")}</h1><p class="sub" style="margin:0">${Math.min(done.size, steps.length)} од ${steps.length} совладани</p></div><span class="grow"></span>
-    ${S.active ? `<button class="btn" data-cmd="stop">■ Стоп study mode</button>` : `<button class="btn primary" data-cmd="start">▶ Study mode</button>`}
+  const html = `<div class="row" style="margin-bottom:16px"><div><h1>${esc(S.script.title || "Лекции")}</h1><p class="sub" style="margin:0">${Math.min(done.size, steps.length)} од ${steps.length} совладани${S.lesson.author ? ` · од ${esc(S.lesson.author)}` : ""}</p></div><span class="grow"></span>
+    ${S.active ? `<button class="btn" data-cmd="stop">■ Исклучи режим за учење</button>` : `<button class="btn primary" data-cmd="start">▶ Режим за учење</button>`}
     <button class="btn ghost" data-cmd="set_aside" title="Во архива, за подоцна">Остави настрана</button>
+    ${pubBtn("lessons/" + S.lesson.id, S.lesson.published, S.lesson.author)}
     <button class="btn" data-cmd="lesson" ${S.job ? "disabled" : ""}>Следна скрипта</button></div>
     <div class="card" style="margin-bottom:16px;padding:12px 16px">${audHtml()}</div>
     ${(S.script.exam_summary || []).length ? `<div class="callout exam"><b>🎯 Што паѓа на ${T("exams")}</b><div class="prose">${md(S.script.exam_summary.map(x => "- " + x).join("\n"))}</div></div>` : ""}
     ${S.script.lessons.map((l, li) => {
       const mine = steps.filter(s => s.li === li), n = mine.filter(s => done.has(s.i)).length, pct = mine.length ? Math.round(100 * n / mine.length) : 0;
       return `<div class="card lesson"><div class="lh"><div class="ring" style="--p:${pct}"><span>${n}/${mine.length}</span></div><div style="flex:1"><div class="faint" style="font-size:12px;font-weight:700">ЛЕКЦИЈА ${li + 1}</div><h3>${esc(l.title)}</h3></div><button class="pill" data-clsopen="${li}" title="Целата лекција како видео: гласот ги чита чекорите, меѓу нив исечоците од предавањата">▶ Час</button></div>
-      <div class="steps">${mine.map(s => `<div class="st ${s.i === S.cursor ? "cur" : ""}" data-goto="${s.i}"><span class="box ${done.has(s.i) ? "on" : ""}" data-tick="${s.i}"></span>${chipK(s.st.kind)}<span class="t">${esc(s.st.title)}</span>${s.st.exam && s.st.exam.count ? `<span class="chip exam">🎯 ${s.st.exam.count}×</span>` : ""}${s.st.module ? `<span class="chip">✦ модул</span>` : ""}${stdIds(s.st.standard).length ? `<span class="chip" title="${esc(stdIds(s.st.standard).map(id => id + " " + ((stdIndex()[id] || {}).text || "")).join("\n"))}">📜 ${stdIds(s.st.standard).join(", ")}</span>` : ""}<span class="pg">стр. ${s.st.page}</span></div>`).join("")}</div></div>`;
+      <div class="steps">${mine.map(s => `<div class="st ${s.i === S.cursor ? "cur" : ""}" data-goto="${s.i}"><span class="box ${done.has(s.i) ? "on" : ""}" data-tick="${s.i}"></span>${chipK(s.st.kind)}<span class="t">${esc(s.st.title)}</span>${s.st.exam && s.st.exam.count ? `<span class="chip exam">🎯 ${esc(s.st.exam.count)}×</span>` : ""}${s.st.module ? `<span class="chip">✦ модул</span>` : ""}${stdIds(s.st.standard).length ? `<span class="chip" title="${esc(stdIds(s.st.standard).map(id => id + " " + ((stdIndex()[id] || {}).text || "")).join("\n"))}">📜 ${stdIds(s.st.standard).join(", ")}</span>` : ""}<span class="pg">стр. ${s.st.page}</span></div>`).join("")}</div></div>`;
     }).join("")}${historyHtml()}`;
   mount("lessons|" + raw.length + (S.done || []).join(",") + S.cursor + S.active + !!S.job, html, null, force);
+}
+function pubBtn(path, published, copied) {     // path: lessons/<id> | subjects/<slug>; земено од Store не се објавува
+  return copied ? "" : published ? `<button class="btn ghost" data-pub="${esc(path)}" title="Објавено е; кликни за да го уредиш или повлечеш">⊞ Објавено ✓</button>`
+    : `<button class="btn ghost" data-pub="${esc(path)}" title="Другите корисници ќе можат да го земат">⊞ Објави</button>`;
 }
 function historyHtml() {
   const h = S.history || []; if (!h.length) return "";
   return `<h2 style="margin-top:26px">Архива</h2><div class="card">${h.slice().reverse().map(x => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--border)">
     ${x.complete === false ? `<span class="chip" title="оставена настрана">${x.done ?? 0}/${x.total ?? "?"}</span>` : `<span class="chip" style="color:var(--practice)">✓</span>`}
-    <div style="flex:1;min-width:0"><b>${esc(x.title || "")}</b><div class="faint" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((x.lessons || []).join(" · "))}</div></div>
+    <div style="flex:1;min-width:0"><b>${esc(x.title || "")}</b>${x.author ? ` <span class="faint">· од ${esc(x.author)}</span>` : ""}<div class="faint" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((x.lessons || []).join(" · "))}</div></div>
     <span class="faint">${new Date(x.finished * 1000).toISOString().slice(0, 10).split("-").reverse().join(".")}</span>
-    ${x.archive ? `<button class="btn" data-reopen="${esc(x.archive)}">Отвори</button><button class="btn ghost" data-archdel="${esc(x.archive)}" title="Избриши од дискот">🗑</button>` : ""}</div>`).join("")}</div>`;
+    ${x.archive ? `${pubBtn("lessons/" + x.archive, x.published, x.author)}<button class="btn" data-reopen="${esc(x.archive)}">Отвори</button><button class="btn ghost" data-archdel="${esc(x.archive)}" title="Избриши од дискот">🗑</button>` : ""}</div>`).join("")}</div>`;
 }
 
 // ── contents, with a selection of parts ─────────────────────────────────────
@@ -753,14 +961,14 @@ function vToc(force) {
   mount("toc|" + mode + JSON.stringify(S.programs || []) + toc.length + S.file + !!S.job + [...tocSel].join(","), `<h1>Содржина</h1>${seg}<p class="sub">${prog
       ? `По <b>наставната програма</b> — истиот редослед како на часовите. Штиклирај содржини и направи лекција: Claude го бара материјалот во учебникот, листовите и видеата.`
       : `Од <b>${esc(S.file || "—")}</b> (<a href="#" data-go="lit">смени во Литература</a>)${canProg ? " — по редоследот на книгата, за посебни лекции" : ""} — штиклирај неколку дела и направи една лекција само за нив; клик на наслов ја отвора страната.`}</p>
-    ${toc.length ? bar : ""}<div class="card toc">${toc.length ? tocList(false) : `<div class="empty"><div><div class="big">§</div><p>Документот нема содржина (bookmarks).</p><button class="btn primary" data-cmd="toc" ${S.job ? "disabled" : ""}>✨ Направи содржина со Claude</button></div></div>`}</div>`, null, force);
+    ${toc.length ? bar : ""}<div class="card toc">${toc.length ? tocList(false) : `<div class="empty"><div><div class="big">§</div><p>Документот нема вградена содржина.</p><button class="btn primary" data-cmd="toc" ${S.job ? "disabled" : ""}>✨ Направи содржина со Claude</button></div></div>`}</div>`, null, force);
 }
 
 function vExams(force) {
   const steps = flatSteps().filter(s => s.st.exam && s.st.exam.count > 0).sort((a, b) => b.st.exam.count - a.st.exam.count);
   const done = new Set(S.done || []);
   const summary = (S.script && S.script.exam_summary) || [];
-  mount("exams|" + raw.length + (S.done || []).join(",") + JSON.stringify([S.program, S.programSchool].map(P => P && [P.total, P.covered, P.mastered, !!P.areas])), `<h1>Паѓа</h1><p class="sub">${lvlOf(S.subject) !== "faculty" && S.program && S.program.areas ? "Прво што бара програмата, па што паѓало" : "Што паѓало"} досега на ${T("exams")}, според старите во папката на предметот — подредено по зачестеност.</p>
+  mount("exams|" + raw.length + (S.done || []).join(",") + JSON.stringify([S.program, S.programSchool].map(P => P && [P.total, P.covered, P.mastered, !!P.areas])), `<h1>Претходни Прашања</h1><p class="sub">${lvlOf(S.subject) !== "faculty" && S.program && S.program.areas ? "Прво што бара програмата, па што паѓало" : "Што паѓало"} досега на ${T("exams")}, според старите во папката на предметот — подредено по зачестеност.</p>
     ${lvlOf(S.subject) === "faculty" ? "" : programHtml(S.program, "official") + programHtml(S.programSchool, "school")}${lvlOf(S.subject) !== "faculty" && S.program && S.program.areas ? `<h2 style="margin:20px 0 10px">🎯 Што паѓало на ${T("exams")}</h2>` : ""}
     ${summary.length ? `<div class="card" style="margin-bottom:16px"><div class="prose">${md(summary.map(x => "- " + x).join("\n"))}</div></div>` : ""}
     <div class="card">${steps.length ? steps.map(s => `<div class="ex"><div class="n">${s.st.exam.count}×<small>паѓа</small></div>
@@ -777,7 +985,7 @@ const BOX = ["нов", "1 ден", "3 дена", "7 дена", "14 дена", "3
 function dueCards() { const t = nowSec(); return (S.srs || []).filter(c => c.due <= t); }
 function vReview(force) {
   const due = dueCards(), all = S.srs || [];
-  if (!all.length) return mount("rev-empty", `<h1>Повторување</h1><div class="card empty"><div><div class="big">↻</div><p>Уште нема картички.</p><p class="faint">Во „Сега учам“ оцени колку го знаеш секој чекор (Не знаев / Делумно / Знаев), а слабите теми од ривјуата на ${T("testsDef")} доаѓаат тука сами. Секоја картичка се враќа точно кога треба: по 1, 3, 7, 14, 30 дена.</p></div></div>`, null, force);
+  if (!all.length) return mount("rev-empty", `<h1>Повторување</h1><div class="card empty"><div><div class="big">↻</div><p>Уште нема картички.</p><p class="faint">Во „Продолжи со учење“ оцени колку го знаеш секој чекор (Не знаев / Делумно / Знаев), а слабите теми од прегледите на ${T("testsDef")} доаѓаат тука сами. Секоја картичка се враќа точно кога треба: по 1, 3, 7, 14, 30 дена.</p></div></div>`, null, force);
   if (!due.some(c => c.key === srsKey)) { srsKey = due[0] ? due[0].key : null; srsReveal = false; }
   const c = due.find(x => x.key === srsKey);
   const t = nowSec(), day = 86400;
@@ -798,7 +1006,7 @@ function vReview(force) {
         <button class="btn" data-rate="0" style="border-color:var(--danger);color:var(--danger)">Не знаев <kbd>1</kbd></button>
         <button class="btn" data-rate="1">Делумно <kbd>2</kbd></button>
         <button class="btn good" data-rate="2">Знаев <kbd>3</kbd></button></div>`
-      : `<div class="navrow"><button class="btn ghost" data-cardskip="1">Прескокни</button><span class="grow"></span><button class="btn primary" data-reveal="1">Покажи одговор <kbd>Space</kbd></button></div>`}
+      : `<div class="navrow"><button class="btn ghost" data-cardskip="1">Прескокни</button><span class="grow"></span><button class="btn primary" data-reveal="1">Покажи одговор <kbd>празно место</kbd></button></div>`}
     </section>`;
   }
   const rows = all.slice().sort((a, b) => a.due - b.due).slice(0, 60).map(x => `<div class="st"><span>${chipK(x.kind)}</span><span class="t">${esc(x.title)}</span><span class="faint" style="font-size:12px">${BOX[Math.min(5, x.box || 0)]}</span><span class="pg">${x.due <= t ? "денес" : new Date((x.due + (S.tz || 0)) * 1000).toISOString().slice(5, 10).split("-").reverse().join(".")}</span><button class="btn ghost" data-carddel='${esc(x.key)}' title="Избриши ја картичката">✕</button></div>`).join("");
@@ -848,7 +1056,7 @@ function vColloq(force) {
     </div>
     <div class="card list" style="padding:8px">${list.length ? list.map(e => `<div class="li ${e.id === examSel ? "on" : ""}" data-exam="${esc(e.id)}" style="display:flex;gap:10px;padding:10px;border-radius:10px;cursor:pointer;align-items:center"><span style="flex:1"><b>${esc(e.title || T("Test"))}</b><br><span class="faint" style="font-size:12px">${e.mode === "oral" ? "🎙 усно · " : ""}${e.kind === "past" ? T("pastOne") : "симулација"} · ${new Date((+String(e.id).slice(0, 10) + (S.tz || 0)) * 1000).toISOString().slice(0, 10).split("-").reverse().join(".")}</span></span>${examStatus(e)}</div>`).join("") : `<p class="faint" style="padding:10px">Уште нема ${T("tests")}.</p>`}</div>`;
   const key = "colloq|" + examSel + "|" + JSON.stringify(list.find(e => e.id === examSel) || {}) + list.length + !!S.job + (S.examRunning || "") + making + examType + examLimit + examOral + [...tocSel].join(",");
-  const changed = mount(key, `<h1>${T("Test")}</h1><p class="sub">Реши, прикачи слики од решенијата, и добиј ривју задача по задача со оценка.</p>
+  const changed = mount(key, `<h1>${T("Test")}</h1><p class="sub">Реши, прикачи слики од решенијата, и добиј преглед задача по задача со оценка.</p>
     <div class="lect" style="grid-template-columns:440px minmax(0,1fr)"><div>${left}</div><div id="exdetail">${making && !examSel ? `<div class="card"><span class="spin" style="display:inline-block"></span> ${(S.status || "").includes("усно") ? "Се составува усното испрашување…" : `Claude го составува ${T("testDef")}…`}</div>` : `<div class="card empty"><div><div class="big">✎</div><p>Избери ${T("test")} од листата.</p></div></div>`}</div></div>`, null, force);
   if (examSel && (changed || force)) drawExam(examSel, true);
 }
@@ -878,7 +1086,7 @@ async function drawExam(id, fresh) {
         <input type="file" id="exfiles" multiple accept="image/*,.pdf" style="display:none">📷 Повлечи слики или PDF тука, или кликни за избор (сликај ги страниците со телефон)</label>
       <div class="row" style="margin-top:12px;gap:10px">${answers || `<span class="faint">Уште нема прикачено.</span>`}</div>
       <div class="navrow">${e.spent_min != null ? `<span class="faint">Решавал: ${e.spent_min} мин</span>` : ""}<span class="grow"></span>
-        ${reviewing ? `<span class="job"><span class="spin"></span>Claude прегледува…</span>` : e.submitted ? `<button class="btn" data-exreview="${esc(id)}" ${S.job || !(d.answers || []).length ? "disabled" : ""}>↻ Ново ривју</button>` : `<button class="btn primary" data-exsubmit="${esc(id)}" ${!(d.answers || []).length ? "disabled" : ""}>Предај и прегледај →</button>`}</div>`;
+        ${reviewing ? `<span class="job"><span class="spin"></span>Claude прегледува…</span>` : e.submitted ? `<button class="btn" data-exreview="${esc(id)}" ${S.job || !(d.answers || []).length ? "disabled" : ""}>↻ Нов преглед</button>` : `<button class="btn primary" data-exsubmit="${esc(id)}" ${!(d.answers || []).length ? "disabled" : ""}>Предај и прегледај →</button>`}</div>`;
   }
   const key = d.key && (d.key.tasks || []).length ? d.key : null, keying = S.job && S.job.kind === "key" && S.job.exam === id;
   html += `<div class="row" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);gap:8px;flex-wrap:wrap">
@@ -907,21 +1115,21 @@ async function examPdf(id, what) {
   try {
     const r = await fetch(`/pdf/${encodeURIComponent(id)}?t=${TOKEN}&what=${what}`);
     if (!r.ok) throw 0;
-    const d = examCache[id] || {}, title = ((d.exam || {}).title || "kolokvium").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 80);
-    const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = `${title} - ${what === "key" ? "kluc" : "test"}.pdf`;
+    const d = examCache[id] || {}, title = ((d.exam || {}).title || T("Test")).replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 80);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = `${title} - ${what === "key" ? "клуч" : "тест"}.pdf`;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     toast("PDF-от е симнат.");
   } catch (err) {
     // No headless browser on this computer: the print dialog saves it as PDF.
     window.open(page + "&auto=1", "_blank");
-    toast("Во дијалогот за печатење избери „Save as PDF“.");
+    toast("Во дијалогот за печатење избери зачувување како PDF.");
   }
 }
 function reviewHtml(r, id) {
   const pct = r.max ? Math.round(100 * r.score / r.max) : 0;
   const color = v => /^точно/.test(v) ? "var(--practice)" : /делум/.test(v) ? "#ff9f43" : "var(--danger)";
   return `<div class="card" style="margin-top:16px;padding:22px 26px"><div class="row" style="gap:20px"><div class="ring" style="--p:${pct};width:84px;height:84px"><span style="width:68px;height:68px;font-size:15px">${r.score}/${r.max}</span></div>
-    <div style="flex:1"><div class="faint" style="font-size:12px;font-weight:700">РИВЈУ</div><h2 style="margin:0;font-size:22px">Оценка ${esc(String(r.grade ?? "—"))}</h2><div class="muted">${r.time_min ? `${r.time_min} мин · ` : ""}${pct}%</div></div></div>
+    <div style="flex:1"><div class="faint" style="font-size:12px;font-weight:700">ПРЕГЛЕД</div><h2 style="margin:0;font-size:22px">Оценка ${esc(String(r.grade ?? "—"))}</h2><div class="muted">${r.time_min ? `${r.time_min} мин · ` : ""}${pct}%</div></div></div>
     <div class="prose" style="margin-top:14px">${md(r.summary)}</div>
     ${(r.strengths || []).length ? `<div class="callout" style="border-color:rgba(34,165,101,.35)"><b>Добро</b><div class="prose">${md(r.strengths.map(x => "- " + x).join("\n"))}</div></div>` : ""}
     ${(r.standards || []).length ? `<div class="callout" style="border-color:var(--accent)"><b>📜 По стандардите од програмата</b>${r.standards.map(x => `<div style="font-size:13.5px;margin-top:4px">${x.met ? `<span style="color:var(--practice)">✓</span>` : `<span style="color:var(--danger)">✗</span>`} <span class="faint" style="font-family:var(--mono)">${esc(String(x.id))}</span> ${esc((stdIndex()[x.id] || {}).text || "")}${x.note ? ` <span class="faint">— ${esc(x.note)}</span>` : ""}</div>`).join("")}</div>` : ""}
@@ -966,7 +1174,7 @@ function oralHtml(id, e, d, reviewing) {
     return items.map(x => `<div class="callout"><b>Прашање ${esc(x.t.n)} · ${x.t.points} поени</b><div class="prose">${md(x.t.text)}</div>
         <h4 class="faint" style="margin:10px 0 4px">Твојот одговор (усно)</h4><div class="prose">${x.text.trim() ? esc(x.text) : `<span class="faint">без одговор</span>`}</div></div>`).join("")
       + `<div class="navrow">${e.spent_min != null ? `<span class="faint">Траеше: ${e.spent_min} мин</span>` : ""}<span class="grow"></span>
-        ${reviewing ? `<span class="job"><span class="spin"></span>Claude прегледува…</span>` : `<button class="btn" data-exreview="${esc(id)}" ${S.job || !done ? "disabled" : ""}>↻ Ново ривју</button>`}</div>`;
+        ${reviewing ? `<span class="job"><span class="spin"></span>Claude прегледува…</span>` : `<button class="btn" data-exreview="${esc(id)}" ${S.job || !done ? "disabled" : ""}>↻ Нов преглед</button>`}</div>`;
   }
   if (!n) return `<p class="muted" style="margin-top:14px">Нема прашања.</p>`;
   const i = Math.min(Math.max(oralIdx[id] || 0, 0), n - 1); oralIdx[id] = i;
@@ -979,7 +1187,7 @@ function oralHtml(id, e, d, reviewing) {
       ${rec ? `<button class="btn primary" data-oralstop="1" style="background:var(--danger);border-color:var(--danger)">■ Стоп</button>
           <div class="timer exam" style="padding:4px 12px"><span class="dot" style="background:var(--danger)"></span><div class="clock" id="oralclock" data-t0="${oralRec.t0}" style="font-size:16px">0:00</div></div>
           <div class="progressline" style="width:110px;margin:0" title="јачина на звукот од микрофонот"><i id="oralmeter" style="width:0%;transition:width .08s"></i></div>
-          <span class="faint" style="font-size:12.5px">Зборувај… кога ќе завршиш, притисни Стоп (или Space).</span>`
+          <span class="faint" style="font-size:12.5px">Зборувај… кога ќе завршиш, притисни Стоп (или празно место).</span>`
         : busy ? `<span class="job"><span class="spin"></span>Го препознавам говорот… (може да продолжиш на следното прашање)</span>`
         : `<button class="btn primary" data-oralrec="${i}" ${oralRec ? "disabled" : ""}>🎙 ${has ? "Дополни на глас" : "Одговори на глас"}</button><span class="faint" style="font-size:12.5px">или напиши го одговорот подолу</span>`}
       <span class="grow"></span>${has && !rec && !busy ? `<button class="btn ghost" data-oralclear="${i}" title="Избриши го одговорот">✕</button>` : ""}</div>
@@ -1038,7 +1246,7 @@ async function oralSend(id, n, key, blob) {
     const text = (j.text || "").trim();
     if (!text) oralInfo = "Не те разбрав (тишина или шум) — обиди се пак, поблиску до микрофонот.";
     else { oralSave(key, n, prev ? prev + " " + text : text); oralInfo = `Препознаено со ${j.engine || "говорен модел"}. Провери го текстот и поправи ако треба.`; }
-  } catch (err) { oralInfo = "⚠ " + (err.message || err); toast(oralInfo); }
+  } catch (err) { oralInfo = "⚠ " + errText(err); toast(oralInfo); }
   oralBusy.delete(key); if (examSel === id) drawExam(id, false);
 }
 async function say(text, next) {
@@ -1214,8 +1422,8 @@ function vSettings(force) {
   mount("settings|" + JSON.stringify(st), `<h1>Поставки</h1><p class="sub">Важат за сите предмети.</p>
     <div class="card" style="max-width:820px"><h2>Модели на Claude</h2>
       ${sel("lesson_model", "Лекции и " + T("tests"), "Најтешката работа: читање на сè, анализа на старите тестови. Најдобро: opus.")}
-      ${sel("review_model", "Ривју на " + T("test"), "Читање рачно пишување и бодување. Најдобро: opus.")}
-      ${sel("chat_model", "Разговор, резимеа, содржина", "Брзо и поштедливо со лимитите: sonnet.")}
+      ${sel("review_model", "Преглед на " + T("test"), "Читање рачно пишување и бодување. Најдобро: opus.")}
+      ${sel("chat_model", "Прашај ВИ, резимеа, содржина", "Брзо и поштедливо со лимитите: sonnet.")}
     </div>
     <div class="card" style="max-width:820px;margin-top:16px"><h2>Календар</h2>
       <label class="check" data-calall="1"><span class="box ${st.calendar_all ? "on" : ""}"></span>Покажувај ги сите предмети (не само овој)</label></div>
@@ -1228,7 +1436,7 @@ function vSettings(force) {
 
 function vLectures(force) {
   const L = S.lectures || [];
-  if (!L.length) return mount("lect-empty|" + JSON.stringify(ytState()), `<div class="row"><h1 style="flex:1">Предавања</h1>${ytButton()}</div>${ytPanel()}<div class="card empty"><div><div class="big">▶</div><p>Уште нема снимки за овој предмет.</p><p class="faint">Додај видеа од YouTube (на пр. плејлиста од Eduino) или снимки при креирање предмет — потоа тука ги транскрибира VEZILKA Whisper.</p></div></div>`, ytWire, force);
+  if (!L.length) return mount("lect-empty|" + JSON.stringify(ytState()), `<div class="row"><h1 style="flex:1">Предавања</h1>${ytButton()}</div>${ytPanel()}<div class="card empty"><div><div class="big">▶</div><p>Уште нема снимки за овој предмет.</p><p class="faint">Додај видеа од YouTube (на пр. плејлиста од Eduino), линкови од BigBlueButton или снимки при креирање предмет — потоа тука ги транскрибира VEZILKA Whisper.</p></div></div>`, ytWire, force);
   if (!lectSel || !L.some(l => l.lecture === lectSel)) lectSel = L[0].lecture;
   const cur = L.find(l => l.lecture === lectSel);
   // Steps that point into this lecture.
@@ -1250,10 +1458,20 @@ function vLectures(force) {
   asrDecorate();
   return changed;
 }
-// ── YouTube: плејлиста → предавања (вградени, без симнување) ──
+// ── полиња за линкови: штом ќе се пополни последното, се појавува уште едно; вредноста е „линк по ред“ ──
+const linkFields = (id, value, ph, off) => `<div id="${id}" style="flex:1;display:flex;flex-direction:column;gap:6px">${[...value.split("\n").filter(x => x.trim()), ""].map(x => `<input class="search" aria-label="Линк" placeholder="${ph}" value="${esc(x)}" ${off ? "disabled" : ""}>`).join("")}</div>`;
+function linkWire(id, changed) {
+  const box = $("#" + id); if (!box) return;
+  box.oninput = () => {
+    const last = box.lastElementChild;
+    if (last.value.trim()) { const next = last.cloneNode(); next.value = ""; box.append(next); }
+    changed([...box.children].map(i => i.value).join("\n"));
+  };
+}
+// ── YouTube плејлиста или линкови од BigBlueButton → предавања (вградени, без симнување) ──
 let yt = {open: false, url: "", busy: "", data: null, sel: new Set(), inc: "", exc: ""};
 const ytState = () => [yt.open, yt.busy, yt.data ? yt.data.entries.length : 0, yt.sel.size, yt.inc, yt.exc];
-function ytButton() { return yt.open ? "" : `<button class="btn" data-ytopen="1">＋ Од YouTube</button>`; }
+function ytButton() { return yt.open ? "" : `<button class="btn" data-ytopen="1">＋ Од линк</button>`; }
 function ytShown() {
   if (!yt.data) return [];
   const inc = yt.inc.split(",").map(x => x.trim().toLowerCase()).filter(Boolean), exc = yt.exc.split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -1262,9 +1480,9 @@ function ytShown() {
 function ytPanel() {
   if (!yt.open) return "";
   const shown = ytShown(), chosen = shown.filter(e => yt.sel.has(e.id));
-  return `<div class="card" style="margin-bottom:16px;border-color:var(--accent)"><div class="row"><h2 style="margin:0;flex:1">Предавања од YouTube</h2><button class="btn ghost" data-ytclose="1">✕</button></div>
-    <p class="faint" style="font-size:12.5px;margin:4px 0 10px">Залепи линк од плејлиста или видео. Видеата се гледаат вградени од YouTube; за транскрипт се симнува само звукот.</p>
-    <div class="row" style="gap:8px"><input class="search" id="yturl" placeholder="https://www.youtube.com/playlist?list=…" value="${esc(yt.url)}" style="flex:1">
+  return `<div class="card" style="margin-bottom:16px;border-color:var(--accent)"><div class="row"><h2 style="margin:0;flex:1">Предавања од линк</h2><button class="btn ghost" data-ytclose="1">✕</button></div>
+    <p class="faint" style="font-size:12.5px;margin:4px 0 10px">Залепи линк од YouTube (плејлиста или видео) или од снимка на BigBlueButton. За секој следен линк се појавува ново поле. Видеата се гледаат вградени, без симнување; за транскрипт се симнува само звукот.</p>
+    <div class="row" style="gap:8px;align-items:flex-start">${linkFields("yturl", yt.url, "линк од YouTube или BigBlueButton")}
       <button class="btn primary" data-ytlist="1" ${yt.busy ? "disabled" : ""}>${yt.busy ? `<span class="spin"></span> ${esc(yt.busy)}` : "Прегледај"}</button></div>
     ${yt.data ? `<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><b style="flex:1;min-width:200px">${esc(yt.data.title || "Плејлиста")} · ${yt.data.entries.length} видеа</b>
         <input class="search" id="ytinc" placeholder="наслов содржи… (на пр. Македонски јазик)" value="${esc(yt.inc)}" style="width:260px">
@@ -1275,17 +1493,18 @@ function ytPanel() {
         <button class="btn primary" data-ytimport="1" ${chosen.length && !yt.busy ? "" : "disabled"}>Додај ${chosen.length} ${chosen.length === 1 ? "предавање" : "предавања"} →</button></div>` : ""}</div>`;
 }
 function ytWire() {
-  const u = $("#yturl"); if (u) { u.oninput = () => { yt.url = u.value; }; u.onkeydown = e => { if (e.key === "Enter") ytList(); }; }
+  linkWire("yturl", x => { yt.url = x; });
+  const u = $("#yturl"); if (u) u.onkeydown = e => { if (e.key === "Enter") ytList(); };
   for (const k of ["inc", "exc"]) { const i = $("#yt" + k); if (i) i.oninput = () => { yt[k] = i.value; const pos = i.selectionStart; render(true); const j = $("#yt" + k); if (j) { j.focus(); j.setSelectionRange(pos, pos); } }; }
 }
 async function ytList() {
-  if (!yt.url.trim()) return toast("Залепи линк од YouTube.");
+  if (!yt.url.trim()) return toast("Залепи линк од YouTube или BigBlueButton.");
   yt.busy = "Го читам списокот…"; yt.data = null; render(true);
   try {
     const r = await fetch("/api/youtube/list", {method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({url: yt.url})});
     const j = await r.json(); if (!r.ok) throw new Error(j.detail || "не успеа");
     yt.data = j; yt.sel = new Set(j.entries.map(e => e.id));
-  } catch (err) { toast("⚠ " + (err.message || err)); }
+  } catch (err) { toast("⚠ " + errText(err)); }
   yt.busy = ""; render(true);
 }
 async function ytImport() {
@@ -1297,13 +1516,13 @@ async function ytImport() {
     toast(`Додадени ${j.added} предавања.${j.added < chosen.length ? ` (${chosen.length - j.added} веќе ги имаше)` : ""} Транскрипт: „🎙 Транскрибирај“.`);
     yt = {open: false, url: "", busy: "", data: null, sel: new Set(), inc: "", exc: ""};
     await poll(); lectSel = null; render(true);
-  } catch (err) { yt.busy = ""; toast("⚠ " + (err.message || err)); render(true); }
+  } catch (err) { yt.busy = ""; toast("⚠ " + errText(err)); render(true); }
 }
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-ytopen],[data-ytclose],[data-ytlist],[data-ytimport],[data-ytall],[data-ytnone]");
   if (!el) return;
   const d = el.dataset;
-  if (d.ytopen) { yt.open = true; render(true); return setTimeout(() => $("#yturl") && $("#yturl").focus(), 50); }
+  if (d.ytopen) { yt.open = true; render(true); return setTimeout(() => $("#yturl input") && $("#yturl input").focus(), 50); }
   if (d.ytclose) { yt = {open: false, url: "", busy: "", data: null, sel: new Set(), inc: "", exc: ""}; return render(true); }
   if (d.ytlist) return ytList();
   if (d.ytimport) return ytImport();
@@ -1319,7 +1538,7 @@ function asrDecorate() {
   if (bar) {
     const pct = a && a.total ? Math.round(100 * a.done / a.total) : 0;
     const html = cur ? `<div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;border-color:var(--accent)"><span class="spin"></span>
-        <div style="flex:1"><b>🎙 Се транскрибира предавање ${esc(cur)}</b> <span class="faint">— ${a.phase === "download" ? "го симнувам звукот од YouTube…" : a.loading ? "се вчитува моделот…" : `${pct}%${a.eta != null ? ` · уште ~${Math.max(1, Math.round(a.eta / 60))} мин` : ""} · ${a.lines} реченици`}${a.queue.length ? ` · во ред: ${a.queue.join(", ")}` : ""}</span>
+        <div style="flex:1"><b>🎙 Се транскрибира предавање ${esc(cur)}</b> <span class="faint">— ${a.phase === "download" ? "го симнувам звукот…" : a.loading ? "се вчитува моделот…" : `${pct}%${a.eta != null ? ` · уште ~${Math.max(1, Math.round(a.eta / 60))} мин` : ""} · ${a.lines} реченици`}${a.queue.length ? ` · во ред: ${a.queue.join(", ")}` : ""}</span>
         <div class="progressline" style="margin:8px 0 0"><i style="width:${pct}%"></i></div></div>
         <button class="stopbtn" data-asrstop="1">■ Стоп</button></div>`
       : a && a.error ? `<div class="card" style="margin-bottom:14px;color:var(--danger)">⚠ ${esc(a.error)}</div>`
@@ -1405,7 +1624,7 @@ function vSchedule(force) {
   const strip = blocks.map(e => { const a = frac(e.start, e.tz || 0), b = Math.max(a + .002, dayKey(e.end, e.tz || 0) === sel ? frac(e.end, e.tz || 0) : 1); return `<i style="left:${a * 100}%;width:${(b - a) * 100}%;background:var(--${e.kind})"></i>`; }).join("");
   const hhmm = (t, tz) => new Date((t + tz) * 1000).toISOString().slice(11, 16);
   const KN = {study: "учење", practice: "задачи", exam: T("test")};
-  const list = blocks.map(e => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--border)"><span class="chip" style="color:var(--${e.kind})">${KN[e.kind] || e.kind}</span>${e.subject ? `<span class="chip">${esc(e.subject)}</span>` : ""}${e.review ? `<button class="pill" data-examopen="${esc(e.review)}">Ривју →</button>` : ""}<span style="font-family:var(--mono)">${hhmm(e.start, e.tz || 0)}–${hhmm(e.end, e.tz || 0)}</span><span class="faint">${hm(Math.max(0, (e.end - e.start) / 60 | 0))}</span><span class="muted">${esc(e.lesson || "")}</span></div>`).join("") || `<p class="faint">Нема запишано време.</p>`;
+  const list = blocks.map(e => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--border)"><span class="chip" style="color:var(--${e.kind})">${KN[e.kind] || e.kind}</span>${e.subject ? `<span class="chip">${esc(e.subject)}</span>` : ""}${e.review ? `<button class="pill" data-examopen="${esc(e.review)}">Преглед →</button>` : ""}<span style="font-family:var(--mono)">${hhmm(e.start, e.tz || 0)}–${hhmm(e.end, e.tz || 0)}</span><span class="faint">${hm(Math.max(0, (e.end - e.start) / 60 | 0))}</span><span class="muted">${esc(e.lesson || "")}</span></div>`).join("") || `<p class="faint">Нема запишано време.</p>`;
   const all = !!(S.settings && S.settings.calendar_all);
   const html = `<div class="row"><div style="flex:1"><h1>Распоред</h1><p class="sub">Кога си учел, решавал задачи и ${T("tests")}${all ? " — сите предмети" : ` — ${esc(S.rootName || "")}`}.</p></div>
     <div class="seg"><button class="${all ? "" : "on"}" data-calscope="0">Овој предмет</button><button class="${all ? "on" : ""}" data-calscope="1">Сите предмети</button></div></div>
@@ -1455,7 +1674,7 @@ function drawAnalysis(force) {
     || `<p class="faint" style="padding:8px 4px">Уште нема доволно податоци — учи неколку лекции или реши ${T("test")}.</p>`;
   const mist = a.mistakes.map(m => `<div class="callout" style="margin:10px 0"><div class="row"><b style="flex:1;margin:0">${esc(m.title || "Грешка")}</b>${m.points_lost ? `<span class="chip" style="color:var(--danger)">−${+m.points_lost} п.</span>` : ""}</div>
       ${m.topic ? `<span class="chip" style="margin:4px 0 6px">${esc(m.topic)}</span>` : ""}<div class="prose">${md(m.description || "")}</div>${m.advice ? `<div class="prose faint" style="margin-top:6px">${md(m.advice)}</div>` : ""}</div>`).join("")
-    || `<p class="faint">Нема запишани грешки. Реши ${T("test")} и добиј ривју — грешките се собираат тука.</p>`;
+    || `<p class="faint">Нема запишани грешки. Реши ${T("test")} и добиј преглед — грешките се собираат тука.</p>`;
   const slow = !a.consent ? `<p class="faint" style="margin:0 0 10px">Времето по чекор се мери само ако дозволиш (анонимна аналитика).</p><button class="btn" data-profile='${esc(JSON.stringify({key: "consent_analytics", value: true}))}'>Дозволи мерење</button>`
     : a.slow.length ? a.slow.map(s => `<div class="st" ${s.file && s.page ? `data-open='${esc(JSON.stringify({file: s.file, page: s.page}))}'` : ""}><span class="t"><b>${esc(s.title)}</b><br><span class="faint" style="font-size:12px">${esc(s.lesson)}</span></span><span class="pg">${s.min} мин${s.visits > 1 ? ` · ${s.visits}×` : ""}</span></div>`).join("")
     : `<p class="faint">Уште нема измерено време. Се мери додека тече тајмерот „Учам“ и минуваш низ чекорите.</p>`;
@@ -1481,7 +1700,7 @@ function drawAnalysis(force) {
       </div>
       <div style="display:flex;flex-direction:column;gap:20px">
         <div class="card"><div class="row"><h2 style="flex:1;margin:0">План до недела</h2><span class="faint" style="font-size:12px">цел ${hm(a.plan.goal)} неделно</span></div>${plan}
-          <p class="faint" style="font-size:12px;margin:10px 0 0">Целта се менува во <a href="#" data-go="profile">Profile</a>.</p></div>
+          <p class="faint" style="font-size:12px;margin:10px 0 0">Целта се менува во <a href="#" data-go="profile">Профил</a>.</p></div>
         <div class="card"><h2>Резултати на ${T("tests")}</h2>${ex}</div>
         <div class="card"><div class="row" style="margin-bottom:6px"><h2 style="flex:1;margin:0">Последни 14 дена</h2><div class="legend"><span><i style="background:var(--study)"></i>учење</span><span><i style="background:var(--practice)"></i>задачи</span></div></div><div class="weekbars" style="gap:5px">${days}</div></div>
         <div class="card" style="opacity:.75"><h2>Споредба со колегите</h2><p class="faint" style="margin:0">Анонимна споредба со другите што го учат истиот предмет (кои теми им се тешки, колку време им требаат) — наскоро, само со согласност.</p></div>
@@ -1524,7 +1743,7 @@ function litZones() {   // истите четири дела како кај �
 function programCard() {   // закачена најгоре: програмите на предметот (официјална + школска), прва е рамката
   const fac = lvlOf(S.subject) === "faculty", L = S.programs || [];
   if (!L.length) return fac ? "" : `<div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;border:2px dashed var(--accent)"><span style="font-size:26px">📜</span>
-    <div style="flex:1"><b>Додај ја наставната програма од Бирото за развој на образованието</b><div class="faint" style="font-size:12.5px">Таа е рамката: содржината, лекциите, тестовите и „Паѓа“ одат по нејзините содржини и стандарди. Полето „📜 Наставна програма“ горе; школската (дополнителна) може да се додаде исто таму.</div></div></div>`;
+    <div style="flex:1"><b>Додај ја наставната програма од Бирото за развој на образованието</b><div class="faint" style="font-size:12.5px">Таа е рамката: содржината, лекциите, тестовите и „Претходни Прашања“ одат по нејзините содржини и стандарди. Полето „📜 Наставна програма“ горе; школската (дополнителна) може да се додаде исто таму.</div></div></div>`;
   return L.map(m => {
     const off = m.role === "official", P = off ? S.program : S.programSchool, read = m.read && P && P.areas;
     const label = fac ? (off ? "ПРОГРАМА НА ПРЕДМЕТОТ · ИНФОРМАТИВНА" : "ДОПОЛНИТЕЛНА ПРОГРАМА") : off ? "НАСТАВНА ПРОГРАМА · ОФИЦИЈАЛНА · БРО" : "ШКОЛСКА ПРОГРАМА · ДОПОЛНИТЕЛНА";
@@ -1560,7 +1779,7 @@ async function loadLit() {
   try { const r = await fetch("/api/materials", {headers: {"X-Token": TOKEN}, cache: "no-store"}); litData = r.ok ? await r.json() : null; } catch (e) { litData = null; }
   if (view === "lit") vLit(true);
 }
-function litSize(b) { return b == null ? "" : b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
+function litSize(b) { return b == null ? "" : b > 1048576 ? (b / 1048576).toFixed(1) + " МБ" : Math.max(1, Math.round(b / 1024)) + " КБ"; }
 function vLit(force) {
   if (litData && litStamp !== `${S.file}|${(S.toc || []).length}|${!!S.job}`) loadLit();   // содржина направена, друга книга…
   if (!litData || litData.subject !== (S.subject || {}).title) { if (!force) loadLit(); return mount("lit|loading", `<h1>Литература</h1><p class="sub">Се вчитува…</p>`, null, force); }
@@ -1583,7 +1802,7 @@ function vLit(force) {
         <button class="btn ghost" data-litdel="${esc(x.path)}" title="Избриши од предметот" ${S.job ? "disabled" : ""}>🗑</button>
         ${litData.owner && x.kind !== "program" ? `<button class="btn ghost" data-litpub="${esc(x.path)}" data-v1="${x.public ? 0 : 1}" title="${x.public ? "Скриј ја (нема да се споделува)" : "Направи ја јавна (ќе се споделува со предметот)"}">${x.public ? "🔒 Скриј" : "🌐 Јавна"}</button>` : ""}</div></div>`;
   const groups = LIT_GROUPS.map(([k, name, sub]) => {
-    if (k === "test") [name, sub] = [T("testMat"), lvlOf(S.subject) === "faculty" ? "за симулациите „како минатите“" : "за тестовите „како минатите“ и „Паѓа“"];
+    if (k === "test") [name, sub] = [T("testMat"), lvlOf(S.subject) === "faculty" ? "за симулациите „како минатите“" : "за тестовите „како минатите“ и „Претходни Прашања“"];
     const L = items.filter(x => x.kind === k && (!q || (x.title + " " + x.path).toLowerCase().includes(q)));
     return L.length ? `<div class="card" style="margin-bottom:16px"><div class="row" style="margin-bottom:4px"><h2 style="margin:0;flex:1">${name} <span class="faint" style="font-size:13px;font-weight:500">· ${L.length} · ${sub}</span></h2></div>${L.map(row).join("")}</div>` : "";
   }).join("");
@@ -1600,7 +1819,7 @@ function vLit(force) {
         : main ? `<button class="btn" data-go="toc">§ Содржина</button><button class="btn ${main.toc ? "" : "primary"}" data-cmd="toc" ${S.job ? "disabled" : ""}>✨ ${main.toc ? "Направи ја одново" : "Направи содржина"}</button>` : ""}</div>
     ${groups || `<div class="card empty"><div><div class="big">📚</div><p>Нема литература${q ? " за ова барање" : ""}.</p></div></div>`}
     <div class="row" style="gap:10px;margin-top:4px">${recs ? `<button class="pill" data-go="lectures">▶ Снимките се во Предавања: ${recs}</button>` : ""}</div>
-    <p class="faint" style="font-size:12.5px;margin-top:14px">🔒 / 🌐 — кога предметот ќе се објави во Store, се споделува само јавната литература; за скриената лекциите покажуваат само „книга, стр. N“.</p>`;
+    <p class="faint" style="font-size:12.5px;margin-top:14px">🔒 / 🌐 — кога предметот ќе се објави во „Пребарај“, се споделува само јавната литература; за скриената лекциите покажуваат само „книга, стр. N“.</p>`;
   mount("lit|" + tocMode() + JSON.stringify(S.programs || []) + JSON.stringify(litData).length + "|" + JSON.stringify(items.map(x => [x.main, x.public, x.toc])) + litQ + !!S.job + litBusy + JSON.stringify(S.program && [S.program.total, S.program.covered, S.program.mastered, !!S.program.areas]), html, () => {
     const i = $("#litq"); if (i) { i.oninput = () => { litQ = i.value; vLit(true); const j = $("#litq"); if (j) { j.focus(); j.setSelectionRange(j.value.length, j.value.length); } }; }
     for (const z of NS_ZONES) {
@@ -1642,7 +1861,7 @@ document.addEventListener("click", e => {
   if (d.litdel) {
     const x = items0().find(y => y.path === d.litdel) || {title: d.litdel.split("/").pop()};
     const why = [x.inapp ? "Фајлот оди во корпата (data/trash) — не се брише засекогаш." : "Оригиналниот фајл во папката не се допира, само се трга од предметот.",
-      x.main ? "Ова е изворот на содржината: содржината од него се брише." : "", x.kind === "program" ? "Стандардите од програмата исчезнуваат од „Паѓа“ и од содржината." : "",
+      x.main ? "Ова е изворот на содржината: содржината од него се брише." : "", x.kind === "program" ? "Стандардите од програмата исчезнуваат од „Претходни Прашања“ и од содржината." : "",
       x.steps ? `${x.steps} чекори во лекциите покажуваат на него: остануваат, но без линк до страницата.` : ""].filter(Boolean).join("\n");
     if (confirm(`Да го избришам „${x.title}“ од предметот?\n\n${why}`)) send({cmd: "material_delete", path: d.litdel}).then(loadLit);
     return;
@@ -1667,7 +1886,7 @@ document.addEventListener("click", e => {
 
 // ── chat ────────────────────────────────────────────────────────────────────
 function chatHtml(side) {
-  return `<div class="row" style="margin-bottom:10px"><h2 style="margin:0">Разговор</h2><span class="grow"></span><button class="btn ghost" data-cmd="chat_clear" title="Нов разговор">🗑</button></div>
+  return `<div class="row" style="margin-bottom:10px"><h2 style="margin:0">Прашај ВИ</h2><span class="grow"></span><button class="btn ghost" data-cmd="chat_clear" title="Нов разговор">🗑</button></div>
     <div class="quick"><button class="pill" data-ask="page">Резиме на страницата</button>${S.selection ? `<button class="pill" data-ask="sel">Објасни ја селекцијата</button>` : ""}${side ? `<button class="pill" data-ask="step">Објасни го чекорот подетално</button><button class="pill" data-ask="quiz">Испрашај ме</button>` : ""}</div>
     <div class="msgs" id="msgs"></div>
     <div class="compose"><textarea id="q" placeholder="Прашај нешто за материјалот… (Enter праќа, Shift+Enter нов ред)"></textarea>
@@ -1712,10 +1931,10 @@ function vLibrary(force) {
         ${s.due ? `<span class="chip exam">↻ ${s.due} за повторување</span>` : ""}</div>
       <div class="faint" style="font-size:12.5px">${s.active_lesson ? `Сега: <span class="muted">${esc(s.active_lesson)}</span> · ${s.active_done}/${s.active_total}` : "Нема активна лекција."}</div>
       <div class="faint" style="font-size:12px;margin-top:auto">последно учење: ${fdate(s.last)}</div>
-      <div class="row"><button class="btn" data-subject="${esc(s.slug)}" data-then="lessons">Отвори</button><span class="grow"></span>
+      <div class="row"><button class="btn" data-subject="${esc(s.slug)}" data-then="lessons">Отвори</button>${s.lessons ? pubBtn("subjects/" + s.slug, s.published, s.copied) : ""}<span class="grow"></span>
         <button class="btn primary" data-subject="${esc(s.slug)}" data-then="now">${s.active_lesson ? "Продолжи →" : "Учи →"}</button></div></div>`;
   }).join("");
-  mount("library|" + JSON.stringify(L) + JSON.stringify([ns.open, ns.busy, nsAud(), ns.files.map(x => x.kind + x.f.name)]), `<h1>Library</h1><p class="sub">Твоите предмети. Секој има свои лекции, тестови, предавања и повторување.</p>
+  mount("library|" + JSON.stringify(L) + JSON.stringify([ns.open, ns.busy, nsAud(), ns.files.map(x => x.kind + x.f.name)]), `<h1>Теми</h1><p class="sub">Твоите предмети. Секој има свои лекции, тестови, предавања и повторување.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px">${cards}
       ${nsCard()}</div>`, nsWire, force);
 }
@@ -1744,7 +1963,7 @@ function zoneText(z, fac) {     // натписите на зоните спор
   if (z.kind === "program") return fac ? ["Програма на предметот", "силабус со исходи од учење"] : ["Наставна програма", "од Бирото за развој на образованието (БРО) — најважна"];
   return [z.name, z.hint];
 }
-function nsSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
+function nsSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + " МБ" : Math.max(1, Math.round(b / 1024)) + " КБ"; }
 function nsCard() {
   if (!ns.open) return `<div class="card empty" data-nsopen="1" style="border-style:dashed;padding:30px 20px;cursor:pointer"><div><div class="big">＋</div><b>Додај предмет</b><p class="faint" style="margin:6px 0 0;font-size:12.5px">Литература, тестови и снимки од предавањата — Claude прави содржина и лекции од нив.</p></div></div>`;
   const zones = NS_ZONES.map(z => {
@@ -1756,7 +1975,7 @@ function nsCard() {
         <input type="file" data-nsinput="${z.kind}" multiple style="display:none" accept="${z.accept}">
         <div style="font-size:22px">${z.icon}</div><b style="color:var(--text)">${zname}</b><div class="faint" style="font-size:12px;margin-top:2px">${zhint}</div>
         <div class="faint" style="font-size:11.5px;margin-top:6px">повлечи тука или кликни</div></label>
-      ${z.kind === "recording" ? `<input class="search" id="nsyt" placeholder="или линк од YouTube плејлиста" value="${esc(ns.yt || "")}" ${ns.busy ? "disabled" : ""}>` : ""}
+      ${z.kind === "recording" ? `${linkFields("nsyt", ns.yt || "", "или линк од YouTube / BigBlueButton", ns.busy)}` : ""}
       ${L.length ? `<div style="max-height:170px;overflow:auto">${L.map(([x, i]) => `<div class="row" style="padding:4px 2px;border-bottom:1px solid var(--border);gap:6px">
           <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px" title="${esc(x.f.name)}">${esc(x.f.name)}</span><span class="faint" style="font-size:11.5px">${nsSize(x.f.size)}</span>
           ${ns.busy ? "" : `<button class="btn ghost" data-nsdel="${i}" style="padding:1px 7px">✕</button>`}</div>`).join("")}</div>
@@ -1779,8 +1998,7 @@ function nsWire() {
   };
   const a = $("#nsaud");
   if (a) a.onchange = () => { ns.aud = a.value; render(true); };
-  const y = $("#nsyt");
-  if (y) y.oninput = () => { const had = !!(ns.yt || "").trim(); ns.yt = y.value; if (had !== !!ns.yt.trim()) { render(true); const z = $("#nsyt"); if (z) { z.focus(); z.setSelectionRange(z.value.length, z.value.length); } } };
+  linkWire("nsyt", x => { const had = !!(ns.yt || "").trim(); ns.yt = x; if (had !== !!x.trim()) { render(true); const z = $("#nsyt input"); if (z) { z.focus(); z.setSelectionRange(z.value.length, z.value.length); } } });
   for (const z of NS_ZONES) {
     const input = document.querySelector(`[data-nsinput="${z.kind}"]`), drop = document.querySelector(`[data-nszone="${z.kind}"]`);
     if (!input || !drop) continue;
@@ -1820,7 +2038,7 @@ async function nsCreate() {
     if (prog) { await send({cmd: "program"}); if (pdf) queueCmd({cmd: "toc"}); toast(`Предметот „${title}“ е креиран. Прво ја читам програмата${pdf ? ", па содржината од главниот PDF" : ""}…`); }
     else if (pdf) { await send({cmd: "toc"}); toast(`Предметот „${title}“ е креиран. Claude ја прави содржината од главниот PDF…`); }
     else toast(`Предметот „${title}“ е креиран.${failed ? ` ${failed} фајл(ови) не се прикачија.` : ""} Додај PDF литература за да се направи содржина.`);
-  } catch (err) { ns.busy = ""; toast("⚠ " + (err.message || err)); render(true); }
+  } catch (err) { ns.busy = ""; toast("⚠ " + errText(err)); render(true); }
 }
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-nsopen],[data-nsclose],[data-nsdel],[data-nscreate]");
@@ -1832,23 +2050,121 @@ document.addEventListener("click", e => {
   if (d.nscreate) return nsCreate();
 });
 
-const STORE = [
-  ["primary", "Математика · 8 одделение", "е-учебник, наставни листови, тематски тестови и тромесечија"],
-  ["primary", "Македонски јазик · 6 одделение", "учебник, прашања за лектирите, правопис"],
-  ["high", "Физика · II година", "учебник, решени задачи, презентации и полугодишни тестови"],
-  ["high", "Хемија · I година", "учебник, лабораториски вежби, работни листови"],
-  ["faculty", "Веројатност и статистика · ФИНКИ", "скрипта, 23 снимени предавања со транскрипт, колоквиуми од 2020 наваму"],
-  ["faculty", "Математика 1 · ФИНКИ", "предавања, збирка задачи, колоквиуми"],
-];
+let storeList = null, storeAt = 0;      // {libraries, lessons}: објавените; се читаат пак ако се постари од 15 секунди
+async function loadStore() {
+  storeAt = Date.now();
+  try { const r = await fetch("/api/store", {cache: "no-store"}); if (!r.ok) throw 0; storeList = await r.json(); } catch (e) { storeList = storeList || "error"; }
+  if (view === "store") vStore();
+}
+const COVERS = ["study", "exam", "snip", "practice", "k-exercise", "k-proof"];
+const coverOf = title => `--c:var(--${COVERS[[...title].reduce((n, c) => n + c.codePointAt(0), 0) % COVERS.length]})`;      // ист предмет, иста боја
+const nOf = (n, one, many) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : many}`;
+const takeBtn = x => x.mine ? `<span class="chip">✓ твоја</span><button class="btn" data-take="${esc(x.id)}">Отвори</button>` : `<button class="btn ${x.have ? "" : "primary"}" data-take="${esc(x.id)}">${x.have ? "Отвори" : "＋ Земи ја"}</button>`;
+const storeAbout = x => x.about ? `<div class="clamp" title="${esc(x.about)}">${esc(x.about)}</div>` : "";
+const storeTitle = x => `<h3><button data-storeopen="${esc(x.id)}" title="Види што има внатре">${esc(x.title)}</button></h3>`;
+function libCard(s) {
+  const L = s.lessons, show = L.length > 4 ? 3 : 4;
+  return `<article class="card" data-storeopen="${esc(s.id)}" style="${coverOf(s.title)}"><div class="cover"><b aria-hidden="true">${esc([...s.title][0].toUpperCase())}</b><span>${esc(audLabel(s))}</span></div>
+    <div class="in"><div>${storeTitle(s)}<div class="by">од ${esc(s.author)}</div></div>${storeAbout(s)}
+      <div class="row" style="gap:6px"><span class="chip">☰ ${nOf(L.length, "лекција", "лекции")}</span>${s.files ? `<span class="chip">📚 ${nOf(s.files, "фајл", "фајлови")}</span>` : ""}${s.lectures ? `<span class="chip">▶ ${nOf(s.lectures, "предавање", "предавања")}</span>` : ""}</div>
+      <ul>${L.slice(0, show).map(t => `<li title="${esc(t)}">${esc(t)}</li>`).join("")}${L.length > show ? `<li class="faint">и уште ${L.length - show}</li>` : ""}</ul>
+      <div class="foot"><span class="faint" style="font-size:12.5px">${nOf(s.steps, "чекор", "чекори")}</span>${takeBtn(s)}</div></div></article>`;
+}
+function lessonCard(l) {
+  const parts = l.parts.filter(Boolean);
+  return `<article class="card" data-storeopen="${esc(l.id)}" style="${coverOf(l.subject)};border-top:3px solid var(--c)"><div class="in">
+    <div>${storeTitle(l)}<div class="by">${esc(l.subject)} · ${esc(audLabel(l))} · од ${esc(l.author)}</div></div>
+    ${storeAbout(l) || `<div class="clamp muted" title="${esc(parts.join("\n"))}">${esc(parts.join(" · "))}</div>`}
+    <div class="row" style="gap:6px"><span class="chip">☰ ${nOf(l.steps, "чекор", "чекори")}</span>${l.tasks ? `<span class="chip">⌨ ${nOf(l.tasks, "задача", "задачи")} со код</span>` : ""}${l.modules ? `<span class="chip">✦ ${nOf(l.modules, "модул", "модули")}</span>` : ""}</div>
+    <div class="foot">${takeBtn(l)}</div></div></article>`;
+}
+function storeSection(title, sub, L, card, empty) {
+  return `<h2 style="margin-bottom:2px">${title} <span class="faint" style="font-weight:500">${L.length || ""}</span></h2><p class="sub" style="margin-bottom:12px">${sub}</p>
+    ${L.length ? `<div class="store">${L.map(card).join("")}</div>` : `<div class="card faint" style="border-style:dashed;margin-bottom:34px">${empty}</div>`}`;
+}
+// Отворена картичка: што има внатре, пред да се земе
+let storeOpen = "", storeInside = null;
+async function openStore(id) {
+  storeInside = null; storeOpen = id; render(true); $(".main").scrollTop = 0;
+  if (!id) return;
+  try { const d = await storeCall("GET", `/api/store/${id}`); if (storeOpen === id) storeInside = d; }
+  catch (err) { if (storeOpen !== id) return; storeOpen = ""; storeAt = 0; routed = false; toast(errText(err)); }
+  if (view === "store") render(true);
+}
+function storeInsideHtml(x) {
+  const d = storeInside, names = (icon, title, L) => L.length ? `<div class="card" style="margin-bottom:16px"><h2>${icon} ${title}</h2>${L.map(f => `<div style="padding:6px 0;border-top:1px solid var(--border);font-size:13.5px;overflow-wrap:anywhere">${esc(f)}</div>`).join("")}</div>` : "";
+  const steps = l => l.parts.reduce((n, p) => n + p.steps.length, 0);
+  return `<button class="btn ghost" data-storeopen="" style="margin-bottom:12px">← Пребарај</button>
+    <div class="store" style="grid-template-columns:1fr;margin-bottom:16px"><article class="card" style="${coverOf(x.subject || x.title)}"><div class="cover"><b aria-hidden="true">${esc([...x.title][0].toUpperCase())}</b><span>${esc(audLabel(x))}</span></div>
+      <div class="in"><div><h1>${esc(x.title)}</h1><div class="by">${x.subject ? esc(x.subject) + " · " : ""}од ${esc(x.author)}</div></div>${x.about ? `<div style="white-space:pre-line;overflow-wrap:anywhere">${esc(x.about)}</div>` : ""}
+      <div class="foot"><span class="faint">${nOf(x.steps, "чекор", "чекори")}</span>${takeBtn(x)}</div></div></article></div>
+    ${!d ? `<p class="faint">Се вчитува…</p>` : `<div class="card inside" style="margin-bottom:16px"><h2>☰ ${d.lessons.length === 1 ? "Што има во лекцијата" : "Лекции"}</h2>
+      ${d.lessons.map(l => `<details ${d.lessons.length === 1 ? "open" : ""}><summary><span style="flex:1;min-width:0">${esc(l.title)}</span><span class="chip">${nOf(steps(l), "чекор", "чекори")}</span></summary>
+        ${l.parts.map(p => `${p.title ? `<h4>${esc(p.title)}</h4>` : ""}${p.steps.map(s => `<div class="st">${chipK(s.kind)}<span class="t" title="${esc(s.title)}">${esc(s.title)}</span></div>`).join("")}`).join("")}</details>`).join("")}</div>
+      ${names("📚", "Фајлови", d.files)}${names("▶", "Предавања", d.lectures)}`}`;
+}
+async function storeCall(method, path, body) {
+  const r = await fetch(path, {method, headers: {"Content-Type": "application/json"}, body: body && JSON.stringify(body)}), out = r.status === 204 ? null : await r.json();
+  if (!r.ok) throw new Error(out.detail);
+  return out;
+}
+// Прозорецот „Објави во Store“: име, опис, што се споделува; за објавена лекција: уредување и повлекување.
+const pubBox = $("#pub"), pubForm = $("#pub form");
+let pubPath = "";      // lessons/<id> | subjects/<slug>
+async function openPub(path) {
+  const p = await storeCall("GET", `/api/${path}/publish`), lib = !!p.lessons, files = L => `<ul style="margin:4px 0 0;padding-left:20px;max-height:130px;overflow:auto">${L.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  pubPath = path; pubForm.title.value = p.title; pubForm.about.value = p.about; $("#puberr").textContent = "";
+  $("#pubtitle").textContent = p.published ? (lib ? "Објавен предмет" : "Објавена лекција") : lib ? "Објави го предметот во „Пребарај“" : "Објави во „Пребарај“";
+  $("#pubinfo").innerHTML = `<div>Автор: <b>${esc(p.author)}</b></div>
+    ${lib ? `<div style="margin-top:10px">☰ Сите лекции од предметот:${files(p.lessons)}</div>` : ""}
+    ${p.shared.length ? `<div style="margin-top:10px">🌐 Се споделуваат и фајловите:${files(p.shared)}</div>` : ""}
+    ${p.hidden.length ? `<div style="margin-top:10px">🔒 ${lib ? "Не се споделуваат, лекциите само ги цитираат" : "Само се цитираат, без фајлот"}:${files(p.hidden)}</div>` : ""}
+    ${lib ? `<div class="faint" style="margin-top:10px">Додека е објавен, во „Пребарај“ одат и лекциите и јавните фајлови што ќе ги додадеш подоцна.</div>` : ""}
+    ${p.shared.length ? `<div class="faint" style="margin-top:10px">Објави само што смееш да споделиш. Фајл се крие во Литература, со 🔒.</div>` : ""}`;
+  $("#pubask").textContent = p.published ? "" : `Сигурно сакаш да ${lib ? "го" : "ја"} објавиш? Сите корисници ќе можат да ${lib ? "го видат и да го" : "ја видат и да ја"} земат.`;
+  $("#pubgo").textContent = p.published ? "Зачувај" : "Да, објави";
+  $("#pubdel").hidden = !p.published;
+  pubBox.showModal(); pubForm.title.select();
+}
+async function pubSend(method, body, done) {
+  const L = pubForm.querySelectorAll("button"); L.forEach(b => b.disabled = true); $("#puberr").textContent = "";
+  try { await storeCall(method, `/api/${pubPath}/publish`, body); pubBox.close(); toast(done); storeAt = 0; poll(); }
+  catch (err) { $("#puberr").textContent = errText(err); }
+  L.forEach(b => b.disabled = false);
+}
+pubForm.onsubmit = e => { e.preventDefault(); pubSend("PUT", {title: pubForm.title.value, about: pubForm.about.value}, $("#pubdel").hidden ? "Објавено во „Пребарај“." : "Зачувано."); };
+$("#pubdel").onclick = () => pubSend("DELETE", null, "Повлечено од „Пребарај“. Кој веќе го зел, го задржува.");
+$("#pubx").onclick = $("#pubno").onclick = () => pubBox.close();
+document.addEventListener("click", async e => {
+  const el = e.target.closest("[data-pub],[data-take],[data-storeopen]"); if (!el || el.disabled) return;
+  if ("storeopen" in el.dataset) return openStore(el.dataset.storeopen);
+  el.disabled = true;
+  try {
+    if (el.dataset.pub) await openPub(el.dataset.pub);
+    else {
+      const isNew = el.classList.contains("primary");
+      await storeCall("POST", `/api/store/${el.dataset.take}/take`);
+      view = "lessons"; storeOpen = ""; localStorage.setItem("study.view", view); render(true);
+      if (isNew) toast("Готово: во твоите „Теми“ е.");
+      storeAt = 0; poll();
+    }
+  } catch (err) { toast(errText(err)); }
+  el.disabled = false;
+});
+// Квизот во модулот јавува секој одговор: {question, right}. Се брои на чекорот што е отворен.
+window.addEventListener("message", e => {
+  const f = $(".module iframe"), m = e.data;
+  if (f && e.source === f.contentWindow && m && typeof m.question === "string" && typeof m.right === "boolean") send({cmd: "answer", index: S.cursor ?? 0, question: m.question, right: m.right});
+});
 function vStore(force) {
-  const lvl = (S.user && S.user.level) || "faculty";
-  const items = STORE.slice().sort((a, b) => (b[0] === lvl) - (a[0] === lvl));
-  mount("store|" + lvl, `<h1>Store</h1><p class="sub">Готови предмети со проверени материјали: учебници, снимки од часови, презентации, тестови, работни листови и збирки од професори и наставници.</p>
-    <div class="callout" style="max-width:980px"><b>Извори и авторски права</b><div class="prose">Јавните материјали се отвораат директно. Оние што не се јавни остануваат скриени: лекцијата ги цитира како „книга, стр. N“, па кој ја има книгата може да ја користи. Кај изворите што не се јавни има напомена.</div></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:16px">${items.map(([l, t, d]) => `<div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <div class="row"><span class="chip" style="${l === lvl ? "color:var(--accent2);background:var(--accent-soft)" : ""}">${LEVELS[l][0]}</span></div>
-      <h3 style="margin:0;font-size:16px">${esc(t)}</h3><div class="faint" style="font-size:13px">${esc(d)}</div>
-      <div class="row" style="margin-top:auto"><span class="grow"></span><button class="btn" disabled>Наскоро</button></div></div>`).join("")}</div>`, null, force);
+  if (Date.now() - storeAt > 15000) loadStore();
+  const open = storeOpen && storeList && storeList !== "error" && [...storeList.libraries, ...storeList.lessons].find(x => x.id === storeOpen);
+  if (open) return mount("storeopen|" + JSON.stringify([open, storeInside]), storeInsideHtml(open), null, force);
+  const head = `<h1>Пребарај</h1><p class="sub">Земи што објавиле другите и учи го во своите „Теми“, со свој напредок.</p>`;
+  mount("store|" + JSON.stringify(storeList), head + (!storeList ? `<p class="faint">Се вчитува…</p>` : storeList === "error" ? `<p class="faint">Не можам да го вчитам објавеното.</p>`
+    : storeSection("Предмети", "Цели предмети: сите лекции, содржината и јавните материјали.", storeList.libraries, libCard, "Уште никој нема објавено предмет. Твој објавуваш од Теми → ⊞ Објави.")
+    + storeSection("Лекции", "Поединечни лекции, со материјалите на кои се повикуваат.", storeList.lessons, lessonCard, "Уште никој нема објавено лекција. Твоја објавуваш од Лекции → ⊞ Објави.")
+    + `<p class="faint" style="font-size:12.5px">🔒 Материјалите што не се јавни не се споделуваат: лекциите ги цитираат како „книга, стр. N“.</p>`), null, force);
 }
 
 const GOALS = [0, 180, 300, 480, 600, 900];
@@ -1859,14 +2175,14 @@ function vProfile(force) {
     <span class="box ${on ? "on" : ""}" ${round ? 'style="border-radius:50%"' : ""}></span><div style="flex:1"><b>${title}</b><div class="faint" style="font-size:12.5px">${hint}</div></div>${extra || ""}</div>`;
   const pick = (key, val, title, hint, extra) => row(`data-profile='${esc(JSON.stringify({key, value: val}))}'`, u[key] === val, true, title, hint, extra);
   const check = (key, title, hint) => row(`data-profile='${esc(JSON.stringify({key, value: !u[key]}))}'`, !!u[key], false, title, hint, "");
-  mount("profile|" + uiLang() + JSON.stringify(a11y()) + JSON.stringify(u) + tot + S.vezilka + JSON.stringify(slotsOf()) + (window.Notification ? Notification.permission : "") + JSON.stringify(S.subjects || []).length, `<h1>Profile</h1><p class="sub">Важи за сите предмети.</p>
+  mount("profile|" + uiLang() + JSON.stringify(a11y()) + JSON.stringify(u) + tot + S.vezilka + JSON.stringify(slotsOf()) + (window.Notification ? Notification.permission : "") + JSON.stringify(S.subjects || []).length, `<h1>Профил</h1><p class="sub">Важи за сите предмети.</p>
     <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:1180px">
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="card"><h2>Ниво на образование</h2><p class="faint" style="margin:0 0 6px;font-size:12.5px">Ова е нивото за нови предмети; секој предмет има свое ниво и одделение (Лекции → За кого). Според нивото, делот за тестови нуди парцијални и завршен испит, или тромесечија, полугодија и годишен тест.</p>
         ${Object.entries(LEVELS).map(([k, [t, h]]) => pick("level", k, t, h)).join("")}</div>
       <div class="card"><h2>Модел</h2>
-        ${pick("provider", "vezilka", "VEZILKA", "Македонски модели на VEZILKA: текст, говор, OCR. Бесплатно.", `<span class="chip" style="color:${S.vezilka ? "var(--practice)" : "var(--faint)"}">${S.vezilka ? "поврзано" : "клучот не е поставен"}</span>`)}
-        ${pick("provider", "claude", "Claude", "Најдобри лекции, тестови и ривјуа. Во демото: Claude Code на овој компјутер.", "")}
+        ${pick("provider", "vezilka", "VEZILKA", "Македонски модели на VEZILKA: текст, говор, препознавање текст од слики. Бесплатно.", `<span class="chip" style="color:${S.vezilka ? "var(--practice)" : "var(--faint)"}">${S.vezilka ? "поврзано" : "клучот не е поставен"}</span>`)}
+        ${pick("provider", "claude", "Claude", "Најдобри лекции, тестови и прегледи. Во демото: Claude Code на овој компјутер.", "")}
         <div class="row" style="margin-top:12px"><span class="faint" style="font-size:12.5px">Моделите на Claude за секоја задача се во</span><button class="pill" data-go="settings">⚙ Поставки</button></div></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:16px">
@@ -2483,7 +2799,7 @@ document.addEventListener("click", e => {
     }
     if (d.expast) { const f = ($("#expast") || {}).value; if (f) send({cmd: "exam_past", file: f}); return; }
     if (d.exbegin) return send({cmd: "exam_begin", id: d.exbegin});
-    if (d.exsubmit) { if (confirm(`Да го предадам ${T("testDef")}? Тајмерот застанува и Claude почнува со ривју.`)) { stopSpeech(); oralFlush().then(() => send({cmd: "exam_submit", id: d.exsubmit})); } return; }
+    if (d.exsubmit) { if (confirm(`Да го предадам ${T("testDef")}? Тајмерот застанува и Claude почнува со преглед.`)) { stopSpeech(); oralFlush().then(() => send({cmd: "exam_submit", id: d.exsubmit})); } return; }
     if (d.exreview) return send({cmd: "exam_review", id: d.exreview});
     if (d.exprint) { window.open(`/p/${encodeURIComponent(d.exprint)}?t=${TOKEN}&what=${d.what}&auto=1`, "_blank"); return; }
     if (d.expdf) return examPdf(d.expdf, d.what);
@@ -2493,7 +2809,7 @@ document.addEventListener("click", e => {
       return drawExam(d.exkey, false);
     }
     if (d.exmakekey) return send({cmd: "exam_key", id: d.exmakekey});
-    if (d.exdel) { if (confirm(`Да го избришам ${T("testDef")} (со решенијата и ривјуто)?`)) { examSel = null; send({cmd: "exam_delete", id: d.exdel}); } return; }
+    if (d.exdel) { if (confirm(`Да го избришам ${T("testDef")} (со решенијата и прегледот)?`)) { examSel = null; send({cmd: "exam_delete", id: d.exdel}); } return; }
     if (d.examopen) { examSel = d.examopen; view = "colloq"; localStorage.setItem("study.view", view); return render(true); }
     if (d.reopen) return send({cmd: "archive_reopen", id: d.reopen});
     if (d.archdel) { if (confirm("Да ја избришам оваа лекција од дискот? Не може да се врати.")) send({cmd: "archive_delete", id: d.archdel}); return; }
@@ -2503,7 +2819,8 @@ document.addEventListener("click", e => {
   const sk = e.target.closest("[data-seek]");
   if (sk && !e.target.closest("[data-goto]")) {
     const vid = $("#lv");
-    if (vid && vid.tagName === "IFRAME") { ytCmd(vid, "seekTo", [+sk.dataset.seek, true]); ytCmd(vid, "playVideo"); }
+    if (vid && BBB.test(ytId(lectOf(lectSel)))) vid.src = bbbEmbed(ytId(lectOf(lectSel)), +sk.dataset.seek);   // нема команди однадвор: се отвора од тоа време
+    else if (vid && vid.tagName === "IFRAME") { ytCmd(vid, "seekTo", [+sk.dataset.seek, true]); ytCmd(vid, "playVideo"); }
     else if (vid) { vid.currentTime = +sk.dataset.seek; vid.play().catch(() => {}); }
     return;
   }
@@ -2511,6 +2828,7 @@ document.addEventListener("click", e => {
   if (lc) { const d = JSON.parse(lc.dataset.lecture); lectSel = d.id; lectAt = d.at != null ? {start: d.at} : null; view = "lectures"; localStorage.setItem("study.view", view); return render(true); }
   const el = e.target.closest("[data-cmd],[data-goto],[data-tick],[data-open],[data-page],[data-scope],[data-ask],[data-day],[data-month],[data-go]");
   if (!el) return;
+  if (el.tagName === "A") e.preventDefault();      // href="#" инаку додава празен запис во историјата
   const d = el.dataset;
   if (d.tick !== undefined) { e.stopPropagation(); return send({cmd:"tick", index:+d.tick}); }
   if (d.cmd) return send({cmd:d.cmd});
@@ -2524,7 +2842,7 @@ document.addEventListener("click", e => {
   if (d.go) { view = d.go; localStorage.setItem("study.view", view); return render(true); }
 });
 document.addEventListener("keydown", e => {
-  if (e.target.closest("textarea,input,select") || e.ctrlKey || e.metaKey || e.altKey || !S) return;
+  if (e.target.closest("textarea,input,select,dialog") || e.ctrlKey || e.metaKey || e.altKey || !S) return;
   if (view === "review" && srsKey) {
     if (e.key === " " && !srsReveal) { e.preventDefault(); srsReveal = true; return render(true); }
     if (srsReveal && "123".includes(e.key)) { e.preventDefault(); const k = srsKey; srsReveal = false; srsKey = null; return send({cmd: "rate_card", key: k, grade: +e.key - 1}); }

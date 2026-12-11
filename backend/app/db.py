@@ -16,16 +16,26 @@ ADDED_COLUMNS = [
     ("users", "weekly_goal_min", "INTEGER NOT NULL DEFAULT 0"),
     ("users", "settings", "TEXT"),
     ("users", "activity", "TEXT"),
+    ("users", "username", "TEXT"),                           # најава
+    ("users", "password", "TEXT"),
+    ("users", "email", "TEXT"),
     ("lessons", "complete", "INTEGER NOT NULL DEFAULT 0"),
     ("events", "tz", "INTEGER NOT NULL DEFAULT 3600"),
     ("subjects", "grade", "INTEGER"),                        # одделение / година (основно 1–9, средно 1–4)
     ("subject_state", "register", "INTEGER NOT NULL DEFAULT 0"),   # јазик: −1 поедноставно, 0 за возраста, +1 постручно
     ("subjects", "program", "TEXT"),                         # наставната програма (БРО) / силабус, прочитана: JSON со подрачја и стандарди
     ("steps", "standard", "TEXT"),                           # кои стандарди од програмата ги покрива чекорот: „1.4.2, 1.4.3“
+    ("steps", "code", "TEXT"),                               # задача со код: јазик, почеток, решение и 3 теста (JSON)
     ("materials", "role", "TEXT"),                           # за програма: official (БРО / силабус) | school (школска, дополнителна)
     ("materials", "data", "TEXT"),                           # прочитаната програма (JSON), за секоја програма посебно
     ("subjects", "toc_mode", "TEXT"),                        # содржината: program (по програмата) | lit (по литературата); празно = по нивото
     ("lessons", "lang", "TEXT"),                             # јазикот на кој е направена лекцијата (Профил → 🌐); празно = македонски
+    ("subjects", "from_subject_id", "INTEGER"),              # направен со земање од Store: предметот на авторот
+    ("subjects", "store_id", "TEXT"),                        # иста за објавениот предмет (Library) и сите негови копии од Store
+    ("subjects", "store", "TEXT"),                           # објавен: {title, about, at}
+    ("lessons", "store_id", "TEXT"),                         # иста за лекцијата и сите нејзини копии од Store
+    ("lessons", "store", "TEXT"),                            # објавена: {title, about, at}
+    ("lessons", "author_id", "INTEGER REFERENCES users(id)"),   # копија од Store: кој ја направил
 ]
 
 
@@ -65,7 +75,7 @@ def session(path: Path = None):
 
 JSON_COLUMNS = {
     "background", "exam_summary", "parts", "cursor", "links", "video", "exam", "tasks", "answer_key",
-    "answers", "answer_images", "review", "reviews", "data", "settings", "activity", "program",
+    "answers", "answer_images", "review", "reviews", "data", "settings", "activity", "program", "code", "store",
 }
 
 

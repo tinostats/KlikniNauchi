@@ -60,8 +60,8 @@ def describe_tool(name, inp):
         sub = name[len("mcp__pdfcraft__"):]
         return {"doc_open": f"Отворам {base(arg('path'))}", "text_extract": "Читам текст од PDF",
                 "text_find": f"Барам во PDF: „{arg('query')}“", "page_render": "Гледам страница",
-                "render_preview": "Гледам страница"}.get(sub, f"PdfCraft: {sub}")
-    return name
+                "render_preview": "Гледам страница"}.get(sub, "Работам со PDF")
+    return "Работам"
 
 
 class Job:
@@ -179,11 +179,13 @@ class Jobs:
         Ако задачата е среде барање кон VEZILKA, нејзиниот одговор се фрла (`stopped`)."""
         with self.lock:
             j = self.running.pop(user_id, None)
+            others = bool(self.running)
         if j:
             j.stopped = True
             j.kill()
             self.pause(j)
-        threading.Thread(target=kill_strays, daemon=True).start()   # и сè што останало од претходно
+        if not others:             # kill_strays ги гаси сите процеси, па и задачите на другите корисници
+            threading.Thread(target=kill_strays, daemon=True).start()   # и сè што останало од претходно
         return j
 
     def pause(self, job):
@@ -201,7 +203,7 @@ def run_claude(job, prompt, cwd, model=None, resume=None, write=False, add_dirs=
     """
     exe = claude_bin()
     if not exe:
-        return None, None, "Claude Code не е инсталиран на овој компјутер (claude). Избери VEZILKA во Profile."
+        return None, None, "Claude Code не е инсталиран на овој компјутер (claude). Избери VEZILKA во Профил."
     args = [exe, "-p", prompt, "--output-format", "stream-json", "--verbose"]
     if model:
         args += ["--model", model]
@@ -274,7 +276,10 @@ def run_claude(job, prompt, cwd, model=None, resume=None, write=False, add_dirs=
     err = next((l for l in reversed(err_lines) if l.strip()), "") or (result or "")
     if "auth" in err.lower() or "login" in err.lower() or "sign-in" in err.lower():
         return None, session, "Claude не е најавен. Во терминал: claude auth login"
-    return None, session, f"claude: {err.strip()[:300]}" if err.strip() else "Claude запре."
+    print(f"claude: {err.strip()[:300]}", flush=True)          # англиски; на екранот оди само македонски
+    if "limit" in err.lower():
+        return None, session, "Лимитот на Claude е потрошен. Обиди се подоцна."
+    return None, session, "Claude запре. Деталите се во терминалот на серверот."
 
 
 def vezilka_ready():
@@ -285,7 +290,7 @@ def vezilka_chat(messages, job=None, temperature=0.3, max_tokens=None, timeout=3
     """VEZILKA `/chat/completions` (OpenAI формат). Враќа (текст, грешка)."""
     if not vezilka_ready():
         return None, ("VEZILKA API уште не е поставен. Во `.env` додај `VEZILKA_BASE_URL`, `VEZILKA_API_KEY` и "
-                      "`VEZILKA_MODEL` (ги добиваме на хакатонот), или во Profile избери Claude.")
+                      "`VEZILKA_MODEL` (ги добиваме на хакатонот), или во Профил избери Claude.")
     if job:
         job.note("VEZILKA размислува…")
     payload = {"model": config.VEZILKA_MODEL or "default", "messages": messages, "temperature": temperature}
@@ -298,9 +303,11 @@ def vezilka_chat(messages, job=None, temperature=0.3, max_tokens=None, timeout=3
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        return None, f"VEZILKA одговори со грешка {e.code}: {e.read().decode('utf-8', 'ignore')[:300]}"
+        print(f"VEZILKA {e.code}: {e.read().decode('utf-8', 'ignore')[:300]}", flush=True)
+        return None, f"VEZILKA одговори со грешка {e.code}."
     except (urllib.error.URLError, TimeoutError) as e:
-        return None, f"Не можам да стигнам до VEZILKA: {getattr(e, 'reason', e)}"
+        print(f"VEZILKA: {getattr(e, 'reason', e)}", flush=True)
+        return None, "Не можам да стигнам до VEZILKA. Провери го интернетот."
     if job and job.stopped:
         return None, "Запрено."
     text = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()

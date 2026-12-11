@@ -25,6 +25,7 @@ def get_user(conn, user_id):
     u = row(conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone())
     if not u:
         raise NotFound("корисник")
+    u.pop("password", None)
     return u
 
 
@@ -39,6 +40,20 @@ def update_user(conn, user_id, fields):
 
 # ─────────────────────────────────────────────────────────────── предмети
 
+OWNED = {       # параметар од патеката → дали е од предмет на корисникот
+    "slug": "SELECT 1 FROM subjects WHERE slug = ? AND owner_id = ?",
+    **{f"{t}_id": f"SELECT 1 FROM {t}s x JOIN subjects s ON s.id = x.subject_id WHERE x.id = ? AND s.owner_id = ?"
+       for t in ("lesson", "material", "test")},
+}
+
+
+def check_owner(conn, user_id, params):
+    """Туѓ предмет (или нешто од него) изгледа како да го нема: NotFound."""
+    for key, value in params.items():
+        if key in OWNED and not conn.execute(OWNED[key], (value, user_id)).fetchone():
+            raise NotFound(value)
+
+
 def _subject_row(conn, slug):
     s = row(conn.execute("SELECT * FROM subjects WHERE slug = ?", (slug,)).fetchone())
     if not s:
@@ -48,7 +63,7 @@ def _subject_row(conn, slug):
 
 def list_subjects(conn, user_id):
     out = []
-    for s in rows(conn.execute("SELECT id, slug, title, level, source FROM subjects ORDER BY id")):
+    for s in rows(conn.execute("SELECT id, slug, title, level, source FROM subjects WHERE owner_id = ? ORDER BY id", (user_id,))):
         sid = s["id"]
         s["counts"] = {
             "lessons": conn.execute("SELECT COUNT(*) FROM lessons WHERE subject_id = ?", (sid,)).fetchone()[0],
@@ -316,6 +331,7 @@ def add_event(conn, user_id, ev):
     kind = ev.get("kind")
     if not kind:
         raise ValueError("kind е задолжително")
+    check_owner(conn, user_id, {k: v for k, v in (("slug", ev.get("subject")), ("lesson_id", ev.get("lesson_id"))) if v})
     subject_id = None
     if ev.get("subject"):
         subject_id = _subject_row(conn, ev["subject"])["id"]

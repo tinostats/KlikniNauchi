@@ -12,7 +12,7 @@ import shutil
 import time
 from pathlib import Path
 
-from . import config
+from . import coding, config
 from .db import row, rows
 
 BOX_DAYS = [1, 3, 7, 14, 30, 60]          # store.rs: интервали на повторување по ниво
@@ -138,9 +138,9 @@ def set_audience(conn, user_id, subj, cmd):
 def current_subject(conn, u):
     s = None
     if u.get("current_subject_id"):
-        s = row(conn.execute("SELECT * FROM subjects WHERE id = ?", (u["current_subject_id"],)).fetchone())
+        s = row(conn.execute("SELECT * FROM subjects WHERE id = ? AND owner_id = ?", (u["current_subject_id"], u["id"])).fetchone())
     if not s:
-        s = row(conn.execute("SELECT * FROM subjects ORDER BY id LIMIT 1").fetchone())
+        s = row(conn.execute("SELECT * FROM subjects WHERE owner_id = ? ORDER BY id LIMIT 1", (u["id"],)).fetchone())
         if s:
             conn.execute("UPDATE users SET current_subject_id = ? WHERE id = ?", (s["id"], u["id"]))
     return s
@@ -157,7 +157,7 @@ def load_script(conn, lesson):
     parts = lesson.get("parts") or []
     out = [{"title": p.get("title", ""), "background": p.get("background") or [], "steps": []} for p in parts]
     for st in rows(conn.execute(
-            "SELECT idx, part, title, kind, file, page, note, explain, links, module, video, exam, standard FROM steps"
+            "SELECT idx, part, title, kind, file, page, note, explain, links, module, code, video, exam, standard FROM steps"
             " WHERE lesson_id = ? ORDER BY idx", (lesson["id"],))):
         part = st.pop("part")
         st.pop("idx")
@@ -244,11 +244,16 @@ def snapshot(conn, user_id, job=None):
     u = user(conn, user_id)
     subj = current_subject(conn, u)
     if not subj:
-        return {"v": 1, "web": True, "now": now(), "tz": local_tz(), "subjects": [], "user": public_user(u)}
+        return {"v": 1, "web": True, "now": now(), "tz": local_tz(), "subjects": [], "user": public_user(u),
+                "settings": u["settings"], "vezilka": bool(config.VEZILKA_BASE_URL and config.VEZILKA_API_KEY)}
     sid = subj["id"]
     settings = u["settings"]
     lesson = active_lesson(conn, sid)
     script = load_script(conn, lesson) if lesson else None
+    rates = answer_rates(conn, lesson) if lesson else {}
+    for i, st in enumerate(st for l in (script or {}).get("lessons", []) for st in l["steps"]):
+        if st["code"]:
+            st["code"] = dict(coding.public(st["code"]), rate=rates.get((i, "")))
     cursor = flat_index(script, lesson.get("cursor")) if script else None
     done = sorted(r[0] for r in conn.execute(
         "SELECT step_idx FROM progress WHERE user_id = ? AND lesson_id = ?", (user_id, lesson["id"]))) if lesson else []
@@ -291,6 +296,7 @@ def snapshot(conn, user_id, job=None):
         "active": bool(u.get("study_active")),
         "cursor": cursor,
         "script": script,
+        "lesson": dict(store_info(conn, lesson), id=lesson["id"]) if lesson else None,
         "done": done,
         "toc": [[r[0], r[1], r[2]] for r in conn.execute(
             "SELECT title, level, page FROM topics WHERE subject_id = ? AND file = ? AND page IS NOT NULL ORDER BY ord",
@@ -342,17 +348,24 @@ def log_entry(r):
 
 
 def public_user(u):
-    return {k: u.get(k) for k in ("name", "level", "provider", "consent_analytics", "terms_accepted", "weekly_goal_min")}
+    return {k: u.get(k) for k in ("id", "name", "level", "provider", "consent_analytics", "terms_accepted", "weekly_goal_min")}
+
+
+def store_info(conn, lesson):
+    """Дали своја лекција е објавена во Store; за земена од друг: името на авторот."""
+    a = conn.execute("SELECT name FROM users WHERE id = ?", (lesson["author_id"],)).fetchone()
+    return {"published": bool(lesson["store"]), "author": a[0] if a else None}
 
 
 def history(conn, user_id, sid):
     out = []
     for l in rows(conn.execute(
-            "SELECT id, title, parts, total_steps, complete, finished_at FROM lessons WHERE subject_id = ? AND status = 'archived'"
+            "SELECT id, title, parts, total_steps, complete, finished_at, store, author_id FROM lessons WHERE subject_id = ? AND status = 'archived'"
             " ORDER BY COALESCE(finished_at, 0), id", (sid,))):
         done = conn.execute("SELECT COUNT(*) FROM progress WHERE user_id = ? AND lesson_id = ?", (user_id, l["id"])).fetchone()[0]
         out.append({"finished": l["finished_at"] or 0, "title": l["title"], "lessons": [p.get("title", "") for p in l["parts"] or []],
-                    "archive": str(l["id"]), "complete": bool(l["complete"]), "done": done, "total": l["total_steps"]})
+                    "archive": str(l["id"]), "complete": bool(l["complete"]), "done": done, "total": l["total_steps"],
+                    **store_info(conn, l)})
     return out
 
 
@@ -375,12 +388,14 @@ def srs_cards(conn, user_id, sid):
 def subjects_summary(conn, user_id, current_id):
     t = now()
     out = []
-    for s in rows(conn.execute("SELECT id, slug, title, level, grade, source FROM subjects ORDER BY id")):
+    for s in rows(conn.execute("SELECT id, slug, title, level, grade, source, store, from_subject_id FROM subjects WHERE owner_id = ? ORDER BY id", (user_id,))):
         sid = s.pop("id")
         al = conn.execute("SELECT id, title, total_steps FROM lessons WHERE subject_id = ? AND status = 'active'"
                           " ORDER BY created_at DESC LIMIT 1", (sid,)).fetchone()
         s.update({
             "current": sid == current_id,
+            "published": bool(s.pop("store")),
+            "copied": bool(s.pop("from_subject_id")),      # земен од Store: не се објавува
             "lessons": conn.execute("SELECT COUNT(*) FROM lessons WHERE subject_id = ?", (sid,)).fetchone()[0],
             "steps": conn.execute("SELECT COALESCE(SUM(total_steps), 0) FROM lessons WHERE subject_id = ?", (sid,)).fetchone()[0],
             "done": conn.execute("SELECT COUNT(*) FROM progress p JOIN lessons l ON l.id = p.lesson_id"
@@ -1006,10 +1021,35 @@ def transcript(conn, user_id, num):
     return {"lecture": num, "segments": segs}
 
 
+# Процентот оди на елементот чиј текст е прашањето; како ::after, за модулот да не го гледа во својот текст. Квизот се прецртува, па се следи.
+# shortcut: прашање што на екранот не е ист текст (KaTeX, над 300 знаци) останува без процент; ако затреба, модулот сам да го означи
+RATES_JS = """
+<style>[data-kn-rate]::after{content:attr(data-kn-rate);display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid;border-radius:99px;font:600 11.5px/1.5 system-ui,sans-serif;opacity:.7;white-space:nowrap}</style>
+<script>(() => {
+  const norm = s => s.replace(/\\s+/g, " ").trim(), rates = new Map();
+  for (const [q, rate] of Object.entries(RATES))
+    for (const t of [q, new DOMParser().parseFromString(q, "text/html").body.textContent]) if (norm(t)) rates.set(norm(t), rate);
+  const find = s => rates.get(norm(s)) || rates.get(norm(s).replace(/^(прашање )?\\d+ ?[.):] ?/i, ""));
+  const own = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join("");
+  const mark = () => document.body.querySelectorAll("*").forEach(el => {
+    const rate = find(own(el)) || (![...el.children].some(c => find(c.textContent)) && find(el.textContent));
+    if (rate) el.dataset.knRate = rate; else delete el.dataset.knRate;
+  });
+  let wait = 0;
+  new MutationObserver(() => { wait = wait || setTimeout(() => { wait = 0; mark(); }, 50); }).observe(document.body, {childList: true, subtree: true, characterData: true});
+  mark();
+})();</script>"""
+
+
 def module_html(conn, user_id, name):
     subj = current_subject(conn, user(conn, user_id))
     r = conn.execute("SELECT html FROM modules WHERE subject_id = ? AND name = ?", (subj["id"], name)).fetchone() if subj else None
-    return r[0] if r else None
+    if not r:
+        return None
+    lesson = active_lesson(conn, subj["id"])
+    steps = {x[0] for x in conn.execute("SELECT idx FROM steps WHERE lesson_id = ? AND module = ?", (lesson["id"], name))} if lesson else set()
+    rates = {q: rate for (i, q), rate in answer_rates(conn, lesson).items() if q and i in steps} if steps else {}
+    return r[0] + RATES_JS.replace("RATES", json.dumps(rates).replace("<", "\\u003c")) if rates else r[0]     # прашањата ги праќа прелистувачот: без </script>
 
 
 # ─────────────────────────────────────────────────────────────── команди
@@ -1135,6 +1175,30 @@ def rate_card(ctx, key, grade):
         ctx.conn.execute("UPDATE srs_items SET box = ?, due = ?, reviews = ? WHERE id = ?", (level, due, dumps(reviews), old["id"]))
 
 
+def answers_lesson(conn, lesson):
+    """id на лекцијата каде се бројат одговорите: за копија од Store, онаа на авторот."""
+    origin = conn.execute("SELECT id FROM lessons WHERE store_id = ? AND author_id IS NULL", (lesson["store_id"],)).fetchone()
+    return origin[0] if origin else lesson["id"]
+
+
+def answer_rates(conn, lesson):
+    """{(чекор, прашање): „62% точни (од 13)“} за јавна лекција: објавена, од објавен предмет или земена од Store; за приватна {}."""
+    if not (lesson["store"] or lesson["author_id"]
+            or conn.execute("SELECT 1 FROM subjects WHERE id = ? AND store IS NOT NULL", (lesson["subject_id"],)).fetchone()):
+        return {}
+    return {(i, q): f"{round(100 * n / (n + wrong))}% точни (од {n + wrong})" for i, q, n, wrong in conn.execute(
+        "SELECT step_idx, question, n_right, n_wrong FROM answers WHERE lesson_id = ?", (answers_lesson(conn, lesson),))}
+
+
+def count_answer(conn, lesson, index, question, right):
+    """Уште еден точен или погрешен одговор на прашањето; одговорите во копиите од Store се бројат кај авторот."""
+    lid, question, col = answers_lesson(conn, lesson), question.strip()[:300], "n_right" if right else "n_wrong"
+    if conn.execute("SELECT COUNT(*) FROM answers WHERE lesson_id = ? AND step_idx = ? AND question != ?", (lid, index, question)).fetchone()[0] >= 100:
+        return                                            # прашањето доаѓа од прелистувачот: да не може да се полни без крај
+    conn.execute(f"INSERT INTO answers (lesson_id, step_idx, question, {col}) VALUES (?, ?, ?, 1)"
+                 f" ON CONFLICT(lesson_id, step_idx, question) DO UPDATE SET {col} = {col} + 1", (lid, index, question))
+
+
 PROFILE_KEYS = {"provider": ("vezilka", "claude"), "level": ("faculty", "high", "primary")}
 MODEL_RE = re.compile(r"^[A-Za-z0-9._-]{1,63}$")
 
@@ -1185,7 +1249,7 @@ def command(conn, user_id, cmd, jobs=None):
         return int(v) if isinstance(v, (int, float)) or (isinstance(v, str) and v.isdigit()) else None
 
     if name == "subject":                                 # ново: Library → друг предмет
-        s = row(conn.execute("SELECT * FROM subjects WHERE slug = ?", (cmd.get("slug") or "",)).fetchone())
+        s = row(conn.execute("SELECT * FROM subjects WHERE slug = ? AND owner_id = ?", (cmd.get("slug") or "", user_id)).fetchone())
         if s and s["id"] != (ctx.subj or {}).get("id"):
             kind = (ctx.u.get("activity") or {}).get("kind")
             if kind:
@@ -1194,6 +1258,9 @@ def command(conn, user_id, cmd, jobs=None):
             ctx = Ctx(conn, user_id)
             if kind in ("study", "practice"):
                 set_activity(ctx, kind)
+        return
+    if name == "settings":                                # Profile важи и пред првиот предмет
+        change_setting(ctx, cmd.get("key") or "", cmd.get("value"))
         return
     if not ctx.subj:
         return
@@ -1225,8 +1292,6 @@ def command(conn, user_id, cmd, jobs=None):
     elif name == "activity":
         k = cmd.get("kind")
         set_activity(ctx, k if k in ("study", "practice") else None)
-    elif name == "settings":
-        change_setting(ctx, cmd.get("key") or "", cmd.get("value"))
     elif name == "archive_reopen":
         lid = num("id")
         target = conn.execute("SELECT id FROM lessons WHERE id = ? AND subject_id = ? AND status = 'archived'",
@@ -1242,6 +1307,10 @@ def command(conn, user_id, cmd, jobs=None):
     elif name == "set_aside":
         save_user(ctx, study_active=0)
         archive_current(ctx, False)
+    elif name == "answer":                                # ново: одговор во квизот од модулот
+        st = step_at(ctx.script, num("index")) if ctx.script and num("index") is not None else None
+        if st and st["module"] and str(cmd.get("question") or "").strip() and isinstance(cmd.get("right"), bool):
+            count_answer(conn, ctx.lesson, num("index"), str(cmd["question"]), cmd["right"])
     elif name == "rate_step":
         if num("index") is not None:
             rate_step(ctx, num("index"), min(2, num("grade") if num("grade") is not None else 2))
@@ -1283,7 +1352,7 @@ def command(conn, user_id, cmd, jobs=None):
             conn.commit()
             from . import generate
             if jobs and jobs.busy(user_id):
-                set_status(user_id, "Зафатен сум со друга задача; кликни „↻ Ново ривју“ кога ќе заврши.")
+                set_status(user_id, "Зафатен сум со друга задача; кликни „↻ Нов преглед“ кога ќе заврши.")
             elif not generate.start(ctx, {"cmd": "exam_review", "id": t["ext_id"]}):
                 set_status(user_id, "Предадено.")
     elif name == "exam_oral_answer":
@@ -1323,7 +1392,7 @@ def command(conn, user_id, cmd, jobs=None):
     elif name == "transcribe":                            # ново: Предавања → транскрибирај (VEZILKA Whisper)
         from .lectures import TQ
         have = {r[0]: bool(r[1]) for r in conn.execute(
-            "SELECT num, instr(transcript, '] ') > 0 FROM lectures WHERE subject_id = ? AND (file IS NOT NULL OR source_url LIKE '%youtu%')"
+            "SELECT num, instr(transcript, '] ') > 0 FROM lectures WHERE subject_id = ? AND (file IS NOT NULL OR source_url LIKE '%youtu%' OR source_url LIKE '%/playback/presentation/%')"
             " ORDER BY num", (ctx.subj["id"],))}
         nums = [n for n in have if not have[n]] if cmd.get("all") else [str(x) for x in (cmd.get("lectures") or []) if str(x) in have]
         if nums:
