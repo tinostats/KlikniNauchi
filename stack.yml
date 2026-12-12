@@ -1,0 +1,9 @@
+version: 1
+
+ingress:
+  - name: app
+    service: web
+    port: 8000
+    primary: true
+    access:
+      type: team        # единствениот дозволен во ajhak; организаторите го отвораат после 22:00

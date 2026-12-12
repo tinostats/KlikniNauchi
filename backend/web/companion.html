@@ -285,6 +285,7 @@ kbd{font:11px var(--mono);border:1px solid var(--border2);border-bottom-width:2p
 </style>
 </head>
 <body>
+<noscript><p style="padding:16px;font:16px system-ui">Апликацијата бара JavaScript. Курсевите и лекциите како обичен текст: <a href="/javno">/javno</a></p></noscript>
 <div class="app">
   <header class="top">
     <div class="brand" data-go="library" style="cursor:pointer" title="Мои курсеви"><div class="logo">∑</div><div><span class="name">Кликни Научи</span><small id="subject">—</small></div></div>
@@ -403,6 +404,7 @@ async function poll() {
     $("#offline").classList.remove("on");
     if (text !== raw) {
       const was = S; raw = text; S = JSON.parse(text);
+      if (S.guest && S.guest_demo && !guestTried) startGuest();
       if (was && was.user.id !== S.user.id) return location.reload();   // најава, одјава или друг корисник: ништо од претходниот да не остане
       clockBase = performance.now(); lastNow = S.now;
       const sk = S.subject ? S.subject.slug : "";
@@ -413,6 +415,21 @@ async function poll() {
 }
 setInterval(poll, 700);
 poll();
+
+// ── јавно демо: посетител без сметка добива пробна сметка со демо-курсевите (GUEST_DEMO на серверот) ──
+let guestTried = false;
+async function startGuest() {
+  guestTried = true;
+  toast("Ти подготвувам пробна сметка со демо-курсевите…");
+  try {
+    const r = await fetch("/api/guest", {method: "POST"});
+    if (r.ok) { sessionStorage.setItem("kn.welcome", "1"); return location.reload(); }
+  } catch (e) {}
+}
+if (sessionStorage.getItem("kn.welcome")) {
+  sessionStorage.removeItem("kn.welcome");
+  setTimeout(() => toast("Добредојде! Ова е пробна сметка: сè е отворено. За да го зачуваш напредокот, „Регистрирај се“ горе десно."), 900);
+}
 
 // ── најава: без неа се гледаат само Library и Store; сè друго прво бара најава ──
 const GUEST_VIEWS = ["library", "store"];
@@ -456,7 +473,7 @@ document.addEventListener("invalid", e => {
 }, true);
 $("#auth").onclick = async () => {
   if (!S) return;
-  if (S.guest) return openLogin();
+  if (S.guest || S.demo_guest) return openLogin();
   try { if ((await fetch("/api/logout", {method: "POST"})).ok) return location.reload(); } catch (e) {}
   toast("Одјавата не успеа. Обиди се пак.");
 };
@@ -585,7 +602,8 @@ $("#seg").onclick = e => { const b = e.target.closest("button"); if (b) S && !S.
 $("#nav").onclick = e => { const b = e.target.closest("button[data-v]"); if (b) { view = b.dataset.v; storeOpen = ""; localStorage.setItem("study.view", view); render(true); } };
 
 function renderChrome() {
-  $("#auth").textContent = S.guest ? "Најави се" : "Одјави се"; $("#auth").title = S.guest ? "" : `Најавен корисник: ${S.user.name}`;
+  $("#auth").textContent = S.guest || S.demo_guest ? "Најави се" : "Одјави се";
+  $("#auth").title = S.guest ? "" : S.demo_guest ? "Пробна сметка: регистрирај се и напредокот останува" : `Најавен корисник: ${S.user.name}`;
   $("#subject").textContent = S.rootName || "—";
   $("#where").innerHTML = S.file ? `<b>${esc(S.file)}</b> · стр. ${S.page}${S.pages ? " / " + S.pages : ""}` : "";
   $("#b-lib").textContent = (S.subjects || []).length || "";

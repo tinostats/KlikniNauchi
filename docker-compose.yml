@@ -1,0 +1,22 @@
+# RepoRun (ajhak): cpus и mem_limit се задолжителни; без ports/env_file/restart/labels. Вредностите се во RepoRun → Environment.
+services:
+  web:
+    build: .
+    cpus: 1.5
+    mem_limit: 1536m
+    environment:
+      - VEZILKA_BASE_URL=${VEZILKA_BASE_URL:-https://litellm.vezilka.ai/v1}
+      - VEZILKA_API_KEY=${VEZILKA_API_KEY:-}
+      - VEZILKA_MODEL=${VEZILKA_MODEL:-qwen4-14}
+      - VEZILKA_ASR_URL=${VEZILKA_ASR_URL:-https://litellm.vezilka.ai/v1/audio/transcriptions}
+      - VEZILKA_ASR_MODEL=${VEZILKA_ASR_MODEL:-whisper}
+      - GUEST_DEMO=${GUEST_DEMO:-1}
+      - ADMIN_KEY=${ADMIN_KEY:-}
+      - RESEED=${RESEED:-0}
+    volumes:
+      - ./.stack-data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

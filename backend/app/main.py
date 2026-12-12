@@ -11,10 +11,10 @@ from pathlib import Path
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import analysis, auth, coding, config, games, repo, speech, store, study
+from . import analysis, auth, coding, config, demo, games, repo, speech, store, study
 from .db import connect, migrate, session
 from .providers import JOBS
 
@@ -24,13 +24,14 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 
 @asynccontextmanager
 async def lifespan(_app):
+    demo.prepare()                 # празен сервер: seed/app.db; папките @data/… → DATA_DIR
     migrate()                      # нови табели/колони во постоечка база, без бришење
     from .providers import kill_strays
     kill_strays()                  # Claude што останал од претходното пуштање (на пр. --reload среде лекција)
     yield
 
 
-PUBLIC = {"/", "/api/health", "/api/state", "/api/store", "/api/login", "/api/register", "/api/logout"}
+PUBLIC = {"/", "/api/health", "/api/state", "/api/store", "/api/login", "/api/register", "/api/logout", "/api/guest", "/admin", "/api/admin/upload"}
 
 
 def user_id(request: Request):
@@ -39,7 +40,7 @@ def user_id(request: Request):
         uid = auth.session_user(conn, request.cookies.get(auth.COOKIE))
         if uid is not None:
             repo.check_owner(conn, uid, request.path_params)
-        elif request.url.path not in PUBLIC and not request.url.path.startswith("/katex/") \
+        elif request.url.path not in PUBLIC and not request.url.path.startswith(("/katex/", "/javno")) \
                 and not (request.method == "GET" and request.url.path.startswith("/api/store/")):
             raise HTTPException(401, "Најави се за да го користиш ова.")
     return uid
@@ -101,12 +102,80 @@ def _enter(conn, uid, request, response):
 
 
 @app.post("/api/register", status_code=204)
-def register(request: Request, response: Response, body: dict = Body(...), conn=Depends(get_conn)):
-    try:
-        uid = auth.register(conn, body.get("username"), body.get("email"), body.get("password"))
+def register(request: Request, response: Response, body: dict = Body(...), conn=Depends(get_conn), U=Depends(user_id)):
+    try:      # од пробна сметка: истата сметка добива име и лозинка, па напредокот останува
+        uid = auth.register(conn, body.get("username"), body.get("email"), body.get("password"), into=U if demo.is_guest(conn, U) else None)
     except ValueError as e:
         raise HTTPException(400, str(e))
     _enter(conn, uid, request, response)
+
+
+@app.post("/api/guest", status_code=204)
+def guest(request: Request, response: Response, conn=Depends(get_conn), U=Depends(user_id)):
+    """Пробна сметка без регистрација, со демо-курсевите (само на јавното демо, GUEST_DEMO=1)."""
+    if U is not None:
+        return
+    if not demo.enabled(conn):
+        raise HTTPException(404, "Нема пробна сметка на овој сервер.")
+    ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else "")
+    if not demo.allowed(ip):
+        raise HTTPException(429, "Премногу пробни сметки од оваа адреса. Обиди се за еден час или регистрирај се.")
+    _enter(conn, demo.new_guest(conn), request, response)
+
+
+@app.get("/javno", response_class=HTMLResponse)
+def javno(conn=Depends(get_conn)):
+    """Курсевите како обичен HTML (без JavaScript), за оценувачи и пребарувачи."""
+    return HTMLResponse(demo.catalog(conn))
+
+
+@app.get("/javno/{sid}/{lid}", response_class=HTMLResponse)
+def javno_lesson(sid: int, lid: int, conn=Depends(get_conn)):
+    page = demo.lesson_page(conn, sid, lid)
+    if page is None:
+        raise HTTPException(404, "Нема таква јавна лекција.")
+    return HTMLResponse(page)
+
+
+@app.get("/admin", response_class=HTMLResponse)
+def admin_page():
+    if not config.ADMIN_KEY:
+        raise HTTPException(404, "нема")
+    return HTMLResponse(demo.ADMIN_PAGE)
+
+
+@app.put("/api/admin/upload")
+async def admin_upload(request: Request, name: str, offset: int = 0, done: int = 0):
+    """Tar со материјали (од scripts/make_seed.py) → DATA_DIR, во делови (прокси-серверите ограничуваат големина на барање).
+    Секој дел се додава на `.upload-<name>.tar` од `offset`; со done=1 се распакува и брише. Само со X-Admin-Key = ADMIN_KEY."""
+    import hmac
+    import re
+    if not config.ADMIN_KEY:
+        raise HTTPException(404, "нема")
+    if not hmac.compare_digest(request.headers.get("x-admin-key", ""), config.ADMIN_KEY):
+        raise HTTPException(403, "Погрешен клуч.")
+    if not re.fullmatch(r"[\w-]{1,40}", name):
+        raise HTTPException(400, "name")
+    tmp = config.DATA_DIR / f".upload-{name}.tar"
+    have = tmp.stat().st_size if tmp.exists() else 0
+    if offset == 0:
+        have = 0
+    elif offset != have:
+        raise HTTPException(409, f"очекувам offset={have}")
+    with open(tmp, "r+b" if offset else "wb") as f:
+        f.seek(offset)
+        async for chunk in request.stream():
+            f.write(chunk)
+        f.truncate()
+    if not done:
+        return PlainTextResponse(str(tmp.stat().st_size))
+    try:
+        n = await run_in_threadpool(demo.extract, tmp)
+    except Exception as e:
+        raise HTTPException(400, f"Не успеа: {e}")
+    finally:
+        tmp.unlink(missing_ok=True)
+    return PlainTextResponse(f"{n} фајлови")
 
 
 @app.post("/api/login", status_code=204)
@@ -339,9 +408,10 @@ def companion_page():
 def state(conn=Depends(get_conn), U=Depends(user_id)):
     if U is None:
         data = {"v": 1, "web": True, "guest": True, "login_first": config.LOGIN_FIRST, "now": study.now(), "tz": study.local_tz(),
-                "subjects": [], "user": {}}
+                "subjects": [], "user": {}, "guest_demo": demo.enabled(conn)}
     else:
         data = study.snapshot(conn, U, JOBS.get(U))
+        data["demo_guest"] = demo.is_guest(conn, U)
     return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
 
