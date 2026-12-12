@@ -3,6 +3,7 @@
 Сè се пресметува од базата (без модел): грешки од ривјуата, слаби картички, колку паѓа на испит,
 колку е совладано и кога последно е учено. Времето по чекор се мери само со согласност (Profile).
 """
+import json
 import math
 import time
 
@@ -173,6 +174,109 @@ def analyze(conn, user_id):
         "exams": exams,
         "plan": _plan(top[:4] or [dict(x, title="Нова лекција: " + x["title"]) for x in fresh[:4]],
                       u.get("weekly_goal_min") or 0, srs.get("due") or 0, t, tz),
+        "peers": peers(conn, user_id, sid),
+    }
+
+
+# ─────────────────────────────────────────────────────────── ти и колегите / врсниците
+
+MIN_PEOPLE = 3      # помалку луѓе: ништо не се покажува, за да не може да се препознае некој
+
+
+def _dontknow(conn, owner, keys):
+    """Колку од оценките на картичките (од чекорите на курсот) се „не знаев“ (0): (нули, вкупно)."""
+    zero = total = 0
+    for key, reviews in conn.execute("SELECT key, reviews FROM srs_items WHERE user_id = ?", (owner,)):
+        if key not in keys:
+            continue
+        try:
+            rs = json.loads(reviews or "[]")
+        except ValueError:
+            continue
+        for r in rs:
+            if isinstance(r, list) and len(r) > 1:
+                total += 1
+                zero += r[1] == 0
+    return zero, total
+
+
+def peers(conn, user_id, sid):
+    """Анонимна споредба со другите што ги учат истите лекции (копии од „Библиотека“ со ист store_id).
+    Само просеци, без имиња; се покажува само ако има барем MIN_PEOPLE луѓе што учеле."""
+    mine = rows(conn.execute("SELECT id, title, store_id, total_steps FROM lessons WHERE subject_id = ? AND store_id IS NOT NULL"
+                             " AND total_steps > 0 ORDER BY id", (sid,)))
+    if not mine:
+        return {"n": 0, "shared": False}
+    people, lessons, keys = {}, [], {}
+    for l in mine:
+        per = {}
+        for lid, owner in conn.execute("SELECT l.id, s.owner_id FROM lessons l JOIN subjects s ON s.id = l.subject_id"
+                                       " WHERE l.store_id = ? AND l.total_steps > 0", (l["store_id"],)).fetchall():
+            if owner is None:
+                continue
+            done = conn.execute("SELECT COUNT(*) FROM progress WHERE user_id = ? AND lesson_id = ?", (owner, lid)).fetchone()[0]
+            secs = conn.execute("SELECT COALESCE(SUM(end_at - start_at), 0) FROM events WHERE user_id = ? AND lesson_id = ? AND kind = 'step'",
+                                (owner, lid)).fetchone()[0]
+            p = per.setdefault(owner, {"done": 0, "secs": 0, "lessons": set()})
+            p["done"], p["secs"] = max(p["done"], done), p["secs"] + secs
+            p["lessons"].add(lid)
+        for owner, p in per.items():
+            q = people.setdefault(owner, {"done": 0, "total": 0, "secs": 0})
+            q["done"] += min(p["done"], l["total_steps"])
+            q["total"] += l["total_steps"]
+            q["secs"] += p["secs"]
+        lessons.append((l, per))
+        for st in conn.execute("SELECT idx, title, file, page FROM steps WHERE lesson_id = ?", (l["id"],)):
+            keys[f"{st['file'] or ''}|{st['page'] or 0}|{st['title']}"] = (l, st["idx"], st["title"])
+    active = {o for o, q in people.items() if q["done"] or q["secs"]}
+    others = [o for o in active if o != user_id]
+    if len(active | {user_id}) < MIN_PEOPLE or not others:
+        return {"n": len(active | {user_id}), "shared": True, "need": MIN_PEOPLE}
+
+    def pct(q):
+        return round(100 * q["done"] / q["total"]) if q["total"] else 0
+    me = people.get(user_id) or {"done": 0, "total": sum(l["total_steps"] for l, _ in lessons), "secs": 0}
+    o_pct = [pct(people[o]) for o in others]
+    o_min = [people[o]["secs"] / 60 for o in others if people[o]["secs"]]
+    dk = {o: _dontknow(conn, o, keys) for o in active | {user_id}}
+    o_dk = [100 * z / n for o, (z, n) in dk.items() if o != user_id and n]
+    rows_out = []
+    for l, per in lessons:
+        op = [100 * min(per[o]["done"], l["total_steps"]) / l["total_steps"] for o in others if o in per]
+        om = [per[o]["secs"] / 60 for o in others if o in per and per[o]["secs"]]
+        m = per.get(user_id) or {"done": 0, "secs": 0}
+        rows_out.append({"title": l["title"], "me": round(100 * min(m["done"], l["total_steps"]) / l["total_steps"]),
+                         "avg": round(sum(op) / len(op)) if op else None, "me_min": round(m["secs"] / 60),
+                         "avg_min": round(sum(om) / len(om)) if om else None, "n": len([o for o in per if o in active])})
+    # најтешко за сите: „не знаев“ на картичките и погрешни одговори во модулите и задачите (табелата answers)
+    hard = {}
+    for key, (l, idx, title) in keys.items():
+        zero = total = who = 0
+        for o in active:
+            z, n = _dontknow(conn, o, {key: 1})
+            zero, total, who = zero + z, total + n, who + (n > 0)
+        if who >= MIN_PEOPLE and total:
+            hard[(l["id"], idx)] = {"title": title, "lesson": l["title"], "rate": round(100 * zero / total), "why": "„Не знаев“ на картичката"}
+    for l, per in lessons:
+        ids = [lid for o in per.values() for lid in o["lessons"]]
+        if not ids:
+            continue
+        q = ",".join("?" * len(ids))
+        for idx, nr, nw in conn.execute(f"SELECT step_idx, SUM(n_right), SUM(n_wrong) FROM answers WHERE lesson_id IN ({q}) GROUP BY step_idx", ids):
+            if (nr or 0) + (nw or 0) >= 5:
+                rate = round(100 * nw / (nr + nw))
+                k = (l["id"], idx)
+                if rate > hard.get(k, {}).get("rate", -1):
+                    st = conn.execute("SELECT title FROM steps WHERE lesson_id = ? AND idx = ?", (l["id"], idx)).fetchone()
+                    hard[k] = {"title": st[0] if st else f"чекор {idx + 1}", "lesson": l["title"], "rate": rate, "why": "погрешни одговори"}
+    return {
+        "n": len(active | {user_id}), "shared": True,
+        "me": {"pct": pct(me), "min": round(me["secs"] / 60), "dontknow": round(100 * dk[user_id][0] / dk[user_id][1]) if dk[user_id][1] else None},
+        "avg": {"pct": round(sum(o_pct) / len(o_pct)), "min": round(sum(o_min) / len(o_min)) if o_min else None,
+                "dontknow": round(sum(o_dk) / len(o_dk)) if o_dk else None},
+        "ahead": round(100 * sum(1 for x in o_pct if x < pct(me)) / len(o_pct)),
+        "lessons": rows_out,
+        "hard": sorted((h for h in hard.values() if h["rate"] >= 20), key=lambda h: -h["rate"])[:4],
     }
 
 

@@ -40,9 +40,15 @@ html.a11y-cb .progressline>i{background:linear-gradient(90deg,#2f80d0,#56b4e9)}
 html.a11y-easy .prose,html.a11y-easy .callout,html.a11y-easy .steptitle,html.a11y-easy .note{letter-spacing:.035em;word-spacing:.16em;line-height:1.85;text-align:left}
 html.a11y-easy .prose{font-size:1.12em;max-width:72ch}
 html.a11y-easy .steptitle{font-size:1.15em}
-html.a11y-easy .prose p:hover,html.a11y-easy .prose li:hover{background:var(--accent-soft);border-radius:6px}
 html.a11y-big .btn,html.a11y-big .pill,html.a11y-big .seg button{min-height:44px;padding-left:16px;padding-right:16px;font-size:15px}
 html.a11y-big .nav button{min-height:46px;font-size:15px}
+html.a11y-easy .nav button,html.a11y-easy .nav .mini{transition:font-size .15s ease,padding .15s ease}
+.kl-line{display:block;color:var(--text);background:var(--accent-soft);border-radius:8px;padding:6px 10px;margin:6px -10px;line-height:1.5;box-shadow:inset 4px 0 0 var(--accent)}
+.kl-hot{background:var(--accent-soft)!important;color:var(--accent2)!important;border-radius:8px;position:relative;z-index:2}
+html.a11y-easy .nav .lbl{overflow-wrap:normal;word-break:normal;hyphens:none}
+html.a11y-easy .nav button:hover{font-size:20px;padding-top:13px;padding-bottom:13px;background:var(--accent-soft);color:var(--text);letter-spacing:.03em}
+html.a11y-easy .nav #navsubj:hover{font-size:15px!important;white-space:normal!important;overflow:visible!important;color:var(--text);line-height:1.4}
+html.a11y-easy .nav #navmini:hover{font-size:16px}html.a11y-easy .nav #navmini:hover div[style*='12.5px']{font-size:17px!important}
 html.a11y-big .box{width:24px;height:24px}
 .readbtn{opacity:.55;padding:3px 9px}.readbtn:hover,.readbtn.on{opacity:1}.readbtn.on{border-color:var(--accent);color:var(--accent2)}
 .subline{background:rgba(0,0,0,.78);color:#fff;font-size:15px;line-height:1.5;padding:6px 12px;min-height:1.5em;text-align:center}
@@ -281,7 +287,7 @@ kbd{font:11px var(--mono);border:1px solid var(--border2);border-bottom-width:2p
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand" data-go="library" style="cursor:pointer" title="Теми"><div class="logo">∑</div><div><span class="name">Кликни Научи</span><small id="subject">—</small></div></div>
+    <div class="brand" data-go="library" style="cursor:pointer" title="Мои курсеви"><div class="logo">∑</div><div><span class="name">Кликни Научи</span><small id="subject">—</small></div></div>
     <div class="where" id="where"></div>
     <div class="grow"></div>
     <div id="job"></div>
@@ -296,8 +302,8 @@ kbd{font:11px var(--mono);border:1px solid var(--border2);border-bottom-width:2p
     <button class="btn" id="auth" style="flex:none;white-space:nowrap"></button>
   </header>
   <nav class="nav" id="nav">
-    <button data-v="library"><span class="lbl">Теми</span><span class="badge" id="b-lib"></span></button>
-    <button data-v="store"><span class="lbl">Пребарај</span></button>
+    <button data-v="library"><span class="lbl">Мои курсеви</span><span class="badge" id="b-lib"></span></button>
+    <button data-v="store"><span class="lbl">Библиотека</span></button>
     <button data-v="profile"><span class="lbl">Профил</span></button>
     <div class="sep"></div>
     <div class="mini" id="navsubj" style="flex:none;padding:2px 12px 6px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
@@ -337,7 +343,7 @@ kbd{font:11px var(--mono);border:1px solid var(--border2);border-bottom-width:2p
   <div id="pubinfo" style="font-size:13px"></div>
   <p id="pubask" style="margin:0;font-weight:600"></p>
   <p id="puberr" role="alert" style="margin:0;color:var(--danger)"></p>
-  <div class="row"><button type="button" class="btn ghost" id="pubdel" style="color:var(--danger)">Повлечи од „Пребарај“</button><span class="grow"></span>
+  <div class="row"><button type="button" class="btn ghost" id="pubdel" style="color:var(--danger)">Повлечи од „Библиотека“</button><span class="grow"></span>
     <button type="button" class="btn" id="pubno">Откажи</button><button class="btn primary" id="pubgo"></button></div>
 </form></dialog>
 <div class="offline" id="offline"><div class="card">Серверот не одговара (<code>bash backend/run.sh</code>). Се обидувам повторно…</div></div>
@@ -575,7 +581,7 @@ function tick() {
   if (S.job) $("#job .secs") && ($("#job .secs").textContent = `${S.job.secs + Math.floor((performance.now() - clockBase) / 1000)} с`);
 }
 setInterval(tick, 1000);
-$("#seg").onclick = e => { const b = e.target.closest("button"); if (b) S && !S.subject ? toast("Прво додај предмет во „Теми“.") : send({cmd:"activity", kind: b.dataset.a || null}); };
+$("#seg").onclick = e => { const b = e.target.closest("button"); if (b) S && !S.subject ? toast("Прво додај предмет во „Мои курсеви“.") : send({cmd:"activity", kind: b.dataset.a || null}); };
 $("#nav").onclick = e => { const b = e.target.closest("button[data-v]"); if (b) { view = b.dataset.v; storeOpen = ""; localStorage.setItem("study.view", view); render(true); } };
 
 function renderChrome() {
@@ -662,7 +668,7 @@ window.addEventListener("popstate", async () => {
   setRoute(route());
 });
 function vNoSubject(force) {     // нова сметка: деловите на предметот немаат што да покажат
-  mount("nosubject", `<div class="card empty"><div><div class="big">▤</div><b>Уште немаш предмет</b><p class="faint" style="margin:6px 0 14px">Додај го првиот предмет за да го користиш овој дел.</p><button class="btn primary" data-go="library">Кон Теми →</button></div></div>`, null, force);
+  mount("nosubject", `<div class="card empty"><div><div class="big">▤</div><b>Уште немаш предмет</b><p class="faint" style="margin:6px 0 14px">Додај го првиот предмет за да го користиш овој дел.</p><button class="btn primary" data-go="library">Кон „Мои курсеви“ →</button></div></div>`, null, force);
 }
 /** Replaces #view only when its key changes, so scroll, iframes and typing survive polling. */
 // ── Терминологија по нивото на отворениот предмет: колоквиум/испит за факултет, тест за училиште; „Претходни Прашања“ за сите ──
@@ -1280,6 +1286,114 @@ function stopSpeech() { if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; } if 
 // ── ♿ Пристапност и читање на глас (🔊 на чекорот, ▶ Час): по пасуси, следниот се вчитува однапред; никогаш само од себе ──
 const a11y = () => (S && S.settings && S.settings.a11y) || {};
 const examMin = e => Math.round((e.duration_min || 90) * (a11y().extratime ? 1.5 : 1));
+// Лесно читање (дислексија): тоа што е под глувчето се зголемува и обојува на самото место, а околното се раздвојува.
+// Низ целиот сајт: во подолг текст — само редот под глувчето; копче, ознака или краток текст — целиот елемент.
+const KL = {orig: null, copy: null, hot: null, x: 0, y: 0, raf: 0};
+const klOn = () => document.documentElement.classList.contains("a11y-easy");
+const klBoost = fs => Math.max(1.12, Math.min(1.5, 24 / (fs || 16)));
+function klCaret(x, y) {
+  let node, off;
+  if (document.caretPositionFromPoint) { const c = document.caretPositionFromPoint(x, y); if (c) { node = c.offsetNode; off = c.offset; } }
+  else if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
+  if (!node || node.nodeType !== 3 || !node.length || node.parentElement.closest(".katex-mathml")) return null;
+  const r = document.createRange(), a = Math.min(off, node.length - 1);
+  r.setStart(node, a); r.setEnd(node, a + 1);
+  const b = r.getClientRects()[0];
+  return b && b.height && y >= b.top - 4 && y <= b.bottom + 4 && x >= b.left - 30 && x <= b.right + 30 ? {node, off: a} : null;
+}
+function klTexts(el) {
+  const out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) if (!w.currentNode.parentElement.closest(".katex-mathml")) out.push(w.currentNode);
+  return out;
+}
+function klOffset(el, node, off) { let n = 0; for (const t of klTexts(el)) { if (t === node) return n + off; n += t.length; } return -1; }
+function klAt(texts, n) { for (const t of texts) { if (n < t.length) return {node: t, off: n}; n -= t.length; } const t = texts[texts.length - 1]; return {node: t, off: t.length}; }
+function klLine(el, n) {      // [почеток, крај) на редот (во букви) што ја содржи буквата n
+  const texts = klTexts(el), total = texts.reduce((s, t) => s + t.length, 0), r = document.createRange();
+  const box = i => { if (i < 0 || i >= total) return null; const p = klAt(texts, i); if (p.off >= p.node.length) return null; r.setStart(p.node, p.off); r.setEnd(p.node, p.off + 1); const b = r.getClientRects()[0]; return b && b.height ? b : undefined; };
+  let me = box(n), k = n; while (me === undefined && k < total - 1) me = box(++k);
+  if (!me) return null;
+  const on = b => b && b.bottom > me.top + 2 && b.top < me.bottom - 2;   // се преклопува по висина со буквата под глувчето → ист ред
+  let s = k, e = k + 1, miss = 0;
+  for (let i = k - 1; i >= 0 && miss < 3; i--) { const b = box(i); if (b === undefined) { miss++; continue; } if (!on(b)) break; s = i; miss = 0; }
+  miss = 0;
+  for (let i = k + 1; i < total && miss < 3; i++) { const b = box(i); if (b === undefined) { miss++; continue; } if (!on(b)) break; e = i + 1; miss = 0; }
+  return [s, e];
+}
+function klBlock(node) {
+  for (let el = node.parentElement; el && el !== document.body; el = el.parentElement) {
+    const d = getComputedStyle(el).display;
+    if (d === "contents" || d.startsWith("inline")) continue;
+    return el;
+  }
+  return null;
+}
+function klUnhot() { if (KL.hot) { KL.hot.classList.remove("kl-hot"); KL.hot.style.zoom = ""; KL.hot = null; } }
+function klRestore() { if (KL.copy && KL.copy.isConnected) KL.copy.replaceWith(KL.orig); KL.copy = KL.orig = null; }
+function klReset() { klUnhot(); klRestore(); }
+function klLeave() {          // во празнина меѓу елементите: задржи го зголеменото додека глувчето е блиску, за да не скокаат редовите
+  const el = KL.hot || (KL.copy && KL.copy.querySelector(".kl-line")); if (!el) return klReset();
+  const b = el.getBoundingClientRect();
+  if (KL.x < b.left - 40 || KL.x > b.right + 40 || KL.y < b.top - 30 || KL.y > b.bottom + 30) klReset();
+}
+function klHot(el) {
+  if (KL.hot === el) return;
+  klReset();
+  KL.hot = el; el.classList.add("kl-hot"); el.style.zoom = klBoost(parseFloat(getComputedStyle(el).fontSize));
+}
+function klBig(block, n) {
+  const line = klLine(block, n); if (!line) return false;
+  const copy = block.cloneNode(true), texts = klTexts(copy);
+  const a = klAt(texts, line[0]), b = klAt(texts, line[1]), r = document.createRange();
+  r.setStart(a.node, a.off); r.setEnd(b.node, b.off);
+  const ka = a.node.parentElement.closest(".katex"), kb = b.node.parentElement.closest(".katex");
+  if (ka && copy.contains(ka)) r.setStartBefore(ka);
+  if (kb && copy.contains(kb)) r.setEndAfter(kb);
+  const span = document.createElement("span"); span.className = "kl-line";
+  span.style.fontSize = klBoost(parseFloat(getComputedStyle(block).fontSize)) + "em";
+  span.appendChild(r.extractContents()); r.insertNode(span);
+  block.replaceWith(copy); KL.orig = block; KL.copy = copy;
+  return true;
+}
+const KL_CTRL = "button, .btn, a, .chip, summary, kbd, .badge, .pill, .tag, th";
+const KL_SKIP = "input, textarea, select, [contenteditable], #nav, #lens, iframe, video, audio, canvas";
+function klTick() {
+  KL.raf = 0;
+  if (KL.copy && !KL.copy.isConnected) KL.copy = KL.orig = null;
+  if (KL.hot && !KL.hot.isConnected) KL.hot = null;
+  if (!klOn()) return klReset();
+  const el = document.elementFromPoint(KL.x, KL.y);
+  if (!el || el.closest(KL_SKIP)) return klLeave();
+  if (KL.hot && KL.hot.contains(el)) return;
+  const ctrl = el.closest(KL_CTRL);
+  if (ctrl && !ctrl.closest(".prose, .callout, .note, .clstext, .kl-line")) {
+    const b = ctrl.getBoundingClientRect();
+    if (b.height < 70 && b.width < 520) return klHot(ctrl);
+  }
+  const c = klCaret(KL.x, KL.y);
+  if (!c) { if (KL.copy && KL.copy.contains(el)) return; return klLeave(); }
+  if (KL.copy && KL.copy.contains(c.node)) {
+    if (c.node.parentElement.closest(".kl-line")) return;
+    const n = klOffset(KL.copy, c.node, c.off), orig = KL.orig;
+    klRestore(); klUnhot();
+    if (n >= 0) klBig(orig, n);
+    return;
+  }
+  const block = klBlock(c.node);
+  if (!block || block.closest(KL_SKIP)) return klLeave();
+  const cs = getComputedStyle(block), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5, bb = block.getBoundingClientRect();
+  if (bb.height <= lh * 1.7) { if (bb.width < 900) return klHot(block); return klLeave(); }
+  if (!/^(block|list-item|table-cell|flow-root)$/.test(cs.display) || block.querySelector(KL_SKIP) || block.textContent.length > 6000) return klReset();
+  klReset();
+  klBig(block, klOffset(block, c.node, c.off));
+}
+document.addEventListener("mousemove", e => {
+  KL.x = e.clientX; KL.y = e.clientY;
+  if (e.buttons) return;                              // додека се селектира текст, не менуваме ништо
+  if (!KL.raf && (klOn() || KL.copy || KL.hot)) KL.raf = requestAnimationFrame(klTick);
+}, {passive: true});
+addEventListener("scroll", () => { if (!KL.raf && (KL.copy || KL.hot)) KL.raf = requestAnimationFrame(klTick); }, {passive: true, capture: true});
+document.addEventListener("mouseleave", klReset);
 function applyA11y() {
   const a = a11y(), h = document.documentElement;
   h.classList.toggle("a11y-cb", !!a.colorblind); h.classList.toggle("a11y-easy", !!a.easy); h.classList.toggle("a11y-big", !!a.big);
@@ -1655,6 +1769,27 @@ async function loadAnalysis(force) {
   try { const r = await fetch("/api/analysis", {headers: {"X-Token": TOKEN}, cache: "no-store"}); anaData = r.ok ? await r.json() : null; } catch (e) { anaData = null; }
   anaKey = k; anaAt = Date.now(); return anaData;
 }
+// ── Ти и колегите / врсниците: анонимни просеци од сите што ги учат истите лекции од „Библиотека“ ──
+function peersCard(p) {
+  const fac = lvlOf(S && S.subject) === "faculty", who = fac ? "колегите" : "врсниците", Who = fac ? "Ти и колегите" : "Ти и врсниците";
+  if (!p || !p.shared) return `<div class="card"><h2>${Who}</h2><p class="faint" style="margin:0">Споредбата е за лекции од „Библиотека“: кога ќе објавиш или ќе земеш лекција, тука ќе видиш како учиш ти наспроти ${who} што ја учат истата. Анонимно, само просеци.</p></div>`;
+  if (!p.avg) return `<div class="card"><h2>${Who}</h2><p class="faint" style="margin:0">Уште малку луѓе ја учат оваа лекција (${p.n} од потребни ${p.need}). Споредбата се покажува од ${p.need} нагоре, за да не може да се препознае некој.</p></div>`;
+  const bar = (me, avg) => `<div style="position:relative;height:10px;background:var(--card2);border-radius:5px;margin:6px 0 2px"><i style="position:absolute;inset:0 auto 0 0;width:${me}%;background:var(--accent);border-radius:5px"></i>${avg != null ? `<b title="просек на ${who}" style="position:absolute;top:-3px;left:${avg}%;width:3px;height:16px;background:var(--text);border-radius:2px"></b>` : ""}</div>`;
+  const vs = (label, me, avg, unit, lowerBetter) => {
+    if (me == null && avg == null) return "";
+    const better = me != null && avg != null && (lowerBetter ? me < avg : me > avg);
+    return `<div class="row" style="padding:5px 0;border-bottom:1px solid var(--border)"><span style="flex:1">${label}</span><b style="font-family:var(--mono)">${me ?? "—"}${unit}</b><span class="faint" style="min-width:150px;text-align:right">${who}: ${avg ?? "—"}${unit}${better ? " ✓" : ""}</span></div>`;
+  };
+  return `<div class="card"><h2>${Who}</h2>
+    <p class="faint" style="margin:0 0 10px;font-size:12.5px">Анонимно: само просеци од ${p.n} што ги учат истите лекции, без имиња.</p>
+    <div class="row"><span style="flex:1">Совладано од курсот</span><b style="font-family:var(--mono)">${p.me.pct}%</b></div>${bar(p.me.pct, p.avg.pct)}
+    <p class="faint" style="margin:0 0 8px;font-size:12.5px">${p.ahead > 0 ? `Пред ${p.ahead}% од ${who}.` : `Просекот на ${who} е ${p.avg.pct}%.`} Цртичката е нивниот просек.</p>
+    ${vs("Време на учење", p.me.min, p.avg.min, " мин")}
+    ${vs("„Не знаев“ на картичките", p.me.dontknow, p.avg.dontknow, "%", true)}
+    ${p.lessons.length > 1 ? `<h4 class="faint" style="margin:12px 0 4px">По лекција</h4>` + p.lessons.map(l => vs(esc(l.title), l.me, l.avg, "%")).join("") : ""}
+    ${p.hard.length ? `<h4 class="faint" style="margin:12px 0 4px">Најтешко за сите</h4>` + p.hard.map(h => `<div class="row" style="padding:4px 0"><span style="flex:1">${esc(h.title)} <span class="faint" style="font-size:12px">· ${esc(h.lesson)}</span></span><span class="chip" title="${esc(h.why)}">${h.rate}% ${h.why === "погрешни одговори" ? "грешат" : "не знаеле"}</span></div>`).join("") : ""}
+  </div>`;
+}
 function vAnalysis(force) {
   if (!anaData || force) loadAnalysis(force).then(() => { if (view === "analysis") drawAnalysis(true); });
   drawAnalysis(force);
@@ -1704,7 +1839,7 @@ function drawAnalysis(force) {
           <p class="faint" style="font-size:12px;margin:10px 0 0">Целта се менува во <a href="#" data-go="profile">Профил</a>.</p></div>
         <div class="card"><h2>Резултати на ${T("tests")}</h2>${ex}</div>
         <div class="card"><div class="row" style="margin-bottom:6px"><h2 style="flex:1;margin:0">Последни 14 дена</h2><div class="legend"><span><i style="background:var(--study)"></i>учење</span><span><i style="background:var(--practice)"></i>задачи</span></div></div><div class="weekbars" style="gap:5px">${days}</div></div>
-        <div class="card" style="opacity:.75"><h2>Споредба со колегите</h2><p class="faint" style="margin:0">Анонимна споредба со другите што го учат истиот предмет (кои теми им се тешки, колку време им требаат) — наскоро, само со согласност.</p></div>
+        ${peersCard(a.peers)}
       </div>
     </div>`;
   mount("ana|" + JSON.stringify(a).length + "|" + anaAt + !!S.job, html, null, force);
@@ -1820,7 +1955,7 @@ function vLit(force) {
         : main ? `<button class="btn" data-go="toc">§ Содржина</button><button class="btn ${main.toc ? "" : "primary"}" data-cmd="toc" ${S.job ? "disabled" : ""}>✨ ${main.toc ? "Направи ја одново" : "Направи содржина"}</button>` : ""}</div>
     ${groups || `<div class="card empty"><div><div class="big">📚</div><p>Нема литература${q ? " за ова барање" : ""}.</p></div></div>`}
     <div class="row" style="gap:10px;margin-top:4px">${recs ? `<button class="pill" data-go="lectures">▶ Снимките се во Предавања: ${recs}</button>` : ""}</div>
-    <p class="faint" style="font-size:12.5px;margin-top:14px">🔒 / 🌐 — кога предметот ќе се објави во „Пребарај“, се споделува само јавната литература; за скриената лекциите покажуваат само „книга, стр. N“.</p>`;
+    <p class="faint" style="font-size:12.5px;margin-top:14px">🔒 / 🌐 — кога предметот ќе се објави во „Библиотека“, се споделува само јавната литература; за скриената лекциите покажуваат само „книга, стр. N“.</p>`;
   mount("lit|" + tocMode() + JSON.stringify(S.programs || []) + JSON.stringify(litData).length + "|" + JSON.stringify(items.map(x => [x.main, x.public, x.toc])) + litQ + !!S.job + litBusy + JSON.stringify(S.program && [S.program.total, S.program.covered, S.program.mastered, !!S.program.areas]), html, () => {
     const i = $("#litq"); if (i) { i.oninput = () => { litQ = i.value; vLit(true); const j = $("#litq"); if (j) { j.focus(); j.setSelectionRange(j.value.length, j.value.length); } }; }
     for (const z of NS_ZONES) {
@@ -1935,7 +2070,7 @@ function vLibrary(force) {
       <div class="row"><button class="btn" data-subject="${esc(s.slug)}" data-then="lessons">Отвори</button>${s.lessons ? pubBtn("subjects/" + s.slug, s.published, s.copied) : ""}<span class="grow"></span>
         <button class="btn primary" data-subject="${esc(s.slug)}" data-then="now">${s.active_lesson ? "Продолжи →" : "Учи →"}</button></div></div>`;
   }).join("");
-  mount("library|" + JSON.stringify(L) + JSON.stringify([ns.open, ns.busy, nsAud(), ns.files.map(x => x.kind + x.f.name)]), `<h1>Теми</h1><p class="sub">Твоите предмети. Секој има свои лекции, тестови, предавања и повторување.</p>
+  mount("library|" + JSON.stringify(L) + JSON.stringify([ns.open, ns.busy, nsAud(), ns.files.map(x => x.kind + x.f.name)]), `<h1>Мои курсеви</h1><p class="sub">Твоите предмети. Секој има свои лекции, тестови, предавања и повторување.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px">${cards}
       ${nsCard()}</div>`, nsWire, force);
 }
@@ -2095,7 +2230,7 @@ async function openStore(id) {
 function storeInsideHtml(x) {
   const d = storeInside, names = (icon, title, L) => L.length ? `<div class="card" style="margin-bottom:16px"><h2>${icon} ${title}</h2>${L.map(f => `<div style="padding:6px 0;border-top:1px solid var(--border);font-size:13.5px;overflow-wrap:anywhere">${esc(f)}</div>`).join("")}</div>` : "";
   const steps = l => l.parts.reduce((n, p) => n + p.steps.length, 0);
-  return `<button class="btn ghost" data-storeopen="" style="margin-bottom:12px">← Пребарај</button>
+  return `<button class="btn ghost" data-storeopen="" style="margin-bottom:12px">← Библиотека</button>
     <div class="store" style="grid-template-columns:1fr;margin-bottom:16px"><article class="card" style="${coverOf(x.subject || x.title)}"><div class="cover"><b aria-hidden="true">${esc([...x.title][0].toUpperCase())}</b><span>${esc(audLabel(x))}</span></div>
       <div class="in"><div><h1>${esc(x.title)}</h1><div class="by">${x.subject ? esc(x.subject) + " · " : ""}од ${esc(x.author)}</div></div>${x.about ? `<div style="white-space:pre-line;overflow-wrap:anywhere">${esc(x.about)}</div>` : ""}
       <div class="foot"><span class="faint">${nOf(x.steps, "чекор", "чекори")}</span>${takeBtn(x)}</div></div></article></div>
@@ -2115,12 +2250,12 @@ let pubPath = "";      // lessons/<id> | subjects/<slug>
 async function openPub(path) {
   const p = await storeCall("GET", `/api/${path}/publish`), lib = !!p.lessons, files = L => `<ul style="margin:4px 0 0;padding-left:20px;max-height:130px;overflow:auto">${L.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
   pubPath = path; pubForm.title.value = p.title; pubForm.about.value = p.about; $("#puberr").textContent = "";
-  $("#pubtitle").textContent = p.published ? (lib ? "Објавен предмет" : "Објавена лекција") : lib ? "Објави го предметот во „Пребарај“" : "Објави во „Пребарај“";
+  $("#pubtitle").textContent = p.published ? (lib ? "Објавен предмет" : "Објавена лекција") : lib ? "Објави го предметот во „Библиотека“" : "Објави во „Библиотека“";
   $("#pubinfo").innerHTML = `<div>Автор: <b>${esc(p.author)}</b></div>
     ${lib ? `<div style="margin-top:10px">☰ Сите лекции од предметот:${files(p.lessons)}</div>` : ""}
     ${p.shared.length ? `<div style="margin-top:10px">🌐 Се споделуваат и фајловите:${files(p.shared)}</div>` : ""}
     ${p.hidden.length ? `<div style="margin-top:10px">🔒 ${lib ? "Не се споделуваат, лекциите само ги цитираат" : "Само се цитираат, без фајлот"}:${files(p.hidden)}</div>` : ""}
-    ${lib ? `<div class="faint" style="margin-top:10px">Додека е објавен, во „Пребарај“ одат и лекциите и јавните фајлови што ќе ги додадеш подоцна.</div>` : ""}
+    ${lib ? `<div class="faint" style="margin-top:10px">Додека е објавен, во „Библиотека“ одат и лекциите и јавните фајлови што ќе ги додадеш подоцна.</div>` : ""}
     ${p.shared.length ? `<div class="faint" style="margin-top:10px">Објави само што смееш да споделиш. Фајл се крие во Литература, со 🔒.</div>` : ""}`;
   $("#pubask").textContent = p.published ? "" : `Сигурно сакаш да ${lib ? "го" : "ја"} објавиш? Сите корисници ќе можат да ${lib ? "го видат и да го" : "ја видат и да ја"} земат.`;
   $("#pubgo").textContent = p.published ? "Зачувај" : "Да, објави";
@@ -2133,8 +2268,8 @@ async function pubSend(method, body, done) {
   catch (err) { $("#puberr").textContent = errText(err); }
   L.forEach(b => b.disabled = false);
 }
-pubForm.onsubmit = e => { e.preventDefault(); pubSend("PUT", {title: pubForm.title.value, about: pubForm.about.value}, $("#pubdel").hidden ? "Објавено во „Пребарај“." : "Зачувано."); };
-$("#pubdel").onclick = () => pubSend("DELETE", null, "Повлечено од „Пребарај“. Кој веќе го зел, го задржува.");
+pubForm.onsubmit = e => { e.preventDefault(); pubSend("PUT", {title: pubForm.title.value, about: pubForm.about.value}, $("#pubdel").hidden ? "Објавено во „Библиотека“." : "Зачувано."); };
+$("#pubdel").onclick = () => pubSend("DELETE", null, "Повлечено од „Библиотека“. Кој веќе го зел, го задржува.");
 $("#pubx").onclick = $("#pubno").onclick = () => pubBox.close();
 document.addEventListener("click", async e => {
   const el = e.target.closest("[data-pub],[data-take],[data-storeopen]"); if (!el || el.disabled) return;
@@ -2146,7 +2281,7 @@ document.addEventListener("click", async e => {
       const isNew = el.classList.contains("primary");
       await storeCall("POST", `/api/store/${el.dataset.take}/take`);
       view = "lessons"; storeOpen = ""; localStorage.setItem("study.view", view); render(true);
-      if (isNew) toast("Готово: во твоите „Теми“ е.");
+      if (isNew) toast("Готово: во „Мои курсеви“ е.");
       storeAt = 0; poll();
     }
   } catch (err) { toast(errText(err)); }
@@ -2161,9 +2296,9 @@ function vStore(force) {
   if (Date.now() - storeAt > 15000) loadStore();
   const open = storeOpen && storeList && storeList !== "error" && [...storeList.libraries, ...storeList.lessons].find(x => x.id === storeOpen);
   if (open) return mount("storeopen|" + JSON.stringify([open, storeInside]), storeInsideHtml(open), null, force);
-  const head = `<h1>Пребарај</h1><p class="sub">Земи што објавиле другите и учи го во своите „Теми“, со свој напредок.</p>`;
+  const head = `<h1>Библиотека</h1><p class="sub">Земи што објавиле другите и учи го во „Мои курсеви“, со свој напредок.</p>`;
   mount("store|" + JSON.stringify(storeList), head + (!storeList ? `<p class="faint">Се вчитува…</p>` : storeList === "error" ? `<p class="faint">Не можам да го вчитам објавеното.</p>`
-    : storeSection("Предмети", "Цели предмети: сите лекции, содржината и јавните материјали.", storeList.libraries, libCard, "Уште никој нема објавено предмет. Твој објавуваш од Теми → ⊞ Објави.")
+    : storeSection("Предмети", "Цели предмети: сите лекции, содржината и јавните материјали.", storeList.libraries, libCard, "Уште никој нема објавено предмет. Твој објавуваш од „Мои курсеви“ → ⊞ Објави.")
     + storeSection("Лекции", "Поединечни лекции, со материјалите на кои се повикуваат.", storeList.lessons, lessonCard, "Уште никој нема објавено лекција. Твоја објавуваш од Лекции → ⊞ Објави.")
     + `<p class="faint" style="font-size:12.5px">🔒 Материјалите што не се јавни не се споделуваат: лекциите ги цитираат како „книга, стр. N“.</p>`), null, force);
 }
@@ -2691,7 +2826,7 @@ function a11yCard() {
     <div class="row" style="gap:10px;padding:0 4px 12px;border-bottom:1px solid var(--border)"><b style="min-width:70px">Брзина</b>
       <input type="range" id="a11yrate" min="-40" max="40" step="5" value="${rate}" style="flex:1" aria-label="Брзина на гласот">
       <span class="chip" id="a11yratev" style="font-family:var(--mono)">${(1 + rate / 100).toFixed(2)}×</span></div>
-    ${tog("easy", "Лесно читање", "Поголеми букви и растојание меѓу буквите и редовите, редот под глувчето се означува — за дислексија.")}
+    ${tog("easy", "Лесно читање", "Поголеми букви и растојание меѓу буквите и редовите; тоа што е под глувчето (ред, копче, наслов) се зголемува и обојува, а другото се раздвојува — за дислексија.")}
     ${tog("colorblind", "Бои за далтонисти", "Сина и портокалова наместо зелена и црвена; ✓ и ✗ остануваат.")}
     ${tog("big", "Поголеми копчиња", "Полесно со глувче, допир или контрола со очи (Windows Eye Control).")}
     ${tog("extratime", "Продолжено време на тестовите", "Тајмерот на тестовите и симулациите е 1,5 пати подолг.")}

@@ -242,7 +242,7 @@ def store_list(conn=Depends(get_conn), U=Depends(user_id)):
 def store_inside(store_id: str, conn=Depends(get_conn)):
     out = store.inside(conn, store_id)
     if not out:
-        raise HTTPException(404, "Ова повеќе го нема во „Пребарај“.")
+        raise HTTPException(404, "Ова повеќе го нема во „Библиотека“.")
     return out
 
 
@@ -286,7 +286,7 @@ def unpublish_subject(slug: str, conn=Depends(get_conn)):
 def store_take(store_id: str, conn=Depends(get_conn), U=Depends(user_id)):
     slug = store.take(conn, U, store_id)
     if not slug:
-        raise HTTPException(404, "Ова повеќе го нема во „Пребарај“.")
+        raise HTTPException(404, "Ова повеќе го нема во „Библиотека“.")
     conn.commit()                  # прозорецот веднаш бара /api/state
     return {"slug": slug}
 
