@@ -8,11 +8,14 @@
 Локалните модели работат во `workers/speech_worker.py`, со python што има torch/transformers
 (сам се бара: ASR_PYTHON, python-от на серверот, ~/anaconda3, ~/miniconda3).
 """
+import array
 import hashlib
+import io
 import json
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -20,9 +23,11 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+import wave
 from pathlib import Path
 
 from . import config
+from .providers import model_lock
 
 WORKER = Path(__file__).resolve().parents[1] / "workers" / "speech_worker.py"
 IDLE_SEC = int(os.environ.get("SPEECH_IDLE_MIN", "45")) * 60
@@ -313,18 +318,19 @@ def _auth():
     return {"Authorization": f"Bearer {config.VEZILKA_API_KEY}"} if config.VEZILKA_API_KEY else {}
 
 
-def vezilka_asr(path, prompt=None):
+def vezilka_asr(path, prompt=None, data=None, verbose=False):
+    """Снимка → (текст, грешка). data: WAV bytes наместо датотеката; verbose: цел одговор со `segments` (време по реченица)."""
     boundary = uuid.uuid4().hex
-    fields = {"model": config.VEZILKA_ASR_MODEL or "whisper-1", "language": "mk", "response_format": "json"}
+    fields = {"model": config.VEZILKA_ASR_MODEL or "whisper", "language": "mk", "response_format": "verbose_json" if verbose else "json"}
     if prompt:
         fields["prompt"] = prompt
     body = b"".join(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode() for k, v in fields.items())
-    body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{Path(path).name}\"\r\n"
-             "Content-Type: application/octet-stream\r\n\r\n").encode() + Path(path).read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+    body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{'window.wav' if data else Path(path).name}\"\r\n"
+             "Content-Type: application/octet-stream\r\n\r\n").encode() + (data or Path(path).read_bytes()) + f"\r\n--{boundary}--\r\n".encode()
     req = urllib.request.Request(config.VEZILKA_ASR_URL, data=body, method="POST",
                                  headers={"Content-Type": f"multipart/form-data; boundary={boundary}", **_auth()})
     try:
-        with urllib.request.urlopen(req, timeout=180) as r:
+        with model_lock(fields["model"]), urllib.request.urlopen(req, timeout=180) as r:
             raw = r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         print(f"VEZILKA ASR {e.code}: {e.read().decode('utf-8', 'replace')[:200]}", flush=True)
@@ -333,12 +339,91 @@ def vezilka_asr(path, prompt=None):
         print(f"VEZILKA ASR: {e}", flush=True)
         return None, "Препознавањето говор на VEZILKA не е достапно."
     try:
-        return (json.loads(raw).get("text") or "").strip(), None
+        d = json.loads(raw)
     except ValueError:
-        return raw.strip(), None
+        return ({"text": raw.strip()} if verbose else raw.strip()), None
+    return (d if verbose else (d.get("text") or "").strip()), None
 
 
-_TTS_ONE = threading.Lock()
+# ── долги снимки (предавања) преку VEZILKA API: прозорци од ~30 s, како `transcribe_window` во работникот ──
+
+API_LONG = {}      # снимката што се транскрибира: декодирана еднаш, па прозорец по прозорец
+
+
+def _pcm(path):
+    """Снимка → (16-битни примероци, честота, канали, грешка). 16-битен WAV се чита директно, друго преку ffmpeg (16 kHz моно)."""
+    try:
+        with wave.open(str(path)) as w:
+            if w.getsampwidth() == 2:
+                return w.readframes(w.getnframes()), w.getframerate(), w.getnchannels(), None
+    except (wave.Error, EOFError, OSError):
+        pass
+    exe = shutil.which("ffmpeg")
+    if not exe:
+        return None, 0, 0, "Нема ffmpeg за да ја прочитам снимката (sudo apt install ffmpeg)."
+    try:
+        p = subprocess.run([exe, "-nostdin", "-loglevel", "error", "-i", str(path), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
+                           capture_output=True, timeout=1800)
+    except (OSError, subprocess.SubprocessError):
+        p = None
+    if not p or p.returncode or not p.stdout:
+        return None, 0, 0, "ffmpeg не ја прочита снимката."
+    return p.stdout, 16000, 1, None
+
+
+def _cuts(s, fs, ch, win=30.0, look=6.0):
+    """Каде да се сече: на најтивките 0,1 s во последните `look` секунди од секој прозорец (како `cut_points` во работникот).
+    s: примероци (array 'h'), fs: примероци во секунда за сите канали заедно."""
+    n, step, frame = len(s), int(win * fs), max(ch, int(0.1 * fs) // ch * ch)
+    cuts, start = [0], 0
+    while n - start > step:
+        lo, hi = start + int((win - look) * fs), start + step
+        lo -= lo % ch
+        best, cut = None, hi
+        for a in range(lo, hi - frame + 1, frame):
+            e = sum(x * x for x in s[a:a + frame])
+            if best is None or e < best:
+                best, cut = e, a
+        cuts.append(cut)
+        start = cut
+    cuts.append(n)
+    return cuts
+
+
+def api_window(path, i, prompt=None):
+    """Прозорец i од долга снимка преку VEZILKA → ({segments, i, n, end, total}, грешка), ист облик како „tw“ од работникот."""
+    if API_LONG.get("path") != path:
+        API_LONG.clear()
+        pcm, rate, ch, err = _pcm(path)
+        if err:
+            return None, err
+        s = array.array("h")
+        s.frombytes(pcm[:len(pcm) // 2 * 2])
+        if sys.byteorder == "big":
+            s.byteswap()
+        API_LONG.update(path=path, s=s, rate=rate, ch=ch, cuts=_cuts(s, rate * ch, ch))
+    L = API_LONG
+    fs, cuts = L["rate"] * L["ch"], L["cuts"]
+    n, out = len(cuts) - 1, []
+    if i < n and cuts[i + 1] - cuts[i] > fs // 2:
+        a, b = cuts[i], cuts[i + 1]
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(L["ch"])
+            w.setsampwidth(2)
+            w.setframerate(L["rate"])
+            w.writeframes(L["s"][a:b].tobytes())
+        for attempt in range(3):              # делен сервер: повремено ја прекинува врската, па повтори
+            d, err = vezilka_asr(path, prompt, data=buf.getvalue(), verbose=True)
+            if not err:
+                break
+            time.sleep(10 * (attempt + 1))
+        if err:
+            return None, err
+        segs = d.get("segments") or [{"start": 0, "text": d.get("text") or ""}]
+        out = [[round(a / fs + (sg.get("start") or 0), 2), (sg.get("text") or "").strip()]
+               for sg in segs if (sg.get("text") or "").strip()]
+    return {"segments": out, "i": i, "n": n, "end": round(cuts[min(i + 1, n)] / fs, 1), "total": round(len(L["s"]) / fs, 1)}, None
 
 
 TTS_MAX_BYTES = 1000      # omnivoice одбива input над 1024 бајти (кирилицата е 2 бајти по буква)
@@ -389,7 +474,7 @@ def vezilka_tts_one(text):
     req = urllib.request.Request(tts_url(), data=json.dumps(payload).encode(), method="POST",
                                  headers={"Content-Type": "application/json", **_auth()})
     try:
-        with _TTS_ONE, urllib.request.urlopen(req, timeout=60) as r:     # VEZILKA: еден паралелен запрос по модел
+        with model_lock(payload["model"]), urllib.request.urlopen(req, timeout=60) as r:
             return r.read(), r.headers.get("Content-Type") or "audio/wav"
     except urllib.error.HTTPError as e:
         print(f"VEZILKA TTS: {e.code} {e.read()[:300]!r}", flush=True)

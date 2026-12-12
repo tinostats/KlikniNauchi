@@ -1552,13 +1552,14 @@ setInterval(() => { const el = $("#excd"); if (el) { const left = +el.dataset.en
 // ── settings ────────────────────────────────────────────────────────────────
 function vSettings(force) {
   const st = S.settings || {};
-  const sel = (key, label, hint) => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="flex:1"><b>${label}</b><div class="faint" style="font-size:12.5px">${hint}</div></div>
-    <select class="search" style="width:220px" data-setting="${key}">${["opus", "sonnet", "haiku"].map(m => `<option ${st[key] === m ? "selected" : ""}>${m}</option>`).join("")}</select></div>`;
+  const sel = (key, label) => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="flex:1"><b>${label}</b></div>
+    <select class="search" style="width:220px" data-setting="${key}">${[["opus", "Claude opus"], ["sonnet", "Claude sonnet"], ["haiku", "Claude haiku"], ["vezilka", "VEZILKA (Qwen4)"]].map(([m, t]) => `<option value="${m}" ${st[key] === m ? "selected" : ""}>${t}</option>`).join("")}</select></div>`;
   mount("settings|" + JSON.stringify(st), `<h1>Поставки</h1><p class="sub">Важат за сите предмети.</p>
-    <div class="card" style="max-width:820px"><h2>Модели на Claude</h2>
-      ${sel("lesson_model", "Лекции и " + T("tests"), "Најтешката работа: читање на сè, анализа на старите тестови. Најдобро: opus.")}
-      ${sel("review_model", "Преглед на " + T("test"), "Читање рачно пишување и бодување. Најдобро: opus.")}
-      ${sel("chat_model", "Прашај ВИ, резимеа, содржина", "Брзо и поштедливо со лимитите: sonnet.")}
+    <div class="card" style="max-width:820px"><h2>Модел за секоја задача</h2>
+      <p class="faint" style="margin:0 0 4px;font-size:12.5px">Ако во Профил е избрана VEZILKA, сите задачи одат на VEZILKA. Ако е избран Claude, тука може одделни задачи да ги дадеш на VEZILKA.</p>
+      ${sel("lesson_model", "Лекции и " + T("tests"))}
+      ${sel("review_model", "Преглед на " + T("test"))}
+      ${sel("chat_model", "Прашај ВИ, резимеа, содржина")}
     </div>
     <div class="card" style="max-width:820px;margin-top:16px"><h2>Календар</h2>
       <label class="check" data-calall="1"><span class="box ${st.calendar_all ? "on" : ""}"></span>Покажувај ги сите предмети (не само овој)</label></div>
@@ -2339,7 +2340,7 @@ function vProfile(force) {
       <div class="card"><h2>Модел</h2>
         ${pick("provider", "vezilka", "VEZILKA", "Македонски модели на VEZILKA: текст, говор, препознавање текст од слики. Бесплатно.", `<span class="chip" style="color:${S.vezilka ? "var(--practice)" : "var(--faint)"}">${S.vezilka ? "поврзано" : "клучот не е поставен"}</span>`)}
         ${pick("provider", "claude", "Claude", "Најдобри лекции, тестови и прегледи. Во демото: Claude Code на овој компјутер.", "")}
-        <div class="row" style="margin-top:12px"><span class="faint" style="font-size:12.5px">Моделите на Claude за секоја задача се во</span><button class="pill" data-go="settings">⚙ Поставки</button></div></div>
+        <div class="row" style="margin-top:12px"><span class="faint" style="font-size:12.5px">Модел за секоја задача (Claude или VEZILKA) се бира во</span><button class="pill" data-go="settings">⚙ Поставки</button></div></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="card"><h2>Неделна цел</h2>

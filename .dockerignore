@@ -5,3 +5,7 @@ data/
 **/__pycache__
 *.tar
 *.pyc
+*.local.md
+.claude
+venv
+.venv

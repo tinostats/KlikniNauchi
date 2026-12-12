@@ -286,21 +286,29 @@ def vezilka_ready():
     return bool(config.VEZILKA_BASE_URL and config.VEZILKA_API_KEY)
 
 
-def vezilka_chat(messages, job=None, temperature=0.3, max_tokens=None, timeout=300):
-    """VEZILKA `/chat/completions` (OpenAI формат). Враќа (текст, грешка)."""
+_LOCKS = {}
+
+
+def model_lock(model):
+    """VEZILKA: моделите се делат меѓу сите тимови, па најмногу едно барање истовремено по модел."""
+    return _LOCKS.setdefault(model, threading.Lock())
+
+
+def vezilka_chat(messages, job=None, temperature=0.3, max_tokens=None, timeout=300, model=None):
+    """VEZILKA `/chat/completions` (OpenAI формат). Враќа (текст, грешка). model: празно = четот (VEZILKA_MODEL)."""
     if not vezilka_ready():
         return None, ("VEZILKA API уште не е поставен. Во `.env` додај `VEZILKA_BASE_URL`, `VEZILKA_API_KEY` и "
                       "`VEZILKA_MODEL` (ги добиваме на хакатонот), или во Профил избери Claude.")
-    if job:
+    if job and not model:
         job.note("VEZILKA размислува…")
-    payload = {"model": config.VEZILKA_MODEL or "default", "messages": messages, "temperature": temperature}
+    payload = {"model": model or config.VEZILKA_MODEL or "default", "messages": messages, "temperature": temperature}
     if max_tokens:
         payload["max_tokens"] = max_tokens
     req = urllib.request.Request(config.VEZILKA_BASE_URL.rstrip("/") + "/chat/completions",
                                  data=json.dumps(payload).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {config.VEZILKA_API_KEY}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with model_lock(payload["model"]), urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         print(f"VEZILKA {e.code}: {e.read().decode('utf-8', 'ignore')[:300]}", flush=True)
