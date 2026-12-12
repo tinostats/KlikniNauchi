@@ -845,6 +845,8 @@ def run_lesson(job):
     if d["provider"] == "vezilka" and not d.get("resume"):
         scopes = d["scopes"] or _next_scope(job)
         text = "\n\n".join(pdf_text(d["folder"], d["current"], s["from"], s.get("to") or s["from"] + 8, 12000, d.get("own"), job=job) for s in scopes[:3])
+        if not text.strip():        # страниците од содржината ги нема во PDF-от (pdftotext враќа празно): читај од почеток
+            text = pdf_text(d["folder"], d["current"], 1, None, 12000, d.get("own"), job=job)
         if not text.strip():
             return _finish(job, "", "Не можам да го прочитам PDF-от за VEZILKA (pdftotext).")
         data, err = _vezilka_json(job, SYSTEM_JSON,
