@@ -319,7 +319,6 @@ kbd{font:11px var(--mono);border:1px solid var(--border2);border-bottom-width:2p
     <button data-v="analysis"><span class="lbl">Анализа</span></button>
     <button data-v="schedule"><span class="lbl">Распоред</span></button>
     <button data-v="chat"><span class="lbl">Прашај ВИ</span></button>
-    <button data-v="games"><span class="lbl">Игри</span></button>
     <div class="sep"></div>
     <div class="mini" id="navmini"></div>
     <div class="grow"></div>
@@ -373,6 +372,7 @@ const MONTHS = ["Јануари","Февруари","Март","Април","М�
 
 let jobLogOpen = false;
 let S = null, raw = "", view = location.hash.slice(1).split("/")[0] || localStorage.getItem("study.view") || "library", lastSubject = null;
+if (view === "games") view = "now";      // Игри се скриени
 let calMonth = null, calDay = null, lastNow = 0, clockBase = 0;
 const memo = {};
 
@@ -652,7 +652,7 @@ function render(force) {
     view = "lectures"; localStorage.setItem("study.view", view); force = true;
   }
   const fn = {now: vNow, lessons: vLessons, toc: vToc, exams: vExams, lectures: vLectures, review: vReview, colloq: vColloq, settings: vSettings, schedule: vSchedule, chat: vChat,
-    library: vLibrary, store: vStore, profile: vProfile, analysis: vAnalysis, lit: vLit, games: vGames}[view] || vNow;
+    library: vLibrary, store: vStore, profile: vProfile, analysis: vAnalysis, lit: vLit}[view] || vNow;      // Игри се скриени (vGames останува во кодот)
   (S.subject || NO_SUBJECT.includes(view) ? fn : vNoSubject)(force);
   record();
 }
@@ -668,7 +668,7 @@ function record() {
 }
 function setRoute(st) {
   clsClose();                              // „Назад“ додека е отворен ▶ Час: да не свири над друг екран
-  view = st.view; localStorage.setItem("study.view", view);
+  view = st.view === "games" ? "now" : st.view; localStorage.setItem("study.view", view);
   if (view === "colloq") examSel = st.sub || null;
   if (view === "lectures") { lectSel = st.sub || null; lectAt = null; }
   if (view === "store") openStore(st.sub || ""); else render(true);
