@@ -1,9 +1,9 @@
-"""Проба на говорот на овој компјутер: глас (VEZILKA API / espeak-ng) → снимка → препознавање (VEZILKA Whisper).
+"""Проба на говорот на овој компјутер: глас (VEZILKA API) → снимка → препознавање (VEZILKA Whisper).
 
     ~/.local/share/klikni-nauchi/venv/bin/python backend/workers/test_speech.py [снимка.webm]
 
 Без аргумент: прво го чита на глас тест-реченица (го прави wav-от), па истиот wav го препознава.
-Со аргумент: ја препознава дадената снимка. Логовите се во data/speech-asr.log и data/speech-tts.log.
+Со аргумент: ја препознава дадената снимка. Логот е во data/speech-asr.log.
 """
 import sys
 import time
@@ -28,7 +28,7 @@ def main():
         audio, ctype, engine = speech.synth(SENTENCE)
         if audio is None:
             sys.exit("   Нема глас на серверот (апликацијата ќе го користи гласот на прелистувачот).\n"
-                     "   За глас без интернет: sudo apt install espeak-ng\n"
+                     "   Провери VEZILKA_BASE_URL / VEZILKA_TTS_URL, VEZILKA_API_KEY и VEZILKA_TTS_MODEL во .env\n"
                      "   За да се тестира препознавањето, сними се: ffmpeg -f pulse -i default -t 6 -y /tmp/glas.wav\n"
                      "   па: ... test_speech.py /tmp/glas.wav")
         wav = config.DATA_DIR / "tmp" / "test-glas.wav"
@@ -51,7 +51,6 @@ def main():
     else:
         print("\nСЕ РАБОТИ ✓")
     speech.ASR.stop()
-    speech.TTS.stop()
 
 
 if __name__ == "__main__":

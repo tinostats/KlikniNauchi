@@ -50,7 +50,7 @@ html.a11y-easy .nav button:hover{font-size:20px;padding-top:13px;padding-bottom:
 html.a11y-easy .nav #navsubj:hover{font-size:15px!important;white-space:normal!important;overflow:visible!important;color:var(--text);line-height:1.4}
 html.a11y-easy .nav #navmini:hover{font-size:16px}html.a11y-easy .nav #navmini:hover div[style*='12.5px']{font-size:17px!important}
 html.a11y-big .box{width:24px;height:24px}
-.readbtn{opacity:.55;padding:3px 9px}.readbtn:hover,.readbtn.on{opacity:1}.readbtn.on{border-color:var(--accent);color:var(--accent2)}
+.readbtn{opacity:.55;padding:3px 9px}.voice svg{width:11px;height:11px;fill:currentColor;display:block}.voice.on,.btn.ghost.voice.on,.readbtn.voice.on{color:var(--danger);border-color:var(--danger)}.readbtn:hover,.readbtn.on{opacity:1}.readbtn.on{border-color:var(--accent);color:var(--accent2)}
 .subline{background:rgba(0,0,0,.78);color:#fff;font-size:15px;line-height:1.5;padding:6px 12px;min-height:1.5em;text-align:center}
 .subline:empty{display:none}
 /* 🎮 Игри */
@@ -374,6 +374,9 @@ let jobLogOpen = false;
 let S = null, raw = "", view = location.hash.slice(1).split("/")[0] || localStorage.getItem("study.view") || "library", lastSubject = null;
 let calMonth = null, calDay = null, lastNow = 0, clockBase = 0;
 const memo = {};
+// Читање на глас: круг = прочитај, квадрат = запри (без емоџи)
+const VOICE_ICO = {play: `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/></svg>`,
+  stop: `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/></svg>`};
 
 // ── server ──────────────────────────────────────────────────────────────────
 // ■ Стоп е внатре во лентата што го отвора дневникот (data-joblog): мора да се фати пред неа, инаку само се отвора дневникот.
@@ -825,7 +828,7 @@ function stepBlock(cur) {
   return `
   <div class="stephead">${chipK(st.kind)}${exam}<span class="faint">Лекција ${li + 1} · ${esc(lesson.title)} · чекор ${si + 1}/${lesson.steps.length}</span>${mistakeChip(lesson.mistakes)}<span class="grow"></span>
     <button class="pill readbtn" data-clsopen="${li},${i}" title="▶ Час: лекцијата како видео, од овој чекор" aria-label="Час од овој чекор">▶</button>
-    <button class="pill readbtn ${readJob && readJob.step === i ? "on" : ""}" data-readstep="${i}" title="${readJob && readJob.step === i ? "Запри го читањето" : "Прочитај го чекорот на глас"}">${readJob && readJob.step === i ? "⏹" : "🔊"}</button>
+    <button class="pill readbtn voice ${readJob && readJob.step === i ? "on" : ""}" data-readstep="${i}" title="${readJob && readJob.step === i ? "Запри го читањето" : "Прочитај го чекорот на глас"}" aria-label="${readJob && readJob.step === i ? "Запри го читањето" : "Прочитај го чекорот на глас"}">${readJob && readJob.step === i ? VOICE_ICO.stop : VOICE_ICO.play}</button>
     <button class="pill" data-open='${esc(JSON.stringify({file, page: st.page}))}'>📄 ${esc(String(file || "").split("/").pop())} стр. ${st.page}</button></div>
   <div class="steptitle">${esc(st.title)}</div>
   <div class="progressline"><i style="width:${total ? 100 * ndone / total : 0}%"></i></div>
@@ -1188,7 +1191,7 @@ function oralHtml(id, e, d, reviewing) {
   const x = items[i], rec = oralRec && oralRec.key === x.key, busy = oralBusy.has(x.key), has = !!x.text.trim();
   return `<div class="row" style="gap:6px;flex-wrap:wrap;margin:16px 0 10px">${items.map((y, j) => `<button class="pill" data-oralgo="${j}" style="${j === i ? "border-color:var(--accent);color:var(--accent2)" : ""}">${esc(y.t.n)}${oralBusy.has(y.key) ? " …" : y.text.trim() ? " ✓" : ""}</button>`).join("")}
       <span class="grow"></span><span class="faint" style="font-size:12px">одговорени ${done}/${n}</span></div>
-    <div class="callout exam"><div class="row"><b style="flex:1">Прашање ${esc(x.t.n)} од ${n} · ${x.t.points} поени</b><button class="btn ghost" data-oralsay="${i}" title="Прочитај го прашањето на глас">🔊</button></div>
+    <div class="callout exam"><div class="row"><b style="flex:1">Прашање ${esc(x.t.n)} од ${n} · ${x.t.points} поени</b><button class="btn ghost voice ${saying === i ? "on" : ""}" data-oralsay="${i}" title="${saying === i ? "Запри го читањето" : "Прочитај го прашањето на глас"}" aria-label="${saying === i ? "Запри го читањето" : "Прочитај го прашањето на глас"}">${saying === i ? VOICE_ICO.stop : VOICE_ICO.play}</button></div>
       <div class="prose" style="font-size:16px">${md(x.t.text)}</div></div>
     <div class="row" style="gap:10px;margin:14px 0 10px">
       ${rec ? `<button class="btn primary" data-oralstop="1" style="background:var(--danger);border-color:var(--danger)">■ Стоп</button>
@@ -1207,7 +1210,7 @@ function oralHtml(id, e, d, reviewing) {
 }
 function oralAfterDraw(id, e, d) {
   const i = oralIdx[id] || 0, t = (e.tasks || [])[i]; if (!t) return;
-  if (oralAuto && oralSpoken[id] !== i && !oralRec) { oralSpoken[id] = i; say(t.text, (e.tasks[i + 1] || {}).text); }
+  if (oralAuto && oralSpoken[id] !== i && !oralRec) { oralSpoken[id] = i; say(t.text, (e.tasks[i + 1] || {}).text, i); }
 }
 function oralGo(id, i) { oralFlush(); stopSpeech(); oralIdx[id] = i; drawExam(id, false); }
 function oralSave(key, n, text) {
@@ -1256,34 +1259,40 @@ async function oralSend(id, n, key, blob) {
   } catch (err) { oralInfo = "⚠ " + errText(err); toast(oralInfo); }
   oralBusy.delete(key); if (examSel === id) drawExam(id, false);
 }
-async function say(text, next) {
-  stopSpeech();
-  const body = t => ({method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({text: t, lang: uiLang()})});
+async function say(text, next, idx) {     // idx: кое прашање (за копчето круг/квадрат)
+  stopSpeech(); sayMark(idx ?? null);
+  const gen = ttsGen, body = t => ({method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({text: t, lang: uiLang()})});
   try {
     const r = await fetch("/api/tts", body(text));
+    if (gen !== ttsGen) return;               // запрено додека се вчитуваше
     if (r.ok) {
       ttsServer = true;
-      const url = URL.createObjectURL(await r.blob()), a = new Audio(url); ttsAudio = a;
-      a.onended = () => URL.revokeObjectURL(url);
-      a.play().catch(() => toast("Кликни 🔊 за да го слушнеш прашањето."));
+      const blob = await r.blob(); if (gen !== ttsGen) return;
+      const url = URL.createObjectURL(blob), a = new Audio(url); ttsAudio = a;
+      a.onended = () => { URL.revokeObjectURL(url); if (ttsAudio === a) { ttsAudio = null; sayMark(null); } };
+      a.play().catch(() => toast("Кликни на кругот за да го слушнеш прашањето."));
       if (next) fetch("/api/tts", body(next)).catch(() => {});   // следното прашање однапред, да нема чекање
       return;
     }
-    ttsServer = false;
-    const j = await r.json().catch(() => ({}));
-    speakBrowser(j.text || text);
-  } catch (e) { speakBrowser(text); }
+    ttsServer = false; noVoice(); sayMark(null);
+  } catch (e) { if (gen === ttsGen) { noVoice(); sayMark(null); } }
 }
-function speakBrowser(t) {
-  if (!window.speechSynthesis) return toast("Нема глас за читање на овој компјутер.");
-  const voices = speechSynthesis.getVoices();
-  const v = ["mk", "sr", "bg", "hr", "ru"].map(l => voices.find(x => (x.lang || "").toLowerCase().startsWith(l))).find(Boolean);
-  const u = new SpeechSynthesisUtterance(String(t).replace(/[$\\{}_^*#`]/g, " "));
-  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "mk-MK";
-  u.rate = 0.95 * (1 + (a11y().rate || 0) / 100); speechSynthesis.speak(u);
+let noVoiceAt = 0;
+function noVoice() {     // глас има само од VEZILKA (без гласот на прелистувачот); пораката најмногу еднаш на 30 с
+  if (Date.now() - noVoiceAt > 30000) { noVoiceAt = Date.now(); toast("Гласот на VEZILKA моментално не работи."); }
 }
-function stopSpeech() { if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; } if (window.speechSynthesis) speechSynthesis.cancel(); }
-// ── ♿ Пристапност и читање на глас (🔊 на чекорот, ▶ Час): по пасуси, следниот се вчитува однапред; никогаш само од себе ──
+let ttsGen = 0;            // се зголемува на секое запирање: аудио што уште се вчитува потоа не тргнува
+function stopSpeech() { ttsGen++; if (ttsAudio) { ttsAudio.pause(); ttsAudio.currentTime = 0; ttsAudio = null; } sayMark(null); }
+let saying = null;        // прашањето што се вчитува или чита: неговото копче е квадрат (запри), другите круг
+function sayMark(idx) {
+  saying = idx;
+  document.querySelectorAll("[data-oralsay]").forEach(b => {
+    const on = saying === +b.dataset.oralsay;
+    b.classList.toggle("on", on); b.innerHTML = on ? VOICE_ICO.stop : VOICE_ICO.play;
+    b.title = b.ariaLabel = on ? "Запри го читањето" : "Прочитај го прашањето на глас";
+  });
+}
+// ── ♿ Пристапност и читање на глас (круг/квадрат на чекорот, ▶ Час): по пасуси, следниот се вчитува однапред; никогаш само од себе ──
 const a11y = () => (S && S.settings && S.settings.a11y) || {};
 const examMin = e => Math.round((e.duration_min || 90) * (a11y().extratime ? 1.5 : 1));
 // Лесно читање (дислексија): тоа што е под глувчето се зголемува и обојува на самото место, а околното се раздвојува.
@@ -1469,28 +1478,19 @@ function playOne(r, job) {      // → Promise што завршува кога 
   return new Promise(res => {
     if (job.cancel) return res();
     if (r.url) { const a = new Audio(r.url); ttsAudio = a; job.audio = a; a.onended = () => { URL.revokeObjectURL(r.url); res(); }; a.onerror = () => res(); a.play().catch(() => res()); return; }
-    if (!window.speechSynthesis) return res();
-    const u = browserUtter(r.browser, r.lang); u.onend = () => res(); u.onerror = () => res(); speechSynthesis.speak(u);
+    noVoice(); res();
   });
-}
-function browserUtter(text, lang) {   // гласот на прелистувачот: јазикот на лекцијата, а за македонски и најблиските словенски
-  const u = new SpeechSynthesisUtterance(String(text).replace(/[$\\{}_^*#`]/g, " "));
-  const pref = {mk: ["mk", "sr", "bg", "hr"], rup: ["ro"], rom: ["bs", "hr", "sr"]}[lang || "mk"] || [lang];
-  const v = pref.map(l => speechSynthesis.getVoices().find(x => (x.lang || "").toLowerCase().startsWith(l))).find(Boolean);
-  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang && lang !== "mk" ? lang : "mk-MK";
-  u.rate = 0.95 * (1 + (a11y().rate || 0) / 100);
-  return u;
 }
 let readJob = null;
 function readStop() {
   if (readJob) readJob.cancel = true; readJob = null; stopSpeech();
-  document.querySelectorAll("[data-readstep].on").forEach(b => { b.classList.remove("on"); b.textContent = "🔊"; b.title = "Прочитај го чекорот на глас"; });
+  document.querySelectorAll("[data-readstep].on").forEach(b => { b.classList.remove("on"); b.innerHTML = VOICE_ICO.play; b.title = b.ariaLabel = "Прочитај го чекорот на глас"; });
 }
 async function readAloud(parts, step, lang) {
   readStop();
   const job = readJob = {cancel: false, step}, chunks = readChunks(parts);
   const btn = document.querySelector(`[data-readstep="${step}"]`);
-  if (btn) { btn.classList.add("on"); btn.textContent = "⏹"; btn.title = "Запри го читањето"; }
+  if (btn) { btn.classList.add("on"); btn.innerHTML = VOICE_ICO.stop; btn.title = btn.ariaLabel = "Запри го читањето"; }
   let next = chunks.length ? ttsFetch(chunks[0], lang) : null;
   for (let i = 0; i < chunks.length; i++) {
     const cur = await next; if (job.cancel) return;
@@ -1513,7 +1513,7 @@ document.addEventListener("click", e => {
   const d = o.dataset, id = examSel, ex = (examCache[id] || {}).exam || {}, n = (ex.tasks || []).length, i = oralIdx[id] || 0;
   if (d.oralgo !== undefined) return oralGo(id, +d.oralgo);
   if (d.oralnav) return oralGo(id, Math.max(0, Math.min(n - 1, i + +d.oralnav)));
-  if (d.oralsay !== undefined) { const t = ex.tasks[+d.oralsay]; return t && say(t.text); }
+  if (d.oralsay !== undefined) { if (saying === +d.oralsay) return stopSpeech(); const t = ex.tasks[+d.oralsay]; return t && say(t.text, null, +d.oralsay); }
   if (d.oralrec !== undefined) return oralStart(id, +d.oralrec);
   if (d.oralstop) return oralStop();
   if (d.oralclear !== undefined) { const t = ex.tasks[+d.oralclear]; if (t && confirm("Да го избришам одговорот на ова прашање?")) { oralSave(id + "|" + t.n, t.n, ""); oralFlush(); drawExam(id, false); } return; }
@@ -2461,7 +2461,6 @@ function clsHalt() {                        // запира сè што свир
   const c = cls; if (!c) return;
   c.gen++; c.started = false;
   if (c.audio) { c.audio.pause(); c.audio = null; }
-  if (c.voice && window.speechSynthesis) speechSynthesis.cancel(); c.voice = false;
   clearTimeout(c.timer); c.t0 = 0;
   if (c.vid) { c.vid.pause(); c.vid = null; }
   const f = $("#clsyt"); if (f) ytCmd(f, "pauseVideo");
@@ -2500,10 +2499,7 @@ function clsChunk(c, gen, g, k, r, inner) {
       a.onloadedmetadata = () => { if (inner > 0.3 && inner < a.duration - 0.2) a.currentTime = inner; };
       a.onended = () => res(); a.onerror = () => res();
       a.play().catch(err => { if (err && err.name === "NotAllowedError" && gen === c.gen) { c.pos = sayCum(g, k) + inner; c.playing = false; clsHalt(); clsBar(true); } res(); });
-    } else if (window.speechSynthesis) {      // без звук од серверот: гласот на прелистувачот, од почетокот на парчето
-      const u = browserUtter(r.browser, r.lang); c.voice = true; c.t0 = performance.now();
-      u.onend = () => res(); u.onerror = () => res(); speechSynthesis.speak(u);
-    } else { c.t0 = performance.now(); c.timer = setTimeout(res, g.durs[k] * 1000); }
+    } else { noVoice(); c.t0 = performance.now(); c.timer = setTimeout(res, g.durs[k] * 1000); }   // без глас од VEZILKA: само текстот, со истото време
   });
 }
 function clsClip(c, gen) {
@@ -2831,7 +2827,7 @@ function a11yCard() {
     ${tog("big", "Поголеми копчиња", "Полесно со глувче, допир или контрола со очи (Windows Eye Control).")}
     ${tog("extratime", "Продолжено време на тестовите", "Тајмерот на тестовите и симулациите е 1,5 пати подолг.")}
     ${tog("subtitles", "Титлови на видеата", "Текстот од транскриптот се прикажува под исечоците и во „Час“.")}
-    <p class="faint" style="margin:10px 0 0;font-size:12px">🔊 на секој чекор ја чита лекцијата на глас — само кога ќе кликнеш.</p></div>`;
+    <p class="faint" style="margin:10px 0 0;font-size:12px">Кругот на секој чекор ја чита лекцијата на глас, а квадратот го запира — само кога ќе кликнеш.</p></div>`;
 }
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-a11ytry]");

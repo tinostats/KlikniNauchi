@@ -45,7 +45,7 @@ VEZILKA_BASE_URL=https://…/v1
 VEZILKA_API_KEY=…
 VEZILKA_MODEL=…
 VEZILKA_ASR_URL=https://…/v1/audio/transcriptions   # говор → текст преку API (по избор)
-VEZILKA_TTS_URL=https://…/v1/audio/speech           # текст → говор преку API (по избор)
+VEZILKA_TTS_URL=                                   # текст → говор: само VEZILKA (празно = {BASE_URL}/audio/speech)
 
 LOGIN_FIRST=1                   # апликацијата почнува со најава (празно = најава се бара кога ќе се користи нешто)
 
@@ -53,7 +53,6 @@ LOGIN_FIRST=1                   # апликацијата почнува со �
 ASR_PYTHON=/патека/до/python    # python со torch+transformers+peft; празно = сам бара (venv, ~/anaconda3)
 ASR_DEVICE=auto                 # auto | gpu16 | gpu32 | cpu   (auto: GPU fp16; ако даде NaN, сам оди на fp32/CPU)
 ASR_MODEL=                      # празно = VEZILKA Whisper (LoRA), whisper = без LoRA, faster-whisper
-TTS_MODEL=                      # HF VITS модел за македонски, ако се најде; инаку espeak-ng → гласот на прелистувачот
 ```
 
 ## Усно испрашување — говор на овој компјутер
@@ -61,7 +60,6 @@ TTS_MODEL=                      # HF VITS модел за македонски, 
 ```bash
 ~/.local/share/klikni-nauchi/venv/bin/pip install -r backend/requirements-speech.txt
 ~/.local/share/klikni-nauchi/venv/bin/python -c "from huggingface_hub import snapshot_download as d; d('openai/whisper-large-v3-turbo'); d('vezilka-ai/vezilka-whisper-large-v3-turbo-mk-lora')"
-sudo apt install espeak-ng      # глас за читање на прашањата без интернет
 ~/.local/share/klikni-nauchi/venv/bin/python backend/workers/test_speech.py           # проба: глас → препознавање
 ~/.local/share/klikni-nauchi/venv/bin/python backend/workers/test_speech.py снимка.wav
 ```
@@ -82,7 +80,7 @@ backend/app/generate.py     задачи за моделите: лекција, 
 backend/app/providers.py    Claude Code (claude -p) и VEZILKA API, задачи во позадина
 backend/app/coding.py       задачи со код: компајлирање и тестови преку godbolt.org, резерва wandbox.org (проба: python3 backend/test_coding.py)
 backend/app/store.py        „Пребарај“: објавување своја лекција или цел предмет и земање туѓи (проба: python3 backend/test_store.py)
-backend/app/speech.py       глас и препознавање (VEZILKA API, локален worker, espeak-ng)
+backend/app/speech.py       глас и препознавање (глас: VEZILKA API; препознавање: VEZILKA API или локален worker)
 backend/app/analysis.py     анализа на слабостите и мерење време по чекор (со согласност)
 backend/workers/            процес за говорните модели + проби
 backend/web/                companion.html (апликацијата) и print.html

@@ -2,10 +2,8 @@
 """Говор за Кликни Научи, во посебен процес (за да не го товари серверот со torch).
 
     python -I speech_worker.py asr   # говор → текст: VEZILKA Whisper (LoRA врз whisper-large-v3-turbo)
-    python -I speech_worker.py tts   # текст → говор: VITS модел од Hugging Face (TTS_MODEL во .env)
 
-Протокол: на stdin по еден JSON ред {"id": 1, "op": "asr", "path": "снимка.webm"} или
-{"id": 2, "op": "tts", "text": "...", "out": "излез.wav"}; на stdout одговор `@@KN {"id": 1, "text": "..."}`.
+Протокол: на stdin по еден JSON ред {"id": 1, "op": "asr", "path": "снимка.webm"}; на stdout одговор `@@KN {"id": 1, "text": "..."}`.
 Сè друго што печатат библиотеките оди во stderr (data/speech-*.log).
 
 Се пушта со python што има torch + transformers (+ peft за VEZILKA LoRA) или faster-whisper.
@@ -27,7 +25,6 @@ LORA = os.environ.get("KN_ASR_LORA") or "vezilka-ai/vezilka-whisper-large-v3-tur
 MODE = (os.environ.get("KN_ASR_MODEL") or "").lower()       # "", vezilka, whisper, faster-whisper
 DEVICE = (os.environ.get("KN_ASR_DEVICE") or "auto").lower()  # auto, gpu16, gpu32, cpu
 SILENCE_DB = -50.0
-TTS = os.environ.get("KN_TTS_MODEL") or ""
 SR = 16000
 
 
@@ -281,52 +278,6 @@ def make_asr():
     raise RuntimeError(" | ".join(errors)[:600])
 
 
-class MmsTts:
-    def __init__(self):
-        from transformers import AutoTokenizer, VitsModel
-        if not TTS:
-            raise RuntimeError("не е поставен TTS_MODEL")
-        path = hub(TTS)
-        self.tok = AutoTokenizer.from_pretrained(path)
-        if getattr(self.tok, "is_uroman", False):
-            raise RuntimeError("моделот бара uroman (латиница)")
-        self.dev = device()[0]
-        self.model = VitsModel.from_pretrained(path).to(self.dev).eval()
-        self.rate = self.model.config.sampling_rate
-        self.engine = TTS.split("/")[-1]
-
-    def __call__(self, text, out):
-        import re
-        import wave
-
-        import numpy as np
-        import torch
-        torch.manual_seed(0)  # VITS е случаен; исто прашање → ист глас
-        pieces, cur = [], ""
-        for s in re.split(r"(?<=[.!?;:])\s+|\n+", text):
-            if len(cur) + len(s) > 280 and cur:
-                pieces.append(cur)
-                cur = ""
-            cur = (cur + " " + s).strip()
-        if cur:
-            pieces.append(cur)
-        audio, pause = [], np.zeros(int(self.rate * 0.3), np.float32)
-        for p in pieces:
-            inp = self.tok(p, return_tensors="pt").to(self.dev)
-            if inp["input_ids"].shape[1] < 2:
-                continue
-            with torch.inference_mode():
-                audio += [self.model(**inp).waveform[0].float().cpu().numpy(), pause]
-        if not audio:
-            raise RuntimeError("нема што да се прочита")
-        pcm = (np.clip(np.concatenate(audio), -1, 1) * 32767).astype("<i2")
-        with wave.open(out, "wb") as f:
-            f.setnchannels(1)
-            f.setsampwidth(2)
-            f.setframerate(self.rate)
-            f.writeframes(pcm.tobytes())
-
-
 def main():
     model, failed = None, None
     send(ready=True, role=ROLE, pid=os.getpid(), python=sys.executable)
@@ -342,7 +293,7 @@ def main():
                     raise RuntimeError(failed[1])
                 t0 = time.time()
                 try:
-                    model = make_asr() if ROLE == "asr" else MmsTts()
+                    model = make_asr()
                 except Exception as e:
                     failed = (time.time(), f"{type(e).__name__}: {e}"[:600])
                     raise
@@ -358,9 +309,6 @@ def main():
             elif op == "asr":
                 text = model(decode(req["path"]), (req.get("prompt") or "")[:240] or None)
                 send(id=rid, text=text, engine=model.engine, sec=round(time.time() - t0, 2))
-            elif op == "tts":
-                model(req["text"], req["out"])
-                send(id=rid, out=req["out"], engine=model.engine, sec=round(time.time() - t0, 2))
             else:
                 send(id=rid, error=f"непозната операција {op}")
         except Exception as e:
