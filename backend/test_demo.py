@@ -64,6 +64,10 @@ for sid, slug, src, folder in mine:
 s0, rel0 = pub[0]
 copy = next(Path(f) / rel0 for _, _, src, f in mine if conn.execute("SELECT slug FROM subjects WHERE id = ?", (src,)).fetchone()[0] == s0)
 assert copy.is_file() and os.stat(copy).st_ino == os.stat(data / "subjects" / s0 / rel0).st_ino, copy
+for sid, slug, src, folder in mine:       # отворена е истата лекција како кај авторот
+    a = conn.execute("SELECT store_id FROM lessons WHERE subject_id = ? AND status = 'active'", (src,)).fetchone()
+    b = conn.execute("SELECT store_id FROM lessons WHERE subject_id = ? AND status = 'active'", (sid,)).fetchall()
+    assert len(b) == 1 and (not a or b[0][0] == a[0]), (slug, a, b)
 cur = conn.execute("SELECT current_subject_id FROM users WHERE id = ?", (g,)).fetchone()[0]
 assert cur in [m[0] for m in mine]
 g2 = demo.new_guest(conn)                  # втор гостин: свои копии, исти фајлови

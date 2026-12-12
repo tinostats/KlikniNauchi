@@ -26,10 +26,9 @@ REPO = Path(__file__).resolve().parents[1]
 
 SUBJECTS = {   # slug во твојата база → опис во Библиотеката
     "verojatnost-i-statistika": "Факултет (ФИНКИ): простор на веројатност, условна веројатност, случајни променливи и распределби. Со исечоци од снимените предавања.",
-    "metrichki-prostori": "Факултет: метрички простори, отворени и затворени множества, низи, комплетност.",
-    "finansiska-matematika": "Факултет: камата, периодични влогови, дисконтни пресметувања и ренти.",
     "makedonski-jazik-za-treto-oddelenie": "Основно училиште, 3. одделение, според наставната програма на Бирото за развој на образованието.",
 }
+SKIP_LESSONS = ["montgomery"]   # лекции што не одат во демото (наслов содржи)
 PRIVATE = ["montgomery", "introduction_to_probability", "zbirka resenih", "zbirka_zadataka", "libgen", "springer"]
 
 PERSONAL = ["sessions", "progress", "answers", "events", "srs_items", "chats", "mistakes", "attempts", "subject_state"]
@@ -75,6 +74,8 @@ def main():
         c.execute(f"DELETE FROM {t}")
     for t in PER_SUBJECT:
         c.execute(f"DELETE FROM {t} WHERE subject_id NOT IN ({q})", ids)
+    for pat in SKIP_LESSONS:
+        c.execute("DELETE FROM lessons WHERE lower(title) LIKE ?", (f"%{pat}%",))
     c.execute("DELETE FROM steps WHERE lesson_id NOT IN (SELECT id FROM lessons)")
     c.execute(f"DELETE FROM subjects WHERE id NOT IN ({q})", ids)
     c.execute(f"UPDATE subjects SET owner_id = ? WHERE id IN ({q})", [owner, *ids])
@@ -83,6 +84,12 @@ def main():
               " consent_analytics = 0, activity = NULL, study_active = 0, settings = NULL, current_subject_id = ? WHERE id = ?",
               (scrypt_unknown(), ids[0], owner))
     c.execute("UPDATE lessons SET author_id = NULL")
+
+    # секој курс има отворена лекција (кај гостинот се отвора истата); ако сите се во архива, најновата
+    for sid in ids:
+        if not c.execute("SELECT 1 FROM lessons WHERE subject_id = ? AND status = 'active'", (sid,)).fetchone():
+            c.execute("UPDATE lessons SET status = 'active', finished_at = NULL WHERE id = (SELECT MAX(id) FROM lessons"
+                      " WHERE subject_id = ? AND total_steps > 0)", (sid,))
 
     # авторски права: овие книги не се споделуваат
     for m in c.execute("SELECT id, path FROM materials").fetchall():

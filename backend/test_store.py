@@ -213,7 +213,9 @@ conn.commit()
 kaj_vera = store.take(conn, vera, b["id"])
 conn.commit()
 st = study.snapshot(conn, vera)
-assert st["subject"]["title"] == "СП од нула" and st["script"]["title"] == "Рекурзија" and [h["title"] for h in st["history"]] == ["Низи"], "првата лекција е активна"
+at_ana = conn.execute("SELECT title FROM lessons WHERE subject_id = ? AND status = 'active'", (subj(predmet)["id"],)).fetchone()
+want = at_ana[0] if at_ana else "Рекурзија"
+assert st["subject"]["title"] == "СП од нула" and st["script"]["title"] == want and [h["title"] for h in st["history"]] == [t for t in ("Рекурзија", "Низи") if t != want], "отворена е истата лекција како кај авторот"
 assert st["lesson"]["author"] == "Ана" and st["script"]["lessons"][0]["steps"][0]["standard"] == "1.1.1", "со програмата важат и стандардите"
 assert st["mainFile"] == "Литература/javna.pdf" and [x[0] for x in st["toc"]] == ["Глава 1"]
 assert subj(kaj_vera)["program"] == program and [m["role"] for m in study.programs(conn, subj(kaj_vera))] == ["official"]

@@ -83,6 +83,17 @@ def allowed(ip):
     return True
 
 
+def _same_active(conn, store_id, slug):
+    """Отворена е истата лекција како кај авторот (последната, најдобрата), не најстарата."""
+    best = conn.execute("SELECT l.store_id FROM lessons l JOIN subjects s ON s.id = l.subject_id"
+                        " WHERE s.store_id = ? AND s.owner_id = ? AND l.status = 'active'", (store_id, config.DEMO_OWNER)).fetchone()
+    copy = conn.execute("SELECT l.id, l.subject_id FROM lessons l JOIN subjects s ON s.id = l.subject_id WHERE s.slug = ? AND l.store_id = ?",
+                        (slug, best[0])).fetchone() if best else None
+    if copy:
+        conn.execute("UPDATE lessons SET status = 'archived' WHERE subject_id = ? AND status = 'active' AND id != ?", (copy[1], copy[0]))
+        conn.execute("UPDATE lessons SET status = 'active', finished_at = NULL WHERE id = ?", (copy[0],))
+
+
 def new_guest(conn):
     """→ id на нова пробна сметка со сите демо-курсеви; првиот курс е отворен."""
     uid = conn.execute("INSERT INTO users (name, username, provider, created_at) VALUES (?, ?, ?, ?)",
@@ -91,6 +102,8 @@ def new_guest(conn):
     first = None
     for sid in libraries(conn):
         slug = store.take(conn, uid, sid)          # take отвора своја трансакција
+        if slug:
+            _same_active(conn, sid, slug)
         conn.commit()
         first = first or slug
     if first:

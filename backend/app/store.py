@@ -238,7 +238,8 @@ def _copy_frame(conn, src, sid, public):
 
 def take(conn, user_id, store_id):
     """Копија на објавената лекција или Library кај корисникот → slug на неговиот предмет, или None ако ја нема во Store.
-    Лекциите од ист предмет одат во ист предмет; првата земена станува активна, другите и претходната одат во архива."""
+    Лекциите од ист предмет одат во ист предмет. Кај Library отворена станува истата лекција што е отворена кај авторот
+    (ако нема таква, првата); другите и претходната одат во архива."""
     conn.execute("BEGIN IMMEDIATE")      # два клика еден по друг не прават две копии
     lesson, src = _published(conn, store_id)
     if not src:
@@ -270,13 +271,16 @@ def take(conn, user_id, store_id):
     else:
         conn.execute("UPDATE subjects SET store_id = ? WHERE id = ?", (store_id, sid))
         have = {r[0] for r in conn.execute("SELECT store_id FROM lessons WHERE subject_id = ?", (sid,))}
-        scripts = []
+        scripts, opened = [], False
         for l in _lessons(conn, src["id"]):
             if not l["store_id"]:        # и необјавена посебно: по него одговорите од копијата се бројат кај авторот
                 l["store_id"] = secrets.token_hex(8)
                 conn.execute("UPDATE lessons SET store_id = ? WHERE id = ?", (l["store_id"], l["id"]))
             if l["store_id"] not in have:
                 scripts.append((l["store_id"], study.load_script(conn, l)))
+                if l["status"] == "active" and not opened:      # отворената лекција на авторот е отворена и во копијата, не најстарата
+                    opened = True
+                    scripts.insert(0, scripts.pop())
         public, _, lectures = _sources(conn, src)
     for m in sorted(public, key=lambda m: m["path"] != src["main_file"]):      # главната книга на авторот прва: таа станува главна
         _place(study.safe_abs(src, m["path"]), study.abs_path(subj, m["path"]))
