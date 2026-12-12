@@ -7,11 +7,15 @@
 VEZILKA (кога ќе има клуч): разговор, клуч, ривју на усни/текстуални одговори, и лекција/колоквиум/содржина од текстот
 на PDF-от (`pdftotext`), бидејќи нема алатки за читање датотеки.
 """
+import base64
+import hashlib
 import json
+import mimetypes
 import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 import traceback
 from pathlib import Path
@@ -211,6 +215,11 @@ def model_for(u, kind):
     if kind in ("lesson", "exam"):
         return s.get("lesson_model") or "opus"
     return s.get("review_model") or "opus"
+
+
+def provider_for(u, kind):
+    """VEZILKA ако е избрана во Профил (за сè) или во Поставки за оваа задача; инаку Claude."""
+    return "vezilka" if model_for(u, kind) == "vezilka" else (u.get("provider") or config.DEFAULT_PROVIDER)
 
 
 # ─────────────────────────────────────────────────────────────── работна папка (наместо `.study/`)
@@ -517,6 +526,7 @@ def _launch(ctx, kind, runner, exam=None, data=None, status=None):
     job = Job(ctx.uid, ctx.subj["id"], kind, exam=exam)
     job.data = dict(_info(ctx), **(data or {}))
     job.data["model"] = model_for(ctx.u, kind)
+    job.data["provider"] = provider_for(ctx.u, kind)
     if status:
         study.set_status(ctx.uid, status)        # пред почетокот: брза задача го заменува со својот резултат
 
@@ -596,7 +606,7 @@ def run_program(job):
     work = Path(d["work"])
     started = time.time()
     if d["provider"] == "vezilka" and not d.get("resume"):
-        text = pdf_text(d["folder"], d["current"], 1, None, 60000, d.get("own"))
+        text = pdf_text(d["folder"], d["current"], 1, None, 60000, d.get("own"), job=job)
         if not text:
             return _finish(job, "", "pdftotext не ја прочита програмата.")
         data, err = _vezilka_json(job, SYSTEM_JSON, f"Ова е официјална {program_kind(d.get('aud'))}. Од текстот подолу запиши JSON во овој облик, "
@@ -627,7 +637,7 @@ def run_program(job):
 
 
 def start_exam(ctx, cmd):
-    if (ctx.u.get("provider") or config.DEFAULT_PROVIDER) == "vezilka" and not vezilka_ready():
+    if provider_for(ctx.u, "exam") == "vezilka" and not vezilka_ready():
         study.set_status(ctx.uid, "⚠ " + vezilka_chat([], None)[1])
         return False
     kind = cmd.get("type") if cmd.get("type") in MOCK else "topics"
@@ -741,25 +751,82 @@ def _read_json(path, since):
         return None
 
 
-def pdf_text(folder, rel, first=1, last=None, limit=20000, own=None):
-    """Текст од PDF (`pdftotext`), за VEZILKA, која не може сама да ги чита датотеките."""
+def pdf_text(folder, rel, first=1, last=None, limit=20000, own=None, job=None):
+    """Текст од PDF (`pdftotext`), за VEZILKA, која не може сама да ги чита датотеките.
+    Скенирани страници (без текст) ги чита VEZILKA OCR."""
     exe = shutil.which("pdftotext")
     rel = rel or ""
     path = (Path(own) / rel[len(study.OWN):]) if rel.startswith(study.OWN) and own else Path(folder or "") / rel
     if not exe or not path.is_file():
         return ""
-    args = [exe, "-layout", "-f", str(max(1, first))]
+    first = max(1, first)
+    args = [exe, "-layout", "-enc", "UTF-8", "-f", str(first)]
     if last:
         args += ["-l", str(last)]
     try:
-        out = subprocess.run(args + [str(path), "-"], capture_output=True, text=True, timeout=60).stdout
+        out = subprocess.run(args + [str(path), "-"], capture_output=True, encoding="utf-8", errors="replace", timeout=60).stdout
     except (OSError, subprocess.SubprocessError):
         return ""
-    return re.sub(r"[ \t]+", " ", out)[:limit]
+    pages = out.split("\f")            # pdftotext ги дели страниците со \f, а по последната има уште еден
+    if out.endswith("\f"):
+        pages[-2] += "\f"
+        pages.pop()
+    size, read = 0, 0
+    for i, p in enumerate(pages):
+        if size >= limit or (job and job.stopped):
+            break
+        # shortcut: најмногу OCR_MAX_PAGES скенирани страници по повик; ако треба цела скенирана книга, OCR во позадина при додавање
+        if len(re.findall(r"\w", p)) < 40 and read < OCR_MAX_PAGES:
+            read += 1
+            p = pages[i] = ocr_page(path, first + i, job) or p
+        size += len(p)
+    return re.sub(r"[ \t]+", " ", "\f".join(pages))[:limit]
+
+
+OCR_MAX_PAGES = 15
+OCR_PROMPT = "Extract the text content from this image."      # дословно од демото на VEZILKA за dots.mocr
+
+
+def ocr_image(data, mime="image/png", job=None):
+    """Слика → (текст, грешка) со VEZILKA dots.mocr. temperature 0: инаку се провлекуваат англиски и кинески зборови."""
+    url = f"data:{mime};base64," + base64.b64encode(data).decode()
+    return vezilka_chat([{"role": "user", "content": [{"type": "image_url", "image_url": {"url": url}},
+                                                      {"type": "text", "text": OCR_PROMPT}]}],
+                        job, temperature=0, timeout=180, model="dots.mocr")
+
+
+def ocr_page(path, page, job=None):
+    """Една страница од PDF → текст (pdftoppm + VEZILKA OCR); кеш во WORK_DIR/ocr, па секоја страница се чита само еднаш."""
+    st = path.stat()
+    key = hashlib.sha1(f"{path.resolve()}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()[:16]
+    cache = config.WORK_DIR / "ocr" / key / f"{page}.txt"
+    if cache.exists():
+        return cache.read_text(encoding="utf-8")
+    exe = shutil.which("pdftoppm")
+    if not exe or not vezilka_ready():
+        return ""
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            subprocess.run([exe, "-png", "-r", "150", "-f", str(page), "-l", str(page), "-singlefile", str(path), f"{tmp}/p"],
+                           capture_output=True, timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            return ""
+        png = Path(tmp) / "p.png"
+        if not png.exists():
+            return ""
+        if job:
+            job.note(f"VEZILKA ја чита скенираната стр. {page}…")
+        text, err = ocr_image(png.read_bytes(), "image/png", job)
+    if err:
+        print(f"OCR стр. {page}: {err}", flush=True)
+        return ""
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(text, encoding="utf-8")
+    return text
 
 
 def _vezilka_json(job, system, prompt):
-    text, err = vezilka_chat([{"role": "system", "content": system}, {"role": "user", "content": prompt}], job, max_tokens=8000)
+    text, err = vezilka_chat([{"role": "system", "content": system}, {"role": "user", "content": prompt}], job, max_tokens=32768)
     if err:
         return None, err
     data = extract_json(text)
@@ -777,7 +844,7 @@ def run_lesson(job):
     started = time.time()
     if d["provider"] == "vezilka" and not d.get("resume"):
         scopes = d["scopes"] or _next_scope(job)
-        text = "\n\n".join(pdf_text(d["folder"], d["current"], s["from"], s.get("to") or s["from"] + 8, 12000, d.get("own")) for s in scopes[:3])
+        text = "\n\n".join(pdf_text(d["folder"], d["current"], s["from"], s.get("to") or s["from"] + 8, 12000, d.get("own"), job=job) for s in scopes[:3])
         if not text.strip():
             return _finish(job, "", "Не можам да го прочитам PDF-от за VEZILKA (pdftotext).")
         data, err = _vezilka_json(job, SYSTEM_JSON,
@@ -913,7 +980,7 @@ def run_toc(job):
     work = Path(d["work"])
     started = time.time()
     if d["provider"] == "vezilka" and not d.get("resume"):
-        text = pdf_text(d["folder"], d["current"], 1, 20, 15000, d.get("own"))
+        text = pdf_text(d["folder"], d["current"], 1, 20, 15000, d.get("own"), job=job)
         data, err = _vezilka_json(job, SYSTEM_JSON, 'Ова се првите страници од документ. Направи содржина: [{"title": "2.3 ...", "page": 41, "level": 1}] '
                                   f"(page како во PDF-от, level 0 = поглавје, 1 = дел).\n\n{text}") if text else (None, "pdftotext не го прочита PDF-от.")
         if err:
@@ -963,7 +1030,7 @@ def _run_exam(job):
                                                (job.subject_id,))][:3]
         finally:
             conn.close()
-        ctx_text = "\n\n".join(f"=== {p} ===\n" + pdf_text(d["folder"], p, 1, 4, 5000, d.get("own")) for p in past)
+        ctx_text = "\n\n".join(f"=== {p} ===\n" + pdf_text(d["folder"], p, 1, 4, 5000, d.get("own"), job=job) for p in past)
         label = MOCK[d["kind"]][0]
         data, err = _vezilka_json(job, SYSTEM_JSON,
                                   f"Состави тест „{label}“ од 100 поени" + (" за УСНО испрашување (кратки прашања за на глас)" if d["oral"] else "")
@@ -1034,6 +1101,28 @@ def run_key(job):
     _finish(job, f"Клучот е готов: {test_word(job).capitalize()} → Клуч.")
 
 
+def _ocr_answers(job, folder):
+    """Сликите (и PDF-овите) со рачно пишувани одговори → текст со VEZILKA OCR, по датотека."""
+    out = []
+    files = sorted(folder.iterdir()) if folder.is_dir() else []
+    for p in files[:OCR_MAX_PAGES]:
+        if job.stopped:
+            break
+        mime = mimetypes.guess_type(p.name)[0] or ""
+        if mime == "application/pdf":
+            text = pdf_text(str(folder), p.name, 1, 10, 20000, job=job)
+        elif mime in ("image/jpeg", "image/png", "image/webp"):
+            job.note(f"VEZILKA ја чита сликата {p.name}…")
+            text, err = ocr_image(p.read_bytes(), mime, job)
+            if err:
+                print(f"OCR {p.name}: {err}", flush=True)
+        else:
+            continue
+        if text and text.strip():
+            out.append(f"=== {p.name} ===\n{text.strip()}")
+    return "\n\n".join(out)
+
+
 def run_review(job):
     d = job.data
     if d["provider"] == "vezilka" and not vezilka_ready():
@@ -1043,19 +1132,25 @@ def run_review(job):
     ed = work / "exams" / job.exam
     if d["provider"] == "vezilka" and not d.get("resume"):
         answers = ed / "answers.json"
-        if not answers.exists():
-            return _finish(job, "", "Преглед на слики од рачно пишување засега прави Claude (VEZILKA е за усни и текстуални одговори).")
+        typed = answers.read_text(encoding="utf-8") if answers.exists() else ""
+        handwritten = _ocr_answers(job, ed / "answers")
+        if not typed and not handwritten:
+            return _finish(job, "", "Нема одговори за преглед: ниту текст ниту читливи слики.")
+        if job.stopped:
+            return _finish(job, "", "Запрено.")
         exam = json.loads((ed / "exam.json").read_text(encoding="utf-8"))
         key = json.loads((ed / "key.json").read_text(encoding="utf-8")) if (ed / "key.json").exists() else None
         data, err = _vezilka_json(job, SYSTEM_JSON,
-                                  "Прегледај ги одговорите на ученикот (усни, автоматски препознаен говор — не казнувај грешки во транскрипцијата). "
+                                  "Прегледај ги одговорите на ученикот. Усните се од автоматско препознавање говор, а рачно пишуваните "
+                                  "се препишани од слики со OCR: не казнувај грешки што се од препишувањето. "
                                   "Бодувај од 100 според поените на задачите и клучот. Одговори со "
                                   '{"title": "...", "score": 62, "max": 100, "grade": "7", "summary": "Markdown", "strengths": ["..."], '
                                   '"tasks": [{"n": "1", "title": "...", "points": 12, "max": 20, "verdict": "точно|делумно|неточно|не е решено", '
                                   '"your_answer": "...", "mistakes": ["..."], "correct": "Markdown", "advice": "..."}], '
                                   '"weak": [{"title": "...", "kind": "theorem", "note": "...", "explain": "Markdown"}]}\n\n'
                                   f"ТЕСТ: {json.dumps(exam.get('tasks'), ensure_ascii=False)}\n\nКЛУЧ: {json.dumps(key, ensure_ascii=False)}\n\n"
-                                  f"ОДГОВОРИ: {answers.read_text(encoding='utf-8')}")
+                                  + (f"ОДГОВОРИ: {typed}\n\n" if typed else "")
+                                  + (f"РАЧНО НАПИШАНИ ОДГОВОРИ (OCR):\n{handwritten}" if handwritten else ""))
         if err:
             return _finish(job, "", err)
         (ed / "review.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")

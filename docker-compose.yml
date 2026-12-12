@@ -1,0 +1,20 @@
+services:
+  web:
+    build: .
+    cpus: 2.0
+    mem_limit: 2g
+    environment:
+      - DEFAULT_PROVIDER=vezilka
+      - VEZILKA_BASE_URL=https://litellm.vezilka.ai/v1
+      - VEZILKA_API_KEY=${VEZILKA_API_KEY}
+      - VEZILKA_MODEL=${VEZILKA_MODEL:-qwen4-14}
+      - VEZILKA_ASR_URL=https://litellm.vezilka.ai/v1/audio/transcriptions
+      - VEZILKA_ASR_MODEL=whisper
+      - VEZILKA_TTS_MODEL=omnivoice
+    volumes:
+      - ./.stack-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
