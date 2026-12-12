@@ -48,6 +48,7 @@ html.a11y-easy .nav button,html.a11y-easy .nav .mini{transition:font-size .15s e
 html.a11y-easy .nav .lbl{overflow-wrap:normal;word-break:normal;hyphens:none}
 html.a11y-easy .nav button:hover{font-size:20px;padding-top:13px;padding-bottom:13px;background:var(--accent-soft);color:var(--text);letter-spacing:.03em}
 html.a11y-easy .nav #navsubj:hover{font-size:15px!important;white-space:normal!important;overflow:visible!important;color:var(--text);line-height:1.4}
+.nav.nosubj > :is(.sep, #navsubj, #navmini, button[data-v]:not([data-v=library]):not([data-v=store]):not([data-v=profile]):not([data-v=settings])){display:none}
 html.a11y-easy .nav #navmini:hover{font-size:16px}html.a11y-easy .nav #navmini:hover div[style*='12.5px']{font-size:17px!important}
 html.a11y-big .box{width:24px;height:24px}
 .readbtn{opacity:.55;padding:3px 9px}.voice svg{width:11px;height:11px;fill:currentColor;display:block}.voice.on,.btn.ghost.voice.on,.readbtn.voice.on{color:var(--danger);border-color:var(--danger)}.readbtn:hover,.readbtn.on{opacity:1}.readbtn.on{border-color:var(--accent);color:var(--accent2)}
@@ -611,6 +612,7 @@ function renderChrome() {
   $("#where").innerHTML = S.file ? `<b>${esc(S.file)}</b> · стр. ${S.page}${S.pages ? " / " + S.pages : ""}` : "";
   $("#b-lib").textContent = (S.subjects || []).length || "";
   $("#navsubj").textContent = S.rootName || "";
+  $("#nav").classList.toggle("nosubj", !S.subject);      // нема отворен курс: деловите на курсот не се во менито
   const jobs = {chat:"Claude пишува", lesson:"Лекција", toc:"Содржина", exam: T("Test"), review:"Преглед", key:"Клуч", program:"Програма"};
   const colLbl = $('#nav button[data-v="colloq"] .lbl'); if (colLbl && colLbl.textContent !== T("Test")) colLbl.textContent = T("Test");
   const jkey = JSON.stringify([S.job && [S.job.kind, S.job.exam, jobLogOpen ? S.job.progress : (S.job.progress || []).slice(0, 1)], S.paused, S.status, jobLogOpen]);
