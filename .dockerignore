@@ -1,11 +1,11 @@
 .git
 .env
+data/
+.stack-data/
+**/__pycache__
+*.tar
+*.pyc
 *.local.md
 .claude
-data
-.stack-data
-**/__pycache__
-**/*.pyc
 venv
 .venv
-node_modules
