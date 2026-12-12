@@ -27,6 +27,14 @@ USER_ID = int(os.environ.get("USER_ID", "1"))
 # 1 = апликацијата почнува со најава; 0 = се гледа и без најава, а најава се бара кога ќе се користи нешто.
 LOGIN_FIRST = os.environ.get("LOGIN_FIRST", "0") == "1"
 
+# Јавно демо (сервер на хакатонот): посетител без сметка добива своја пробна сметка со демо-курсевите од Библиотеката.
+GUEST_DEMO = os.environ.get("GUEST_DEMO", "0") == "1"
+# Демо-курсевите: објавените предмети на овој корисник (сметката „Кликни Научи“ од seed-базата).
+DEMO_OWNER = int(os.environ.get("DEMO_OWNER", "1"))
+# Почетна база за празен сервер (seed/app.db во репото) и клуч за качување материјали на /admin; празно = /admin е исклучен.
+SEED_DB = Path(os.environ.get("SEED_DB", REPO / "seed" / "app.db"))
+ADMIN_KEY = os.environ.get("ADMIN_KEY", "")
+
 # Адреси од кои фронтендот смее да праќа барања (Vite dev сервер).
 CORS_ORIGINS = [o.strip() for o in os.environ.get(
     "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]

@@ -29,8 +29,8 @@ def _token_hash(token):
     return hashlib.sha256((token or "").encode("utf-8", "surrogatepass")).hexdigest()
 
 
-def register(conn, username, email, password):
-    """Нова сметка → id на корисникот, или ValueError со порака за ученикот."""
+def register(conn, username, email, password, into=None):
+    """Нова сметка → id на корисникот, или ValueError со порака за ученикот. into: пробна сметка што станува вистинска."""
     name, email, password = str(username or "").strip(), str(email or "").strip(), str(password or "")
     key = _username(name)
     if not key:
@@ -42,6 +42,9 @@ def register(conn, username, email, password):
     salt = secrets.token_bytes(16)
     stored = f"{salt.hex()}${_hash(password, salt)}"
     try:
+        if into is not None:
+            conn.execute("UPDATE users SET name = ?, username = ?, email = ?, password = ? WHERE id = ?", (name, key, email, stored, into))
+            return into
         # Корисникот од увозот уште нема сметка: првата регистрација го презема, со сите негови предмети и напредок.
         if conn.execute("UPDATE users SET name = ?, username = ?, email = ?, password = ? WHERE id = ? AND username IS NULL",
                         (name, key, email, stored, config.USER_ID)).rowcount:
