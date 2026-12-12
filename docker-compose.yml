@@ -10,6 +10,7 @@ services:
       - VEZILKA_MODEL=${VEZILKA_MODEL:-qwen4-14}
       - VEZILKA_ASR_URL=${VEZILKA_ASR_URL:-https://litellm.vezilka.ai/v1/audio/transcriptions}
       - VEZILKA_ASR_MODEL=${VEZILKA_ASR_MODEL:-whisper}
+      - VEZILKA_TTS_MODEL=${VEZILKA_TTS_MODEL:-omnivoice}
       - GUEST_DEMO=${GUEST_DEMO:-1}
       - ADMIN_KEY=${ADMIN_KEY:-}
       - RESEED=${RESEED:-0}

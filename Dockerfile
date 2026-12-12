@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils f
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
-RUN pip install --no-cache-dir -r backend/requirements.txt edge-tts
+RUN pip install --no-cache-dir -r backend/requirements.txt edge-tts yt-dlp
 COPY . .
 ENV DATA_DIR=/app/data \
     WORK_DIR=/app/data/work \

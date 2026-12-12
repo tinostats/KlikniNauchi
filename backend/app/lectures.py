@@ -136,6 +136,14 @@ class TranscribeQueue:
             finally:
                 c.close()
 
+        api = bool(config.VEZILKA_ASR_URL)          # VEZILKA Whisper на нивниот сервер; без адреса: локално, во работникот
+
+        def free():
+            if api:
+                speech.API_LONG.clear()
+            else:
+                speech.ASR.call("tw_free", timeout=30)
+
         prompt = f"{s[1]}. {r[1]}."
         t0, i, n, lines = time.time(), 0, 1, 0
         with open(out, "w", encoding="utf-8") as f:
@@ -144,11 +152,13 @@ class TranscribeQueue:
                     stop = self.stop_flag
                 if stop:
                     restore()
-                    speech.ASR.call("tw_free", timeout=30)
+                    free()
                     return "Запрено."
-                msg, err = speech.ASR.call("tw", timeout=900, path=str(path), i=i, prompt=prompt)
+                msg, err = (speech.api_window(str(path), i, prompt) if api else
+                            speech.ASR.call("tw", timeout=900, path=str(path), i=i, prompt=prompt))
                 if err:
                     restore()
+                    free()
                     return err
                 n = msg.get("n") or 1
                 for t, text in msg.get("segments") or []:
@@ -168,7 +178,7 @@ class TranscribeQueue:
                     last[0] = time.time()
                     save()
                 i += 1
-        speech.ASR.call("tw_free", timeout=30)
+        free()
         save(final=True)
         return None
 
