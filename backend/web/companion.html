@@ -1893,10 +1893,11 @@ let litData = null, litQ = "", litStamp = "";
 const LIT_GROUPS = [["literature", "Литература", "книги, скрипти, збирки"], ["slides", "Презентации", "од предавањата"], ["test", "", ""], ["recording", "Снимки од предавања", "видео или аудио · 🔒 само ти, додека не кликнеш 🌐 Јавна"], ["other", "Друго", "слики и останато"]];
 function litZones() {   // истите четири дела како кај „Додај предмет“, и по креирањето
   const fac = facLike(S.subject);
-  return `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px">${NS_ZONES.map(z => { const [n, h] = zoneText(z, fac, lvlOf(S.subject) === "informal"); return `
+  const inf = lvlOf(S.subject) === "informal";
+  return `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px">${NS_ZONES.filter(z => !inf || z.kind !== "program").map(z => { const [n, h] = zoneText(z, fac, lvlOf(S.subject) === "informal"); return `
     <label class="drop" data-litzone="${z.kind}" style="display:block;border:2px dashed ${z.kind === "program" ? "var(--accent)" : "var(--border2)"};border-radius:14px;padding:12px 10px;text-align:center;cursor:pointer;color:var(--muted);font-size:12.5px">
       <input type="file" data-litinput="${z.kind}" multiple style="display:none" accept="${z.accept}" ${litBusy ? "disabled" : ""}>
-      <div style="font-size:20px">${z.icon}</div><b style="color:var(--text)">+ ${n}</b><div class="faint" style="font-size:11.5px;margin-top:2px">${h}</div></label>`; }).join("")}</div>`;
+      <div style="font-size:20px">${z.icon}</div><b style="color:var(--text)">+ ${n}</b><div class="faint" style="font-size:11.5px;margin-top:2px">${h}</div></label>`; }).join("")}${inf ? goalZone((S.subject.goals || []).map(x => x.id), "goal", "") : ""}</div>`;
 }
 function programCard() {   // закачена најгоре: програмите на предметот (официјална + школска), прва е рамката
   const fac = facLike(S.subject), L = S.programs || [];
@@ -1969,7 +1970,7 @@ function vLit(force) {
       ${litBusy ? `<span class="job"><span class="spin"></span> ${esc(litBusy)}</span>` : ""}</div>
     ${litData.owner || true ? litZones() : ""}
     <div id="litdrop" class="faint" style="display:none;border:2px dashed var(--accent);border-radius:14px;padding:22px;text-align:center;margin-bottom:16px">Пушти ги во едно од четирите полиња горе — или тука, па видот се погодува од името</div>
-    ${lvlOf(S.subject) === "informal" ? goalsCard() : ""}${programCard()}
+    ${programCard()}
     <div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;border-color:var(--accent)">
       <span style="font-size:26px">${tocMode() === "program" ? "📜" : "★"}</span><div style="flex:1;min-width:0"><div class="row" style="gap:10px"><div class="faint" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Содржината е од</div>${tocSeg()}</div>
         <b>${tocMode() === "program" ? `📜 ${esc(S.program.title)}` : main ? esc(main.title) : "— не е избрана литература —"}</b>${tocMode() === "program" ? `<div class="faint" style="font-size:12.5px">по редоследот на часовите · ★ ${main ? esc(main.title) : "литературата"} е за посебни лекции</div>` : ""}${main && tocMode() !== "program" ? `<div class="faint" style="font-size:12.5px">${main.toc ? `${main.toc} наслови во содржината` : "содржината уште не е направена"}</div>` : ""}</div>
@@ -2120,16 +2121,16 @@ function goalPick(ids, key, busy) {     // избраните цели со ✕ 
     return L.length ? `<optgroup label="${n}">${L.map(x => `<option value="${x.id}">${esc(annName(x) + (stat[x.status] || ""))}</option>`).join("")}</optgroup>` : "";
   }).join("");
   return `<div style="display:flex;flex-direction:column;gap:6px;text-align:left">
-    ${ids.map(i => by[i] ? `<div class="row" style="gap:6px;font-size:12.5px"><span style="flex:1;min-width:0">🎯 ${esc(annName(by[i]))}${by[i].application_end ? ` <span class="faint">· рок ${esc(by[i].application_end.split("-").reverse().join("."))}</span>` : ""}</span>
+    ${ids.map(i => by[i] ? `<div class="row" style="gap:6px;font-size:12.5px"><span style="flex:1;min-width:0">🏁 ${esc(annName(by[i]))}${by[i].application_end ? ` <span class="faint">· рок ${esc(by[i].application_end.split("-").reverse().join("."))}</span>` : ""}</span>
       ${busy ? "" : `<button class="btn ghost" data-${key}del="${i}" style="padding:1px 7px" title="Тргни ја целта">✕</button>`}</div>` : "").join("")}
     <select class="search" data-${key}add="1" ${busy || !opts ? "disabled" : ""} style="font-size:12.5px"><option value="">＋ Оглас како цел (упис, пракса)…</option>${opts}</select></div>`;
 }
-function goalsCard() {     // Литература, неформална: целите на предметот
-  const ids = (S.subject.goals || []).map(x => x.id);
-  return `<div class="card" style="margin-bottom:12px;display:flex;gap:14px;border:2px solid var(--accent)"><span style="font-size:30px">🎯</span>
-    <div style="flex:1;min-width:0"><div style="font-size:11.5px;font-weight:800;letter-spacing:.5px;color:var(--accent2)">ЦЕЛИ НА ПРЕДМЕТОТ</div>
-      <div class="faint" style="font-size:12.5px;margin-bottom:8px">Лекциите и тестовите го ставаат акцентот на тоа што го бараат целите. Програма на курсот (ако ја имаш) се додава во полето „Цели“ горе.</div>
-      ${goalPick(ids, "goal", "")}</div></div>`;
+function goalZone(ids, key, busy) {     // неформална: петтото поле, најдесно; key: nsgoal (нов предмет) | goal (Литература)
+  return `<div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+    <div style="border:2px dashed var(--accent);border-radius:14px;padding:12px 10px;text-align:center;color:var(--muted);font-size:12.5px"
+      title="Лекциите и тестовите го ставаат акцентот на тоа што го бараат целите"><div style="font-size:20px">🏁</div><b style="color:var(--text)">Цели</b>
+      <div class="faint" style="font-size:11.5px;margin-top:2px">оглас кон кој учиш: упис, пракса</div></div>
+    ${goalPick(ids, key, busy)}</div>`;
 }
 document.addEventListener("change", e => {
   const s = e.target.closest("[data-nsgoaladd],[data-goaladd]"); if (!s || !s.value) return;
@@ -2153,8 +2154,7 @@ function nsAudGuess() {
 }
 const nsAud = () => ns.aud || nsAudGuess();
 const nsFac = () => nsAud() === "faculty" || nsAud() === "informal";
-function zoneText(z, fac, informal) {     // натписите на зоните според нивото (факултет: колоквиуми и силабус; неформална: цели)
-  if (z.kind === "program" && informal) return ["Цели", "програма на курсот и/или оглас (упис, пракса): кон што учиш"];
+function zoneText(z, fac, informal) {     // натписите на зоните според нивото (факултет: колоквиуми и силабус; неформална: тестови)
   if (z.kind === "test") return fac && !informal ? ["Колоквиуми и испити", "стари колоквиуми, испитни рокови (PDF или слики)"] : ["Тестови", "стари тестови, контролни, работни листови (PDF или слики)"];
   if (z.kind === "program") return fac ? ["Програма на предметот", "силабус со исходи од учење"] : ["Наставна програма", "од Бирото за развој на образованието (БРО) — најважна"];
   return [z.name, z.hint];
@@ -2162,7 +2162,7 @@ function zoneText(z, fac, informal) {     // натписите на зонит�
 function nsSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + " МБ" : Math.max(1, Math.round(b / 1024)) + " КБ"; }
 function nsCard() {
   if (!ns.open) return `<div class="card empty" data-nsopen="1" style="border-style:dashed;padding:30px 20px;cursor:pointer"><div><div class="big">＋</div><b>Додај предмет</b><p class="faint" style="margin:6px 0 0;font-size:12.5px">Литература, тестови и снимки од предавањата — Claude прави содржина и лекции од нив.</p></div></div>`;
-  const zones = NS_ZONES.map(z => {
+  const zones = NS_ZONES.filter(z => nsAud() !== "informal" || z.kind !== "program").map(z => {
     const L = ns.files.map((x, i) => [x, i]).filter(([x]) => x.kind === z.kind);
     const [zname, zhint] = zoneText(z, nsFac(), nsAud() === "informal");
     const size = L.reduce((a, [x]) => a + x.f.size, 0);
@@ -2171,7 +2171,6 @@ function nsCard() {
         <input type="file" data-nsinput="${z.kind}" multiple style="display:none" accept="${z.accept}">
         <div style="font-size:22px">${z.icon}</div><b style="color:var(--text)">${zname}</b><div class="faint" style="font-size:12px;margin-top:2px">${zhint}</div>
         <div class="faint" style="font-size:11.5px;margin-top:6px">повлечи тука или кликни</div></label>
-      ${z.kind === "program" && nsAud() === "informal" ? goalPick(ns.goals || [], "nsgoal", ns.busy) : ""}
       ${z.kind === "recording" ? `${linkFields("nsyt", ns.yt || "", "или линк од YouTube / BigBlueButton", ns.busy)}` : ""}
       ${L.length ? `<div style="max-height:170px;overflow:auto">${L.map(([x, i]) => `<div class="row" style="padding:4px 2px;border-bottom:1px solid var(--border);gap:6px">
           <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px" title="${esc(x.f.name)}">${esc(x.f.name)}</span><span class="faint" style="font-size:11.5px">${nsSize(x.f.size)}</span>
@@ -2182,7 +2181,7 @@ function nsCard() {
     <div class="row"><h3 style="margin:0;font-size:17px;flex:1">Нов предмет</h3>${ns.busy ? "" : `<button class="btn ghost" data-nsclose="1">✕</button>`}</div>
     <div class="row" style="gap:10px"><input class="search" id="nstitle" placeholder="Име (на пр. Македонски јазик · 7 одделение, Математика 2)" value="${esc(ns.title)}" ${ns.busy ? "disabled" : ""} style="flex:1">
       <select class="search" id="nsaud" style="width:auto" title="За кого: ниво и одделение. Од ова зависат јазикот на лекциите и тестовите." ${ns.busy ? "disabled" : ""}>${audOpts(nsAud())}</select></div>
-    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">${zones}</div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">${zones}${nsAud() === "informal" ? goalZone(ns.goals || [], "nsgoal", ns.busy) : ""}</div>
     <p class="faint" style="margin:0;font-size:12px">Секој дел оди во своја папка (Програма / Литература / Тестови / Предавања). Програмата е рамката: лекциите и тестовите се по нејзините стандарди. Првиот PDF од литературата е извор за содржината — подоцна се менува во „Литература“. Тестовите ги користи Claude за ${nsFac() ? "колоквиумите" : "тестовите"} „како минатите“, а снимките се во „Предавања“. Нивото и одделението одредуваат како Claude ќе ги пишува лекциите.</p>
     <div class="row">${ns.busy ? `<span class="job"><span class="spin"></span>${esc(ns.busy)}</span>` : ""}<span class="grow"></span>
       <button class="btn primary" data-nscreate="1" ${ns.busy || !(ns.files.length || (ns.yt || "").trim()) ? "disabled" : ""}>Креирај →</button></div></div>`;
@@ -2220,7 +2219,7 @@ async function nsCreate() {
     const r = await fetch("/api/subjects/new", {method: "POST", headers: {"X-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({title, level: nsAud().split(":")[0], grade: +(nsAud().split(":")[1] || 0) || null})});
     const j = await r.json(); if (!r.ok) throw new Error(j.detail || "не успеа");
     let pdf = false, prog = false, failed = 0;
-    const order = ["program", "literature", "test", "recording"], L = ns.files.slice().sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+    const order = ["program", "literature", "test", "recording"], L = ns.files.filter(x => nsAud() !== "informal" || x.kind !== "program").sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
     for (let i = 0; i < L.length; i++) {
       const x = L[i]; ns.busy = `Прикачувам ${i + 1} од ${L.length}: ${x.f.name}`; render(true);
       const u = await fetch(`/api/subjects/${encodeURIComponent(j.slug)}/upload?kind=${x.kind}&name=${encodeURIComponent(x.f.name)}`, {method: "POST", headers: {"X-Token": TOKEN}, body: x.f});
