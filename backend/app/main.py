@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import analysis, auth, coding, config, demo, games, repo, speech, store, study
+from . import analysis, announcements, auth, coding, config, demo, games, repo, speech, store, study
 from .db import connect, migrate, session
 from .providers import JOBS
 
@@ -26,12 +26,14 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 async def lifespan(_app):
     demo.prepare()                 # празен сервер: seed/app.db; папките @data/… → DATA_DIR
     migrate()                      # нови табели/колони во постоечка база, без бришење
+    with session() as conn:
+        announcements.seed(conn)   # конкурсите и праксите што ги нема во базата
     from .providers import kill_strays
     kill_strays()                  # Claude што останал од претходното пуштање (на пр. --reload среде лекција)
     yield
 
 
-PUBLIC = {"/", "/api/health", "/api/state", "/api/store", "/api/login", "/api/register", "/api/logout", "/api/guest", "/admin", "/api/admin/upload"}
+PUBLIC = {"/", "/api/health", "/api/state", "/api/store", "/api/announcements", "/api/login", "/api/register", "/api/logout", "/api/guest", "/admin", "/api/admin/upload"}
 
 
 def user_id(request: Request):
@@ -87,8 +89,8 @@ def me(conn=Depends(get_conn), U=Depends(user_id)):
 def update_me(fields: dict = Body(...), conn=Depends(get_conn), U=Depends(user_id)):
     if "provider" in fields and fields["provider"] not in ("vezilka", "claude"):
         raise HTTPException(400, "provider: vezilka или claude")
-    if "level" in fields and fields["level"] not in ("faculty", "high", "primary"):
-        raise HTTPException(400, "level: faculty, high или primary")
+    if "level" in fields and fields["level"] not in study.LEVELS:
+        raise HTTPException(400, "level: " + ", ".join(study.LEVELS))
     return repo.update_user(conn, U, fields)
 
 
@@ -301,6 +303,12 @@ def cursor(lesson_id: int, body: dict = Body(...), conn=Depends(get_conn)):
 
 
 # ─────────────────────────────────────────────────────────────── Store
+
+@app.get("/api/announcements")
+def announcements_list(conn=Depends(get_conn)):
+    """Објави: конкурси за упис и пракси, со статус според роковите (и без најава)."""
+    return announcements.listing(conn)
+
 
 @app.get("/api/store")
 def store_list(conn=Depends(get_conn), U=Depends(user_id)):

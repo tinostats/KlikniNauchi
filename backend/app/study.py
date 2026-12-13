@@ -84,7 +84,7 @@ def user(conn, user_id):
     return u
 
 
-LEVELS = ("faculty", "high", "primary")
+LEVELS = ("faculty", "high", "primary", "informal")      # informal: неформална едукација, со цели наместо програма
 GRADES = {"primary": range(1, 10), "high": range(1, 5)}     # основно 1–9 одд., средно I–IV год.
 
 
@@ -118,7 +118,21 @@ def audience(conn, u, subj):
     """За кого се лекциите: ниво и одделение на предметот + јазикот што го избрал ученикот за тој предмет."""
     level = subj.get("level") if subj.get("level") in LEVELS else (u.get("level") if u.get("level") in LEVELS else "faculty")
     return {"level": level, "grade": clean_grade(level, subj.get("grade")), "register": register_of(conn, u["id"], subj["id"]),
-            "program": bool(subj.get("program")), "program_school": bool(school_program(conn, subj)), "lang": lang_of(u)}
+            "program": bool(subj.get("program")), "program_school": bool(school_program(conn, subj)), "lang": lang_of(u),
+            "goals": goals(conn, subj) if level == "informal" else []}
+
+
+GOAL_KEYS = ("id", "institution", "faculty", "title", "academic_year", "conditions", "knowledge", "details", "application_end", "source_url")
+
+
+def goals(conn, subj):
+    """Целите на предметот (неформална едукација): избраните објави, во редоследот како се додадени."""
+    try:
+        ids = [int(i) for i in json.loads(subj.get("goals") or "[]")]
+    except (TypeError, ValueError):
+        return []
+    by = {r["id"]: r for r in rows(conn.execute(f"SELECT {', '.join(GOAL_KEYS)} FROM announcements WHERE id IN ({', '.join('?' * len(ids))})", ids))}
+    return [by[i] for i in ids if i in by]
 
 
 def set_audience(conn, user_id, subj, cmd):
@@ -1216,7 +1230,7 @@ def count_answer(conn, lesson, index, question, right):
                  f" ON CONFLICT(lesson_id, step_idx, question) DO UPDATE SET {col} = {col} + 1", (lid, index, question))
 
 
-PROFILE_KEYS = {"provider": ("vezilka", "claude"), "level": ("faculty", "high", "primary")}
+PROFILE_KEYS = {"provider": ("vezilka", "claude"), "level": LEVELS}
 MODEL_RE = re.compile(r"^[A-Za-z0-9._-]{1,63}$")
 
 
@@ -1381,6 +1395,10 @@ def command(conn, user_id, cmd, jobs=None):
             conn.execute("UPDATE subjects SET main_file = ? WHERE id = ?", (cmd["path"], ctx.subj["id"]))
     elif name == "subject_audience":                      # ново: за кого се лекциите (ниво, одделение, јазик)
         set_audience(conn, user_id, ctx.subj, cmd)
+    elif name == "subject_goals":                         # неформална едукација: целите се објави (конкурс, пракса) по id
+        ids = [int(i) for i in cmd.get("ids") or [] if str(i).isdigit()][:10]
+        ok = {r[0] for r in conn.execute(f"SELECT id FROM announcements WHERE id IN ({', '.join('?' * len(ids))})", ids)}
+        conn.execute("UPDATE subjects SET goals = ? WHERE id = ?", (json.dumps([i for i in dict.fromkeys(ids) if i in ok]), ctx.subj["id"]))
     elif name == "toc_mode":                              # ново: содржината по програмата или по литературата
         conn.execute("UPDATE subjects SET toc_mode = ? WHERE id = ?", (cmd.get("mode") if cmd.get("mode") in ("program", "lit") else None, ctx.subj["id"]))
     elif name == "material_delete":                       # ново: Литература → 🗑 (фајлот во корпа, оригиналите не се допираат)

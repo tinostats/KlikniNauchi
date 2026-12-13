@@ -18,7 +18,7 @@
 | POST | `/api/logout` | одјава; го запира тајмерот „Учам“ / „Задачи“ |
 | GET | `/api/health` | `{ok, provider, vezilka_configured}` |
 | GET | `/api/me` | `{id, name, level, consent_analytics, provider}` |
-| PATCH | `/api/me` | тело: било кое од `level` (faculty/high/primary), `provider` (vezilka/claude), `consent_analytics` (0/1), `name` |
+| PATCH | `/api/me` | тело: било кое од `level` (faculty/high/primary/informal — неформална едукација), `provider` (vezilka/claude), `consent_analytics` (0/1), `name` |
 
 ## Теми и предмет
 
@@ -98,6 +98,7 @@
 | `GET /api/state` | целата состојба за прозорецот (се повикува на ~700 ms); без најава само `{guest: true, login_first, …}` |
 | `POST /api/cmd` | команда `{cmd, …}`: `goto`, `next`, `prev`, `tick`, `start`, `stop`, `activity`, `settings`, `subject`, `lesson`, `toc`, `ask`, `quick`, `exam_mock` (`type`, `topics`, `topic`, `oral`), `exam_past`, `exam_begin`, `exam_oral_answer` (`id`, `n`, `transcript`), `exam_submit`, `exam_review`, `exam_key`, `exam_delete`, `answer` (`index`, `question`, `right`: одговор во квизот од модулот; за јавна лекција процентот точни се гледа на прашањето, а за задача со код е во `code.rate`; процентот погрешни за цела лекција е `script.lessons[].mistakes`, `null` без одговори или за приватна), `rate_step`, `rate_card`, `card_delete`, `archive_*`, `set_aside`, `chat_clear`, `job_stop`, `job_continue` |
 | `GET /api/exam/{id}` | колоквиум: задачи, клуч, ривју, прикачени решенија, `oral` = `[{n, transcript, audio}]` |
+| `GET /api/announcements` | Објави: конкурси за упис и пракси (и без најава) → `{items: [{id, institution, institution_type, faculty, title, academic_year, cycle, conditions, knowledge, required_documents, application_start, application_end, application_method, quotas, tuition_fees, details, source_url, checked_at, status}], institutions: [{name, type, url}]}`; `institution_type`: high_school, university или internship; `status`: active, upcoming, expired или unknown. Неформална едукација: `POST /api/cmd {cmd: "subject_goals", ids: [id]}` ги поставува целите на предметот (до 10); тие се во `subject.goals` во состојбата и одат во промптовите за лекции и тестови |
 | `GET /api/store` | објавеното (и без најава) → `{libraries: [{id, title, about, at, lessons: [име], steps, lectures, files, level, grade, author, mine, have}], lessons: [{id, title, about, at, parts, steps, tasks, modules, mistakes, subject, level, grade, author, mine, have}]}` |
 | `GET /api/store/{id}` | што има внатре (и без најава) → `{lessons: [{title, mistakes, parts: [{title, steps: [{title, kind}]}]}], files: [фајл], lectures: [име]}` |
 | `GET /api/lessons/{id}/publish` | за прозорецот „Објави во „Пребарај““ → `{title, about, author, published, shared: [фајл], hidden: [фајл]}` |

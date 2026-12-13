@@ -122,7 +122,7 @@ a{color:#3b5bdb}h1{font-size:26px}h2{font-size:20px;margin-top:28px}h3{font-size
 .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .btn{display:inline-block;background:#3b5bdb;color:#fff;border-radius:8px;padding:7px 14px;text-decoration:none}"""
 
-LEVELS = {"faculty": "Факултет", "high": "Средно училиште", "primary": "Основно училиште"}
+LEVELS = {"faculty": "Факултет", "high": "Средно училиште", "primary": "Основно училиште", "informal": "Неформална едукација"}
 
 
 def _page(title, body):

@@ -114,7 +114,8 @@ def program_rules(a, work, what):
 
 
 def test_word(job):
-    return "тест" if school((job.data or {}).get("aud")) else "колоквиум"
+    a = (job.data or {}).get("aud") or {}
+    return "тест" if school(a) or a.get("level") == "informal" else "колоквиум"
 
 
 def who(a):
@@ -124,7 +125,25 @@ def who(a):
         return f"ученик во {g}. одделение" if g else "ученик во основно училиште"
     if a.get("level") == "high":
         return f"ученик во {ROMAN.get(g, g)} година средно" if g else "ученик во средно училиште"
+    if a.get("level") == "informal":
+        return "полазник на неформална обука"
     return "студент"
+
+
+def goals_text(a):
+    """Неформална едукација: целите (конкурс за упис, пракса) одлучуваат што е најважно во лекциите и тестовите."""
+    if (a or {}).get("level") != "informal":
+        return ""
+    lines = ["\nНЕФОРМАЛНА ЕДУКАЦИЈА: ова не е час ниту колоквиум, туку подготовка на полазникот за цел. Зборувај за курс, лекција и тест."]
+    for x in a.get("goals") or []:
+        name = " – ".join(v for v in (x.get("institution"), x.get("title")) if v)
+        lines.append(f"ЦЕЛ: {name}" + (f" (рок за пријава: {x['application_end']})" if x.get("application_end") else ""))
+        lines += [f"- {k}: {x[f]}".replace("\n", " ") for k, f in (("Услови", "conditions"), ("Што се бара / бодува", "knowledge"),
+                                                                    ("Детали", "details")) if x.get(f)]
+    if a.get("goals"):
+        lines.append("Лекциите и тестовите нека го стават акцентот на тоа што го бараат целите (знаења, предмети, вештини); "
+                     "кога чекор или задача е директно за целта, кажи го тоа кратко („за пријемниот…“, „за праксата…“).")
+    return "\n".join(lines)
 
 
 def lang_text(a):
@@ -144,7 +163,7 @@ def audience_text(a):
     a = a or {}
     reg = REGISTER["school" if school(a) else "faculty"].get(a.get("register") or 0, "")
     if not school(a):
-        return (f"\n{reg}" if reg else "") + lang_text(a)
+        return (f"\n{reg}" if reg else "") + goals_text(a) + lang_text(a)
     if a["level"] == "high":
         who_, rules = who(a) + " (15–19 години)", HIGH
     else:

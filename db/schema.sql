@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS subjects (
     style_rules   TEXT,                              -- notes.md: правила, мапа на извори, испити
     program       TEXT,                              -- JSON: прочитаната наставна програма (БРО) или силабус: подрачја → содржини → стандарди
     toc_mode      TEXT,                              -- содржината: program (по програмата) | lit (по литературата); празно = по нивото
+    goals         TEXT,                              -- неформална едукација: JSON [id од announcements], целите на предметот
     from_subject_id INTEGER,                         -- направен со земање од Store: предметот на авторот
     store_id      TEXT,                              -- иста за објавениот предмет (Library) и сите негови копии од Store (store.py)
     store         TEXT,                              -- JSON {title, about, at}: објавен е; празно = не е
@@ -246,6 +247,28 @@ CREATE TABLE IF NOT EXISTS subject_state (
     chat_session  TEXT,                              -- Claude сесија за продолжување на разговорот
     register      INTEGER NOT NULL DEFAULT 0,        -- јазик на објаснувањата: −1 поедноставно, 0 за возраста, +1 постручно
     PRIMARY KEY (user_id, subject_id)
+);
+
+-- Објави: конкурси за упис и пракси (backend/app/announcements.py ги внесува при пуштање)
+CREATE TABLE IF NOT EXISTS announcements (
+    id                 INTEGER PRIMARY KEY,
+    institution        TEXT NOT NULL,
+    institution_type   TEXT NOT NULL,                -- high_school | university | internship
+    faculty            TEXT,
+    title              TEXT NOT NULL,
+    academic_year      TEXT,
+    cycle              TEXT,
+    conditions         TEXT,                         -- кој може да се пријави
+    knowledge          TEXT,                         -- што треба да се знае / се бодува
+    required_documents TEXT,
+    application_start  TEXT,                         -- ISO датум; празно = непознато
+    application_end    TEXT,
+    application_method TEXT,
+    quotas             TEXT,
+    tuition_fees       TEXT,
+    details            TEXT,
+    source_url         TEXT,
+    checked_at         TEXT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username);

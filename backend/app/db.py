@@ -36,6 +36,7 @@ ADDED_COLUMNS = [
     ("lessons", "store_id", "TEXT"),                         # иста за лекцијата и сите нејзини копии од Store
     ("lessons", "store", "TEXT"),                            # објавена: {title, about, at}
     ("lessons", "author_id", "INTEGER REFERENCES users(id)"),   # копија од Store: кој ја направил
+    ("subjects", "goals", "TEXT"),                           # неформална едукација: JSON [id од announcements]
 ]
 
 

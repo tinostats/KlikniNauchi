@@ -366,7 +366,7 @@ const errText = e => /[а-ш]/i.test(e.message) ? e.message : "Серверот 
 const KIND = {definition:"Дефиниција",theorem:"Теорема",proof:"Доказ",example:"Пример",exercise:"Задача",note:"Белешка",highlight:"Важно"};
 const kindOf = k => KIND[k] ? k : "highlight";
 const KIND_SCHOOL = {definition: "Поим", theorem: "Правило", exercise: "Вежба"};       // училиште: истите бои, зборови за учениците
-const chipK = k => `<span class="chip k" style="--c:var(--k-${kindOf(k)})">${(lvlOf(S && S.subject) !== "faculty" && KIND_SCHOOL[kindOf(k)]) || KIND[kindOf(k)]}</span>`;
+const chipK = k => `<span class="chip k" style="--c:var(--k-${kindOf(k)})">${(!facLike(S && S.subject) && KIND_SCHOOL[kindOf(k)]) || KIND[kindOf(k)]}</span>`;
 const hm = m => m >= 60 ? `${Math.floor(m/60)}ч ${String(m%60).padStart(2,"0")}м` : `${m}м`;
 const hms = s => [s/3600|0, (s/60|0)%60, s%60].map(v => String(v).padStart(2,"0")).join(":");
 const MONTHS = ["Јануари","Февруари","Март","Април","Мај","Јуни","Јули","Август","Септември","Октомври","Ноември","Декември"];
@@ -702,16 +702,17 @@ const TERMS = {
     exam: "тест", exams: "тестови и контролни", pastOne: "стар тест", PastOne: "Тестот", testMat: "Тестови", olds: "старите тестови и контролни"},
 };
 const lvlOf = s => (s && s.level) || (S && S.user && S.user.level) || "faculty";
+const facLike = s => !["primary", "high"].includes(lvlOf(s));     // факултет и неформална: литературата води, програмата е информативна
 function T(k, s) { return TERMS[lvlOf(s === undefined ? (S && S.subject) : s) === "faculty" ? "faculty" : "school"][k]; }
 const ROMAN = ["I", "II", "III", "IV"];
 const gradeLbl = (l, g) => !g ? "" : l === "primary" ? `${g}. одделение` : l === "high" ? `${ROMAN[g - 1]} година` : "";
 function audLabel(a) { const l = lvlOf(a); return ((LEVELS[l] || ["?"])[0]) + (a && a.grade && l !== "faculty" ? " · " + gradeLbl(l, a.grade) : ""); }
 const AUD_OPTS = [["faculty", "Факултет"], ["primary:", "Основно · одделение?"], ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(g => [`primary:${g}`, `Основно · ${g}. одделение`]),
-  ["high:", "Средно · година?"], ...[1, 2, 3, 4].map(g => [`high:${g}`, `Средно · ${ROMAN[g - 1]} година`])];
-const audVal = a => lvlOf(a) === "faculty" ? "faculty" : `${lvlOf(a)}:${(a && a.grade) || ""}`;
+  ["high:", "Средно · година?"], ...[1, 2, 3, 4].map(g => [`high:${g}`, `Средно · ${ROMAN[g - 1]} година`]), ["informal", "Неформална едукација"]];
+const audVal = a => facLike(a) ? lvlOf(a) : `${lvlOf(a)}:${(a && a.grade) || ""}`;
 const audOpts = v => AUD_OPTS.map(([k, t]) => `<option value="${k}" ${k === v ? "selected" : ""}>${t}</option>`).join("");
 function regSeg() {
-  const a = (S && S.subject) || {}, r = a.register || 0, mid = lvlOf(a) === "faculty" ? "Нормално" : "За возраста";
+  const a = (S && S.subject) || {}, r = a.register || 0, mid = facLike(a) ? "Нормално" : "За возраста";
   return `<div class="seg" title="Важи за новите лекции, тестови и одговори во разговорот, само за овој предмет">${[[-1, "🙂 Поедноставно"], [0, mid], [1, "🎓 Постручно"]]
     .map(([v, t]) => `<button class="${r === v ? "on" : ""}" data-audreg="${v}">${t}</button>`).join("")}</div>`;
 }
@@ -738,12 +739,12 @@ function stdIndex() {    // id → {text, area, content} од прочитана
 const stdIds = v => String(v || "").match(/Ш?\d+\.\d+\.\d+/g) || [];
 function stdLine(st) {   // „📜 По програмата (БРО): …“ на чекорот
   const ids = stdIds(st.standard); if (!ids.length) return "";
-  const I = stdIndex(), fac = lvlOf(S.subject) === "faculty";
+  const I = stdIndex(), fac = facLike(S.subject);
   return `<div class="callout" style="margin:10px 0 0;padding:9px 14px;border-color:var(--accent)"><b style="font-size:12px;letter-spacing:.4px">📜 ${fac ? "ПО ПРОГРАМАТА НА ПРЕДМЕТОТ" : "ПО НАСТАВНАТА ПРОГРАМА (БРО)"}</b>
     ${ids.map(id => `<div style="font-size:13.5px;margin-top:3px"><span class="faint" style="font-family:var(--mono)">${id}</span> ${esc((I[id] || {}).text || "")}${I[id] ? ` <span class="faint">· ${esc(I[id].content)}</span>` : ""}</div>`).join("")}</div>`;
 }
 function programHtml(P, kind) {   // kind: official | school | faculty — „Претходни Прашања“: што бара програмата, со ✓ за изученото и провереното
-  P = P === undefined ? S.program : P; kind = kind || (lvlOf(S.subject) === "faculty" ? "faculty" : "official");
+  P = P === undefined ? S.program : P; kind = kind || (facLike(S.subject) ? "faculty" : "official");
   const fac = kind === "faculty";
   if (!P) return fac || kind === "school" ? "" : `<div class="card" style="margin-bottom:16px;border:2px dashed var(--accent);display:flex;gap:14px;align-items:center"><span style="font-size:26px">📜</span>
     <div style="flex:1"><b>Наставната програма од БРО уште ја нема</b><div class="faint" style="font-size:12.5px">Со неа тука стои што бара државата за ова одделение — по стандарди, со ✓ за изученото и провереното.</div></div><button class="btn primary" data-go="lit">Додај ја во Литература</button></div>`;
@@ -942,11 +943,11 @@ function progToc() {    // содржината по програмата: по�
   return out;
 }
 function tocMode() {      // училиште со прочитана програма: стандардно по програмата; факултет: секогаш по литературата
-  if (lvlOf(S.subject) === "faculty" || !(S.program && S.program.areas)) return "lit";
+  if (facLike(S.subject) || !(S.program && S.program.areas)) return "lit";
   return (S.subject || {}).toc_mode || "program";
 }
 function tocSeg() {       // избор во Содржина и во Литература (само основно/средно)
-  if (lvlOf(S.subject) === "faculty" || !(S.programs || []).length) return "";
+  if (facLike(S.subject) || !(S.programs || []).length) return "";
   const read = S.program && S.program.areas, prog = tocMode() === "program";
   return `<div class="seg" style="margin:0"><button class="${prog ? "on" : ""}" data-tocmode="program" title="${read ? "Како на часовите: по редоследот на наставната програма" : "Програмата уште не е прочитана — клик ја чита, па содржината се менува сама"}">📜 По програмата${read ? "" : S.job && S.job.kind === "program" ? " (се чита…)" : " (прочитај ја)"}</button><button class="${prog ? "" : "on"}" data-tocmode="lit" title="По редоследот на книгата со ★ — за посебни лекции">★ По литературата</button></div>`;
 }
@@ -981,7 +982,7 @@ function tocList(compact) {
 }
 function vToc(force) {
   const mode = tocMode(), prog = mode === "program", toc = prog ? progToc() : (S.toc || []);
-  const canProg = lvlOf(S.subject) !== "faculty" && S.program && S.program.areas;
+  const canProg = !facLike(S.subject) && S.program && S.program.areas;
   const n = tocScopes().length;
   const seg = tocSeg() ? `<div style="margin:0 0 14px">${tocSeg()}</div>` : "";
   const bar = `<div class="card" style="position:sticky;top:-22px;z-index:5;margin-bottom:12px;padding:12px 16px;display:flex;align-items:center;gap:10px">
@@ -998,15 +999,15 @@ function vExams(force) {
   const steps = flatSteps().filter(s => s.st.exam && s.st.exam.count > 0).sort((a, b) => b.st.exam.count - a.st.exam.count);
   const done = new Set(S.done || []);
   const summary = (S.script && S.script.exam_summary) || [];
-  mount("exams|" + raw.length + (S.done || []).join(",") + JSON.stringify([S.program, S.programSchool].map(P => P && [P.total, P.covered, P.mastered, !!P.areas])), `<h1>Претходни Прашања</h1><p class="sub">${lvlOf(S.subject) !== "faculty" && S.program && S.program.areas ? "Прво што бара програмата, па што паѓало" : "Што паѓало"} досега на ${T("exams")}, според старите во папката на предметот — подредено по зачестеност.</p>
-    ${lvlOf(S.subject) === "faculty" ? "" : programHtml(S.program, "official") + programHtml(S.programSchool, "school")}${lvlOf(S.subject) !== "faculty" && S.program && S.program.areas ? `<h2 style="margin:20px 0 10px">🎯 Што паѓало на ${T("exams")}</h2>` : ""}
+  mount("exams|" + raw.length + (S.done || []).join(",") + JSON.stringify([S.program, S.programSchool].map(P => P && [P.total, P.covered, P.mastered, !!P.areas])), `<h1>Претходни Прашања</h1><p class="sub">${!facLike(S.subject) && S.program && S.program.areas ? "Прво што бара програмата, па што паѓало" : "Што паѓало"} досега на ${T("exams")}, според старите во папката на предметот — подредено по зачестеност.</p>
+    ${facLike(S.subject) ? "" : programHtml(S.program, "official") + programHtml(S.programSchool, "school")}${!facLike(S.subject) && S.program && S.program.areas ? `<h2 style="margin:20px 0 10px">🎯 Што паѓало на ${T("exams")}</h2>` : ""}
     ${summary.length ? `<div class="card" style="margin-bottom:16px"><div class="prose">${md(summary.map(x => "- " + x).join("\n"))}</div></div>` : ""}
     <div class="card">${steps.length ? steps.map(s => `<div class="ex"><div class="n">${s.st.exam.count}×<small>паѓа</small></div>
       <div><div class="row" style="margin-bottom:4px">${chipK(s.st.kind)}<b>${esc(s.st.title)}</b>${done.has(s.i) ? `<span class="chip" style="color:var(--practice)">✓ совладано</span>` : ""}</div>
       <div class="prose muted" style="font-size:14px">${md(s.st.exam.note || "")}</div>
       <div class="row">${(s.st.exam.refs || []).map(l => `<button class="pill" data-open='${esc(JSON.stringify({file: l.file || S.filePath, page: l.page}))}'>📄 ${esc(l.label)}</button>`).join("")}</div></div>
       <button class="btn" data-goto="${s.i}">Учи →</button></div>`).join("") : `<div class="empty"><div><div class="big">🎯</div><p>Уште нема анализа. Новите лекции ги означуваат темите што паѓаат на ${T("exam")}.</p></div></div>`}</div>
-    ${lvlOf(S.subject) === "faculty" && S.program && S.program.areas ? `<div style="margin-top:20px">${programHtml(S.program, "faculty")}</div>` : ""}`, null, force);
+    ${facLike(S.subject) && S.program && S.program.areas ? `<div style="margin-top:20px">${programHtml(S.program, "faculty")}</div>` : ""}`, null, force);
 }
 
 // ── repetition ──────────────────────────────────────────────────────────────
@@ -1062,20 +1063,20 @@ function vColloq(force) {
   const making = S.job && S.job.kind === "exam";
   const past = (S.pastExams || []).map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("");
   const LVL = lvlOf(S.subject);
-  const TYPES = LVL === "faculty" ? {kol1: ["Колоквиум 1", /kol(okvium)?[ _-]*(1|i)\b|прв|први|i[ _-]*колоквиум|колоквиум[ _-]*(1|i)\b|parcijal\w*[ _-]*1/i],
+  const TYPES = LVL === "informal" ? {final: ["Завршен тест", /zavr|заврш|final|пробен|probn|тест|test/i], topics: ["Тематски", null]} : LVL === "faculty" ? {kol1: ["Колоквиум 1", /kol(okvium)?[ _-]*(1|i)\b|прв|први|i[ _-]*колоквиум|колоквиум[ _-]*(1|i)\b|parcijal\w*[ _-]*1/i],
     kol2: ["Колоквиум 2", /kol(okvium)?[ _-]*(2|ii)\b|втор|ii[ _-]*колоквиум|колоквиум[ _-]*(2|ii)\b|parcijal\w*[ _-]*2/i],
     final: ["Завршен испит", /ispit|испит|рок|jun|јуни|sep|септ|jan|јануари|zavr|заврш|final/i], topics: ["Тематски", null]} : {
     q1: ["1. тромесечие", /(1|i|прв\w*)[ _.-]*тромес|tromes\w*[ _-]*(1|i)\b/i], q2: ["2. тромесечие", /(2|ii|втор\w*)[ _.-]*тромес|tromes\w*[ _-]*(2|ii)\b/i],
     q3: ["3. тромесечие", /(3|iii|трет\w*)[ _.-]*тромес|tromes\w*[ _-]*(3|iii)\b/i], q4: ["4. тромесечие", /(4|iv|четврт\w*)[ _.-]*тромес|tromes\w*[ _-]*(4|iv)\b/i],
     sem1: ["1. полугодие", /(1|i|прв\w*)[ _.-]*полугод|polugod\w*[ _-]*(1|i)\b/i], sem2: ["2. полугодие", /(2|ii|втор\w*)[ _.-]*полугод|polugod\w*[ _-]*(2|ii)\b/i],
     year: ["Годишен", /годиш|godis|крај на год/i], topics: ["Тематски", null]};
-  if (!TYPES[examType]) { examType = LVL === "faculty" ? "kol1" : "q1"; }
+  if (!TYPES[examType]) { examType = Object.keys(TYPES)[0]; }
   const found = TYPES[examType][1] ? (S.pastExams || []).filter(f => TYPES[examType][1].test(f)).length : null;
   const nSel = tocScopes().length;
   const left = `<div class="card" style="margin-bottom:16px"><h2>Нова симулација · 100 поени</h2>
       <div class="seg" style="margin:4px 0 12px;flex-wrap:wrap">${Object.entries(TYPES).map(([k, [label]]) => `<button class="${examType === k ? "on" : ""}" data-extype="${k}">${label}</button>`).join("")}</div>
       <p class="faint" style="margin:0 0 10px;font-size:12.5px">${examType === "topics"
-        ? `Задачи од збирките и материјалите за избраните теми, во стилот на тие што паѓаат на ${T("exam")} (и ${lvlOf(S.subject) === "faculty" ? "теориски прашања" : "прашања за разбирање"}).`
+        ? `Задачи од збирките и материјалите за избраните теми, во стилот на тие што паѓаат на ${T("exam")} (и ${facLike(S.subject) ? "теориски прашања" : "прашања за разбирање"}).`
         : `Ист формат и исти или многу слични задачи како на минатите. ${found ? `Најдени минати: <b>${found}</b>.` : `<span style="color:var(--danger)">Не најдов минати од овој тип по име — Claude ќе ги бара и по содржина.</span>`}`}</p>
       ${examType === "topics" || examLimit ? `<div class="toc" style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:10px">${(S.toc || []).length ? tocList(true) : `<p class="faint" style="padding:8px">Документот нема содржина — напиши ги темите подолу.</p>`}</div>` : ""}
       <div class="row" style="gap:18px;margin-bottom:10px">${examType !== "topics" ? `<label class="check faint" style="font-size:12.5px" data-exlimit="1"><span class="box ${examLimit ? "on" : ""}"></span>Ограничи на избрани теми</label>` : ""}
@@ -1792,7 +1793,7 @@ async function loadAnalysis(force) {
 }
 // ── Ти и колегите / врсниците: анонимни просеци од сите што ги учат истите лекции од „Библиотека“ ──
 function peersCard(p) {
-  const fac = lvlOf(S && S.subject) === "faculty", who = fac ? "колегите" : "врсниците", Who = fac ? "Ти и колегите" : "Ти и врсниците";
+  const fac = facLike(S && S.subject), who = fac ? "колегите" : "врсниците", Who = fac ? "Ти и колегите" : "Ти и врсниците";
   if (!p || !p.shared) return `<div class="card"><h2>${Who}</h2><p class="faint" style="margin:0">Споредбата е за лекции од „Библиотека“: кога ќе објавиш или ќе земеш лекција, тука ќе видиш како учиш ти наспроти ${who} што ја учат истата. Анонимно, само просеци.</p></div>`;
   if (!p.avg) return `<div class="card"><h2>${Who}</h2><p class="faint" style="margin:0">Уште малку луѓе ја учат оваа лекција (${p.n} од потребни ${p.need}). Споредбата се покажува од ${p.need} нагоре, за да не може да се препознае некој.</p></div>`;
   const bar = (me, avg) => `<div style="position:relative;height:10px;background:var(--card2);border-radius:5px;margin:6px 0 2px"><i style="position:absolute;inset:0 auto 0 0;width:${me}%;background:var(--accent);border-radius:5px"></i>${avg != null ? `<b title="просек на ${who}" style="position:absolute;top:-3px;left:${avg}%;width:3px;height:16px;background:var(--text);border-radius:2px"></b>` : ""}</div>`;
@@ -1891,21 +1892,21 @@ document.addEventListener("click", e => {
 let litData = null, litQ = "", litStamp = "";
 const LIT_GROUPS = [["literature", "Литература", "книги, скрипти, збирки"], ["slides", "Презентации", "од предавањата"], ["test", "", ""], ["recording", "Снимки од предавања", "видео или аудио · 🔒 само ти, додека не кликнеш 🌐 Јавна"], ["other", "Друго", "слики и останато"]];
 function litZones() {   // истите четири дела како кај „Додај предмет“, и по креирањето
-  const fac = lvlOf(S.subject) === "faculty";
-  return `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px">${NS_ZONES.map(z => { const [n, h] = zoneText(z, fac); return `
+  const fac = facLike(S.subject);
+  return `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px">${NS_ZONES.map(z => { const [n, h] = zoneText(z, fac, lvlOf(S.subject) === "informal"); return `
     <label class="drop" data-litzone="${z.kind}" style="display:block;border:2px dashed ${z.kind === "program" ? "var(--accent)" : "var(--border2)"};border-radius:14px;padding:12px 10px;text-align:center;cursor:pointer;color:var(--muted);font-size:12.5px">
       <input type="file" data-litinput="${z.kind}" multiple style="display:none" accept="${z.accept}" ${litBusy ? "disabled" : ""}>
       <div style="font-size:20px">${z.icon}</div><b style="color:var(--text)">+ ${n}</b><div class="faint" style="font-size:11.5px;margin-top:2px">${h}</div></label>`; }).join("")}</div>`;
 }
 function programCard() {   // закачена најгоре: програмите на предметот (официјална + школска), прва е рамката
-  const fac = lvlOf(S.subject) === "faculty", L = S.programs || [];
+  const fac = facLike(S.subject), L = S.programs || [];
   if (!L.length) return fac ? "" : `<div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;border:2px dashed var(--accent)"><span style="font-size:26px">📜</span>
     <div style="flex:1"><b>Додај ја наставната програма од Бирото за развој на образованието</b><div class="faint" style="font-size:12.5px">Таа е рамката: содржината, лекциите, тестовите и „Претходни Прашања“ одат по нејзините содржини и стандарди. Полето „📜 Наставна програма“ горе; школската (дополнителна) може да се додаде исто таму.</div></div></div>`;
   return L.map(m => {
     const off = m.role === "official", P = off ? S.program : S.programSchool, read = m.read && P && P.areas;
     const label = fac ? (off ? "ПРОГРАМА НА ПРЕДМЕТОТ · ИНФОРМАТИВНА" : "ДОПОЛНИТЕЛНА ПРОГРАМА") : off ? "НАСТАВНА ПРОГРАМА · ОФИЦИЈАЛНА · БРО" : "ШКОЛСКА ПРОГРАМА · ДОПОЛНИТЕЛНА";
     const note = fac ? "се консултира, но содржината е по литературата" : off ? "по неа се редат содржината, лекциите и тестовите" : "ја дополнува официјалната (стандарди Ш…)";
-    const levelHint = fac && off ? `<div style="font-size:12.5px;margin-top:4px;color:var(--exam)">Предметот е означен како <b>факултет</b>, па програмата е само информативна. Ако е за основно или средно, смени го во Лекции → „Лекциите се за“ — тогаш содржината може да биде по програмата.</div>` : "";
+    const levelHint = lvlOf(S.subject) === "faculty" && off ? `<div style="font-size:12.5px;margin-top:4px;color:var(--exam)">Предметот е означен како <b>факултет</b>, па програмата е само информативна. Ако е за основно или средно, смени го во Лекции → „Лекциите се за“ — тогаш содржината може да биде по програмата.</div>` : "";
     return `<div class="card" style="margin-bottom:12px;display:flex;align-items:center;gap:14px;border:${off ? "2px solid var(--accent)" : "1px dashed var(--accent)"}"><span style="font-size:${off ? 30 : 24}px">📜</span>
     <div style="flex:1;min-width:0"><div style="font-size:11.5px;font-weight:800;letter-spacing:.5px;color:var(--accent2)">${label}</div><b>${esc(read ? P.title : m.title)}</b>
       <div class="faint" style="font-size:12.5px">${read ? `${P.areas.length} подрачја · ${P.total} стандарди · совладани ${P.mastered} · ` : "уште не е прочитана · "}${note}</div>${levelHint}</div>
@@ -1959,16 +1960,16 @@ function vLit(force) {
         <button class="btn ghost" data-litdel="${esc(x.path)}" title="Избриши од предметот" ${S.job ? "disabled" : ""}>🗑</button>
         ${litData.owner && x.kind !== "program" ? `<button class="btn ghost" data-litpub="${esc(x.path)}" data-v1="${x.public ? 0 : 1}" title="${x.public ? "Скриј ја (нема да се споделува)" : "Направи ја јавна (ќе се споделува со предметот)"}">${x.public ? "🔒 Скриј" : "🌐 Јавна"}</button>` : ""}</div></div>`;
   const groups = LIT_GROUPS.map(([k, name, sub]) => {
-    if (k === "test") [name, sub] = [T("testMat"), lvlOf(S.subject) === "faculty" ? "за симулациите „како минатите“" : "за тестовите „како минатите“ и „Претходни Прашања“"];
+    if (k === "test") [name, sub] = [T("testMat"), facLike(S.subject) ? "за симулациите „како минатите“" : "за тестовите „како минатите“ и „Претходни Прашања“"];
     const L = items.filter(x => x.kind === k && (!q || (x.title + " " + x.path).toLowerCase().includes(q)));
     return L.length ? `<div class="card" style="margin-bottom:16px"><div class="row" style="margin-bottom:4px"><h2 style="margin:0;flex:1">${name} <span class="faint" style="font-size:13px;font-weight:500">· ${L.length} · ${sub}</span></h2></div>${L.map(row).join("")}</div>` : "";
   }).join("");
-  const html = `<div class="row" style="gap:10px"><div style="flex:1"><h1>Литература</h1><p class="sub">Сите материјали за ${esc(litData.subject)}. ${lvlOf(S.subject) !== "faculty" && S.program && S.program.areas ? "Содржината е по наставната програма; литературата со ★ е за лекции по редоследот на книгата." : "Содржината и новите лекции се прават од литературата со ★."}</p></div>
+  const html = `<div class="row" style="gap:10px"><div style="flex:1"><h1>Литература</h1><p class="sub">Сите материјали за ${esc(litData.subject)}. ${!facLike(S.subject) && S.program && S.program.areas ? "Содржината е по наставната програма; литературата со ★ е за лекции по редоследот на книгата." : "Содржината и новите лекции се прават од литературата со ★."}</p></div>
       ${items.length > 10 ? `<input class="search" id="litq" placeholder="Барај…" value="${esc(litQ)}" style="width:220px">` : ""}
       ${litBusy ? `<span class="job"><span class="spin"></span> ${esc(litBusy)}</span>` : ""}</div>
     ${litData.owner || true ? litZones() : ""}
     <div id="litdrop" class="faint" style="display:none;border:2px dashed var(--accent);border-radius:14px;padding:22px;text-align:center;margin-bottom:16px">Пушти ги во едно од четирите полиња горе — или тука, па видот се погодува од името</div>
-    ${programCard()}
+    ${lvlOf(S.subject) === "informal" ? goalsCard() : ""}${programCard()}
     <div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;border-color:var(--accent)">
       <span style="font-size:26px">${tocMode() === "program" ? "📜" : "★"}</span><div style="flex:1;min-width:0"><div class="row" style="gap:10px"><div class="faint" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Содржината е од</div>${tocSeg()}</div>
         <b>${tocMode() === "program" ? `📜 ${esc(S.program.title)}` : main ? esc(main.title) : "— не е избрана литература —"}</b>${tocMode() === "program" ? `<div class="faint" style="font-size:12.5px">по редоследот на часовите · ★ ${main ? esc(main.title) : "литературата"} е за посебни лекции</div>` : ""}${main && tocMode() !== "program" ? `<div class="faint" style="font-size:12.5px">${main.toc ? `${main.toc} наслови во содржината` : "содржината уште не е направена"}</div>` : ""}</div>
@@ -1977,12 +1978,12 @@ function vLit(force) {
     ${groups || `<div class="card empty"><div><div class="big">📚</div><p>Нема литература${q ? " за ова барање" : ""}.</p></div></div>`}
     <div class="row" style="gap:10px;margin-top:4px">${recs ? `<button class="pill" data-go="lectures">▶ Снимките се во Предавања: ${recs}</button>` : ""}</div>
     <p class="faint" style="font-size:12.5px;margin-top:14px">🔒 / 🌐 — кога предметот ќе се објави во „Библиотека“, се споделува само јавната литература; за скриената лекциите покажуваат само „книга, стр. N“.</p>`;
-  mount("lit|" + tocMode() + JSON.stringify(S.programs || []) + JSON.stringify(litData).length + "|" + JSON.stringify(items.map(x => [x.main, x.public, x.toc])) + litQ + !!S.job + litBusy + JSON.stringify(S.program && [S.program.total, S.program.covered, S.program.mastered, !!S.program.areas]), html, () => {
+  mount("lit|" + tocMode() + JSON.stringify(S.programs || []) + JSON.stringify(S.subject.goals || []) + (annList ? annList.items.length : -1) + JSON.stringify(litData).length + "|" + JSON.stringify(items.map(x => [x.main, x.public, x.toc])) + litQ + !!S.job + litBusy + JSON.stringify(S.program && [S.program.total, S.program.covered, S.program.mastered, !!S.program.areas]), html, () => {
     const i = $("#litq"); if (i) { i.oninput = () => { litQ = i.value; vLit(true); const j = $("#litq"); if (j) { j.focus(); j.setSelectionRange(j.value.length, j.value.length); } }; }
     for (const z of NS_ZONES) {
       const inp = document.querySelector(`[data-litinput="${z.kind}"]`), drop = document.querySelector(`[data-litzone="${z.kind}"]`);
       if (!inp || !drop) continue;
-      const add = files => { const all = [...files], ok = all.filter(f => z.re.test(f.name)); if (ok.length < all.length) toast(`${all.length - ok.length} фајл(ови) не одат во „${zoneText(z, lvlOf(S.subject) === "faculty")[0]}“.`); if (ok.length) litUpload(ok, z.kind); };
+      const add = files => { const all = [...files], ok = all.filter(f => z.re.test(f.name)); if (ok.length < all.length) toast(`${all.length - ok.length} фајл(ови) не одат во „${zoneText(z, facLike(S.subject), lvlOf(S.subject) === "informal")[0]}“.`); if (ok.length) litUpload(ok, z.kind); };
       inp.onchange = () => add(inp.files);
       drop.ondragover = e => { e.preventDefault(); e.stopPropagation(); drop.style.borderColor = "var(--accent)"; };
       drop.ondragleave = () => { drop.style.borderColor = ""; };
@@ -2074,7 +2075,7 @@ function vChat(force) {
 }
 
 // ── Кликни Научи: Library, Store, Profile ───────────────────────────────────
-const LEVELS = {faculty: ["Факултет", "Колоквиум 1, Колоквиум 2 и завршен испит"], high: ["Средно", "4 тромесечија, 2 полугодија и годишен тест"], primary: ["Основно", "4 тромесечија, 2 полугодија и годишен тест"]};
+const LEVELS = {faculty: ["Факултет", "Колоквиум 1, Колоквиум 2 и завршен испит"], high: ["Средно", "4 тромесечија, 2 полугодија и годишен тест"], primary: ["Основно", "4 тромесечија, 2 полугодија и годишен тест"], informal: ["Неформална", "курс со цели (упис, пракса): тематски и завршен тест"]};
 const fdate = t => t ? new Date((t + ((S && S.tz) || 0)) * 1000).toISOString().slice(0, 10).split("-").reverse().join(".") : "—";
 function vLibrary(force) {
   const L = S.subjects || [];
@@ -2091,7 +2092,7 @@ function vLibrary(force) {
       <div class="row"><button class="btn" data-subject="${esc(s.slug)}" data-then="lessons">Отвори</button>${s.lessons ? pubBtn("subjects/" + s.slug, s.published, s.copied) : ""}<span class="grow"></span>
         <button class="btn primary" data-subject="${esc(s.slug)}" data-then="now">${s.active_lesson ? "Продолжи →" : "Учи →"}</button></div></div>`;
   }).join("");
-  mount("library|" + JSON.stringify(L) + JSON.stringify([ns.open, ns.busy, nsAud(), ns.files.map(x => x.kind + x.f.name)]), `<h1>Мои курсеви</h1><p class="sub">Твоите предмети. Секој има свои лекции, тестови, предавања и повторување.</p>
+  mount("library|" + JSON.stringify(L) + JSON.stringify([ns.open, ns.busy, nsAud(), ns.files.map(x => x.kind + x.f.name), ns.goals, annList ? annList.items.length : -1]), `<h1>Мои курсеви</h1><p class="sub">Твоите предмети. Секој има свои лекции, тестови, предавања и повторување.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px">${cards}
       ${nsCard()}</div>`, nsWire, force);
 }
@@ -2103,6 +2104,43 @@ const NS_ZONES = [
   {kind: "test", icon: "🎯", name: "Тестови и колоквиуми", hint: "стари колоквиуми, испитни рокови (PDF или слики)", accept: ".pdf,.jpg,.jpeg,.png,.docx,.txt", re: /\.(pdf|jpe?g|png|docx|txt)$/i},
   {kind: "recording", icon: "▶", name: "Снимки од предавања", hint: "видео или аудио", accept: ".webm,.mp4,.mkv,.mp3,.m4a,.wav,.ogg", re: /\.(webm|mp4|mkv|mp3|m4a|wav|ogg)$/i},
 ];
+// ── Цели (неформална едукација): објави (конкурси, пракси) кон кои води предметот ──
+let annList = null;      // /api/announcements: {items, institutions}
+const ANN_TYPES = [["university", "Упис на факултет"], ["high_school", "Упис во средно"], ["internship", "Пракси и стипендии"]];
+function annLoad() {
+  if (annList) return; annList = {items: []};
+  fetch("/api/announcements").then(r => r.json()).then(j => { annList = j; render(true); }).catch(() => { annList = null; });
+}
+const annName = x => `${x.institution}: ${x.title}`;
+function goalPick(ids, key, busy) {     // избраните цели со ✕ и избор на нов оглас; key: nsgoal (нов предмет) | goal (Литература)
+  annLoad();
+  const by = Object.fromEntries((annList.items || []).map(x => [x.id, x])), stat = {expired: " (истечен рок)", upcoming: " (уште не е отворен)"};
+  const opts = ANN_TYPES.map(([k, n]) => {
+    const L = (annList.items || []).filter(x => x.institution_type === k && !ids.includes(x.id));
+    return L.length ? `<optgroup label="${n}">${L.map(x => `<option value="${x.id}">${esc(annName(x) + (stat[x.status] || ""))}</option>`).join("")}</optgroup>` : "";
+  }).join("");
+  return `<div style="display:flex;flex-direction:column;gap:6px;text-align:left">
+    ${ids.map(i => by[i] ? `<div class="row" style="gap:6px;font-size:12.5px"><span style="flex:1;min-width:0">🎯 ${esc(annName(by[i]))}${by[i].application_end ? ` <span class="faint">· рок ${esc(by[i].application_end.split("-").reverse().join("."))}</span>` : ""}</span>
+      ${busy ? "" : `<button class="btn ghost" data-${key}del="${i}" style="padding:1px 7px" title="Тргни ја целта">✕</button>`}</div>` : "").join("")}
+    <select class="search" data-${key}add="1" ${busy || !opts ? "disabled" : ""} style="font-size:12.5px"><option value="">＋ Оглас како цел (упис, пракса)…</option>${opts}</select></div>`;
+}
+function goalsCard() {     // Литература, неформална: целите на предметот
+  const ids = (S.subject.goals || []).map(x => x.id);
+  return `<div class="card" style="margin-bottom:12px;display:flex;gap:14px;border:2px solid var(--accent)"><span style="font-size:30px">🎯</span>
+    <div style="flex:1;min-width:0"><div style="font-size:11.5px;font-weight:800;letter-spacing:.5px;color:var(--accent2)">ЦЕЛИ НА ПРЕДМЕТОТ</div>
+      <div class="faint" style="font-size:12.5px;margin-bottom:8px">Лекциите и тестовите го ставаат акцентот на тоа што го бараат целите. Програма на курсот (ако ја имаш) се додава во полето „Цели“ горе.</div>
+      ${goalPick(ids, "goal", "")}</div></div>`;
+}
+document.addEventListener("change", e => {
+  const s = e.target.closest("[data-nsgoaladd],[data-goaladd]"); if (!s || !s.value) return;
+  if (s.dataset.nsgoaladd) { ns.goals = (ns.goals || []).concat(+s.value); return render(true); }
+  send({cmd: "subject_goals", ids: (S.subject.goals || []).map(x => x.id).concat(+s.value)}).then(() => vLit(true));
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-nsgoaldel],[data-goaldel]"); if (!b) return;
+  if (b.dataset.nsgoaldel) { ns.goals = (ns.goals || []).filter(i => i !== +b.dataset.nsgoaldel); return render(true); }
+  send({cmd: "subject_goals", ids: (S.subject.goals || []).map(x => x.id).filter(i => i !== +b.dataset.goaldel)}).then(() => vLit(true));
+});
 let ns = {open: false, files: [], busy: "", title: ""};    // files: [{f: File, kind}]; aud: „primary:7“ ако е избрано рачно
 const ORD = [["девет", 9], ["прв", 1], ["втор", 2], ["трет", 3], ["четврт", 4], ["пет", 5], ["шест", 6], ["седм", 7], ["осм", 8]];
 function nsAudGuess() {
@@ -2111,12 +2149,13 @@ function nsAudGuess() {
   const w = /(?:^|[^а-ш])([а-ш]+)\s+одд/.exec(t), o = w && ORD.find(([k]) => w[1].startsWith(k));
   if (o) return `primary:${o[1]}`;
   const l = (S && S.user && S.user.level) || "faculty";
-  return l === "faculty" ? "faculty" : `${l}:`;
+  return l === "faculty" || l === "informal" ? l : `${l}:`;
 }
 const nsAud = () => ns.aud || nsAudGuess();
-const nsFac = () => nsAud() === "faculty";
-function zoneText(z, fac) {     // натписите на зоните според нивото (факултет: колоквиуми и силабус)
-  if (z.kind === "test") return fac ? ["Колоквиуми и испити", "стари колоквиуми, испитни рокови (PDF или слики)"] : ["Тестови", "стари тестови, контролни, работни листови (PDF или слики)"];
+const nsFac = () => nsAud() === "faculty" || nsAud() === "informal";
+function zoneText(z, fac, informal) {     // натписите на зоните според нивото (факултет: колоквиуми и силабус; неформална: цели)
+  if (z.kind === "program" && informal) return ["Цели", "програма на курсот и/или оглас (упис, пракса): кон што учиш"];
+  if (z.kind === "test") return fac && !informal ? ["Колоквиуми и испити", "стари колоквиуми, испитни рокови (PDF или слики)"] : ["Тестови", "стари тестови, контролни, работни листови (PDF или слики)"];
   if (z.kind === "program") return fac ? ["Програма на предметот", "силабус со исходи од учење"] : ["Наставна програма", "од Бирото за развој на образованието (БРО) — најважна"];
   return [z.name, z.hint];
 }
@@ -2125,13 +2164,14 @@ function nsCard() {
   if (!ns.open) return `<div class="card empty" data-nsopen="1" style="border-style:dashed;padding:30px 20px;cursor:pointer"><div><div class="big">＋</div><b>Додај предмет</b><p class="faint" style="margin:6px 0 0;font-size:12.5px">Литература, тестови и снимки од предавањата — Claude прави содржина и лекции од нив.</p></div></div>`;
   const zones = NS_ZONES.map(z => {
     const L = ns.files.map((x, i) => [x, i]).filter(([x]) => x.kind === z.kind);
-    const [zname, zhint] = zoneText(z, nsFac());
+    const [zname, zhint] = zoneText(z, nsFac(), nsAud() === "informal");
     const size = L.reduce((a, [x]) => a + x.f.size, 0);
     return `<div style="display:flex;flex-direction:column;gap:8px;min-width:0">
       <label class="drop" data-nszone="${z.kind}" style="display:block;border:2px dashed var(--border2);border-radius:14px;padding:16px 12px;text-align:center;cursor:pointer;color:var(--muted);font-size:13px;min-height:96px">
         <input type="file" data-nsinput="${z.kind}" multiple style="display:none" accept="${z.accept}">
         <div style="font-size:22px">${z.icon}</div><b style="color:var(--text)">${zname}</b><div class="faint" style="font-size:12px;margin-top:2px">${zhint}</div>
         <div class="faint" style="font-size:11.5px;margin-top:6px">повлечи тука или кликни</div></label>
+      ${z.kind === "program" && nsAud() === "informal" ? goalPick(ns.goals || [], "nsgoal", ns.busy) : ""}
       ${z.kind === "recording" ? `${linkFields("nsyt", ns.yt || "", "или линк од YouTube / BigBlueButton", ns.busy)}` : ""}
       ${L.length ? `<div style="max-height:170px;overflow:auto">${L.map(([x, i]) => `<div class="row" style="padding:4px 2px;border-bottom:1px solid var(--border);gap:6px">
           <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px" title="${esc(x.f.name)}">${esc(x.f.name)}</span><span class="faint" style="font-size:11.5px">${nsSize(x.f.size)}</span>
@@ -2187,10 +2227,11 @@ async function nsCreate() {
       const k = await u.json().catch(() => ({}));
       if (!u.ok) failed++; else if (k.kind === "literature" && /\.pdf$/i.test(k.path)) pdf = true; else if (k.kind === "program") prog = true;
     }
-    const ytUrl = (ns.yt || "").trim();
+    const ytUrl = (ns.yt || "").trim(), goals = nsAud() === "informal" ? ns.goals || [] : [];
     ns = {open: false, files: [], busy: "", title: ""};
     view = ytUrl && !pdf ? "lectures" : "lit"; localStorage.setItem("study.view", view);
     await send({cmd: "subject", slug: j.slug});
+    if (goals.length) await send({cmd: "subject_goals", ids: goals});
     if (ytUrl) { yt = {open: true, url: ytUrl, busy: "", data: null, sel: new Set(), inc: "", exc: ""}; if (!pdf) { view = "lectures"; ytList(); } }
     if (prog) { await send({cmd: "program"}); if (pdf) queueCmd({cmd: "toc"}); toast(`Предметот „${title}“ е креиран. Прво ја читам програмата${pdf ? ", па содржината од главниот PDF" : ""}…`); }
     else if (pdf) { await send({cmd: "toc"}); toast(`Предметот „${title}“ е креиран. Claude ја прави содржината од главниот PDF…`); }
@@ -2781,7 +2822,7 @@ function pointlessAnswer() {
   render(true);
   requestAnimationFrame(() => setTimeout(() => { const i = $("#pbarfill"); if (i) i.style.width = score + "%"; }, 60));
 }
-const exWord = (def) => lvlOf(S && S.subject) === "faculty" ? (def ? "испитите" : "испит") : (def ? "тестовите" : "тест");
+const exWord = (def) => facLike(S && S.subject) ? (def ? "испитите" : "испит") : (def ? "тестовите" : "тест");
 function pointlessHtml() {
   if (!(game.rounds || []).length) return `<div class="card"><p>${esc(game.why || "Нема доволно поими за игра. Направи лекција и додај тестови и литература во предметот, па пробај пак.")}</p></div>`;
   if (game.i >= game.rounds.length) {
@@ -2800,7 +2841,7 @@ function pointlessHtml() {
     ${res ? `<div class="pbar"><i id="pbarfill" style="width:100%"></i><b>${res.score}</b></div>
       <p>${res.m ? `<b>${esc(res.m.answer)}</b> — на ${exWord(1)} ${res.m.exam}×, во материјалите ${res.m.mat}×. ${res.score === 0 ? "<b>Без поени! 🎉</b>" : res.score <= 10 ? "Многу ретко — одлично." : ""}` : `„${esc(res.input)}“ не е меѓу поимите за оваа тема во материјалите → 100.`}</p>
       <details ${res.m ? "" : "open"}><summary style="cursor:pointer">Сите одговори од материјалите (${r.answers.length})</summary>
-        ${r.answers.map(a => `<div class="row" style="padding:4px 0;flex-wrap:nowrap"><span style="flex:1">${esc(a.answer)}</span><span class="faint" style="font-size:12px">${lvlOf(S && S.subject) === "faculty" ? "испити" : "тестови"} ${a.exam} · материјали ${a.mat}</span><b style="font-family:var(--mono);min-width:40px;text-align:right;color:${a.score <= 5 ? "var(--practice)" : "inherit"}">${a.score}</b>${a.goto != null ? `<button class="pill" data-goto="${a.goto}">Учи →</button>` : ""}</div>`).join("")}</details>
+        ${r.answers.map(a => `<div class="row" style="padding:4px 0;flex-wrap:nowrap"><span style="flex:1">${esc(a.answer)}</span><span class="faint" style="font-size:12px">${facLike(S && S.subject) ? "испити" : "тестови"} ${a.exam} · материјали ${a.mat}</span><b style="font-family:var(--mono);min-width:40px;text-align:right;color:${a.score <= 5 ? "var(--practice)" : "inherit"}">${a.score}</b>${a.goto != null ? `<button class="pill" data-goto="${a.goto}">Учи →</button>` : ""}</div>`).join("")}</details>
       <button class="btn primary" data-gnext style="margin-top:12px">${game.i + 1 < game.rounds.length ? "Следна тема →" : "Крај"}</button>`
     : `<div class="row" style="margin-top:12px"><input class="search" id="pinput" placeholder="Твојот одговор…" autocomplete="off" style="flex:1"><button class="btn primary" data-ganswer>Одговори</button></div>`}</div>`;
 }
